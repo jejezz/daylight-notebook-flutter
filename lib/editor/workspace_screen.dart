@@ -643,6 +643,7 @@ class _EditorView extends StatelessWidget {
     final settings = EditorSettingsScope.maybeOf(context);
     final theme = settings?.colorTheme ?? EditorColorTheme.app;
     final zoom = settings?.zoom ?? 1;
+    final font = settings?.font ?? const EditorFont();
     final colors = EditorColors.of(context, theme);
     final normal = StatusBar.highlightOn(document);
     return ZoomWheel(
@@ -664,7 +665,7 @@ class _EditorView extends StatelessWidget {
         shortcutOverrideActions: {
           CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
         },
-        style: colors.style(language: document.language, highlightOn: normal, zoom: zoom),
+        style: colors.style(language: document.language, highlightOn: normal, zoom: zoom, editorFont: font),
         indicatorBuilder: (context, editing, chunks, notifier) {
           document.chunks = chunks;
           return ColoredBox(
@@ -674,8 +675,8 @@ class _EditorView extends StatelessWidget {
                 DefaultCodeLineNumber(
                   controller: editing,
                   notifier: notifier,
-                  textStyle: colors.lineNumberStyle(focused: false, zoom: zoom),
-                  focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom),
+                  textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
+                  focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
                 ),
                 if (normal)
                   DefaultCodeChunkIndicator(

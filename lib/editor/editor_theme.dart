@@ -120,14 +120,20 @@ class EditorColors {
 
   /// 판별된 언어로 편집기 모양을 만든다. [highlightOn] 이 false 면(큰 파일) 강조하지 않는다 —
   /// 강조 규칙을 넘기지 않으면 편집기는 글 전체를 만들지도 않는다 (PLAN.md §3.2 P2).
-  CodeEditorStyle style({required FileLanguage language, required bool highlightOn, double zoom = 1}) {
-    final font = editorTextStyle(zoom);
+  CodeEditorStyle style({
+    required FileLanguage language,
+    required bool highlightOn,
+    double zoom = 1,
+    EditorFont editorFont = const EditorFont(),
+  }) {
+    final font = editorTextStyle(zoom, editorFont);
     final mode = highlightOn ? language.mode : null;
     return CodeEditorStyle(
       fontSize: font.fontSize,
       fontFamily: font.fontFamily,
       fontFamilyFallback: font.fontFamilyFallback,
       fontHeight: font.height,
+      fontFeatures: font.fontFeatures,
       textColor: text,
       hintTextColor: lineNumber,
       backgroundColor: background,
@@ -141,15 +147,55 @@ class EditorColors {
     );
   }
 
-  TextStyle lineNumberStyle({required bool focused, double zoom = 1}) =>
-      editorTextStyle(zoom).copyWith(color: focused ? lineNumberFocused : lineNumber);
+  TextStyle lineNumberStyle({required bool focused, double zoom = 1, EditorFont font = const EditorFont()}) =>
+      editorTextStyle(zoom, font).copyWith(color: focused ? lineNumberFocused : lineNumber);
 }
 
-/// 편집기 본문 글꼴: 13 에 편집기 배율(V-04)을 곱한다. 글꼴 이름·줄 간격 설정(V-05)은 뒤에 더한다.
-TextStyle editorTextStyle([double zoom = 1]) => AppFonts.mono.copyWith(
+/// 편집기 글꼴 설정 (V-05). 크기는 배율(V-04)로 바꾼다.
+class EditorFont {
+  const EditorFont({this.family, this.lineHeight = defaultLineHeight, this.ligatures = false});
+
+  static const defaultLineHeight = 1.5;
+  static const minLineHeight = 1.0;
+  static const maxLineHeight = 2.0;
+
+  /// 고른 글꼴. null 이면 기본 고정폭 글꼴 (AppFonts.mono: Menlo, SF Mono, Consolas …).
+  final String? family;
+  final double lineHeight;
+
+  /// 합자(→, != 같은 글자 합치기). 기본은 끔: 편집기에서는 입력한 글자가 그대로 보이는 편이 낫다.
+  final bool ligatures;
+
+  /// 합자를 끌 때 쓰는 글꼴 기능. 포크의 CodeEditorStyle.fontFeatures 로 넘긴다 (daylight-editor-flutter PATCHES.md).
+  List<FontFeature> get fontFeatures =>
+      ligatures ? const [] : const [FontFeature.disable('liga'), FontFeature.disable('calt')];
+
+  EditorFont copyWith({String? Function()? family, double? lineHeight, bool? ligatures}) => EditorFont(
+    family: family == null ? this.family : family(),
+    lineHeight: lineHeight ?? this.lineHeight,
+    ligatures: ligatures ?? this.ligatures,
+  );
+
+  @override
+  bool operator ==(Object other) =>
+      other is EditorFont && other.family == family && other.lineHeight == lineHeight && other.ligatures == ligatures;
+
+  @override
+  int get hashCode => Object.hash(family, lineHeight, ligatures);
+}
+
+/// 편집기 본문 글꼴: 13 에 배율(V-04)을 곱하고, 고른 글꼴(V-05)이 없으면 기본 고정폭 글꼴로 넘어간다.
+/// 한글처럼 고정폭 글꼴에 없는 글자는 OS 한글 글꼴(AppFonts.fallback)로 그린다.
+TextStyle editorTextStyle([double zoom = 1, EditorFont font = const EditorFont()]) => AppFonts.mono.copyWith(
+  fontFamily: font.family ?? AppFonts.mono.fontFamily,
   fontSize: 13 * zoom,
-  height: 1.5,
-  fontFamilyFallback: [...AppFonts.mono.fontFamilyFallback!, ...AppFonts.fallback],
+  height: font.lineHeight,
+  fontFeatures: font.fontFeatures,
+  fontFamilyFallback: [
+    if (font.family != null) ?AppFonts.mono.fontFamily,
+    ...AppFonts.mono.fontFamilyFallback!,
+    ...AppFonts.fallback,
+  ],
   letterSpacing: 0,
   wordSpacing: 0,
   fontWeight: FontWeight.w400,

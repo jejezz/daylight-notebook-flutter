@@ -473,4 +473,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusZoomReset => 'Reset zoom (Ctrl+0)';
+
+  @override
+  String get settingsEditorFont => 'Font';
+
+  @override
+  String get settingsEditorFontHint => 'Default monospace font';
+
+  @override
+  String get settingsEditorFontDefault => 'Use default';
+
+  @override
+  String settingsEditorFontMissing(String name) {
+    return 'Font \'$name\' was not found, so the default font is shown';
+  }
+
+  @override
+  String get settingsEditorLineHeight => 'Line spacing';
+
+  @override
+  String get settingsEditorLigatures =>
+      'Ligatures (show => != as joined glyphs)';
+
+  @override
+  String get settingsEditorPreview => 'Preview';
 }

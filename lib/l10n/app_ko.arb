@@ -348,5 +348,19 @@
     }
   },
   "actionFind": "찾기·바꾸기",
-  "statusZoomReset": "기본 크기로 (Ctrl+0)"
+  "statusZoomReset": "기본 크기로 (Ctrl+0)",
+  "settingsEditorFont": "글꼴",
+  "settingsEditorFontHint": "기본 고정폭 글꼴",
+  "settingsEditorFontDefault": "기본으로",
+  "settingsEditorFontMissing": "'{name}' 글꼴을 찾지 못해 기본 글꼴로 보입니다",
+  "settingsEditorLineHeight": "줄 간격",
+  "settingsEditorLigatures": "합자 (=> != 같은 글자를 합쳐 보이기)",
+  "settingsEditorPreview": "미리 보기",
+  "@settingsEditorFontMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

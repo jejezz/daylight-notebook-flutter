@@ -459,4 +459,27 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get statusZoomReset => '기본 크기로 (Ctrl+0)';
+
+  @override
+  String get settingsEditorFont => '글꼴';
+
+  @override
+  String get settingsEditorFontHint => '기본 고정폭 글꼴';
+
+  @override
+  String get settingsEditorFontDefault => '기본으로';
+
+  @override
+  String settingsEditorFontMissing(String name) {
+    return '\'$name\' 글꼴을 찾지 못해 기본 글꼴로 보입니다';
+  }
+
+  @override
+  String get settingsEditorLineHeight => '줄 간격';
+
+  @override
+  String get settingsEditorLigatures => '합자 (=> != 같은 글자를 합쳐 보이기)';
+
+  @override
+  String get settingsEditorPreview => '미리 보기';
 }

@@ -876,6 +876,48 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'기본 크기로 (Ctrl+0)'**
   String get statusZoomReset;
+
+  /// No description provided for @settingsEditorFont.
+  ///
+  /// In ko, this message translates to:
+  /// **'글꼴'**
+  String get settingsEditorFont;
+
+  /// No description provided for @settingsEditorFontHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 고정폭 글꼴'**
+  String get settingsEditorFontHint;
+
+  /// No description provided for @settingsEditorFontDefault.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본으로'**
+  String get settingsEditorFontDefault;
+
+  /// No description provided for @settingsEditorFontMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{name}\' 글꼴을 찾지 못해 기본 글꼴로 보입니다'**
+  String settingsEditorFontMissing(String name);
+
+  /// No description provided for @settingsEditorLineHeight.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 간격'**
+  String get settingsEditorLineHeight;
+
+  /// No description provided for @settingsEditorLigatures.
+  ///
+  /// In ko, this message translates to:
+  /// **'합자 (=> != 같은 글자를 합쳐 보이기)'**
+  String get settingsEditorLigatures;
+
+  /// No description provided for @settingsEditorPreview.
+  ///
+  /// In ko, this message translates to:
+  /// **'미리 보기'**
+  String get settingsEditorPreview;
 }
 
 class _AppLocalizationsDelegate

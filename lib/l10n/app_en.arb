@@ -331,5 +331,19 @@
     }
   },
   "actionFind": "Find and replace",
-  "statusZoomReset": "Reset zoom (Ctrl+0)"
+  "statusZoomReset": "Reset zoom (Ctrl+0)",
+  "settingsEditorFont": "Font",
+  "settingsEditorFontHint": "Default monospace font",
+  "settingsEditorFontDefault": "Use default",
+  "settingsEditorFontMissing": "Font '{name}' was not found, so the default font is shown",
+  "settingsEditorLineHeight": "Line spacing",
+  "settingsEditorLigatures": "Ligatures (show => != as joined glyphs)",
+  "settingsEditorPreview": "Preview",
+  "@settingsEditorFontMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  }
 }

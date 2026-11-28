@@ -1,4 +1,4 @@
-// 편집기 설정: 색 테마(V-06)와 글자 배율(V-04). 글꼴·줄 간격(V-05)도 여기에 더한다.
+// 편집기 설정: 색 테마(V-06), 글자 배율(V-04), 글꼴·줄 간격·합자(V-05).
 // 배율 부분은 daylight-taskbench lib/editor/editor_zoom.dart 의 EditorZoom 을 옮겼다 (범위·단계·저장 방식 같음).
 // 템플릿의 AppSettings(외형·언어)와 나눠, 템플릿 파일을 앱 고유 값으로 채우지 않는다.
 
@@ -8,17 +8,21 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'editor_theme.dart';
 
 class EditorSettings extends ChangeNotifier {
-  EditorSettings._(this._prefs, this._colorTheme, this._zoom);
+  EditorSettings._(this._prefs, this._colorTheme, this._zoom, this._font);
 
   static const colorThemeKey = 'editor_color_theme';
   static const zoomKey = 'editor_zoom';
   static const minZoom = 0.6;
   static const maxZoom = 3.0;
   static const zoomStep = 0.1;
+  static const fontFamilyKey = 'editor_font_family';
+  static const lineHeightKey = 'editor_line_height';
+  static const ligaturesKey = 'editor_ligatures';
 
   final SharedPreferences _prefs;
   EditorColorTheme _colorTheme;
   double _zoom;
+  EditorFont _font;
 
   static Future<EditorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -27,6 +31,11 @@ class EditorSettings extends ChangeNotifier {
       prefs,
       EditorColorTheme.byName(prefs.getString(colorThemeKey)),
       zoom == null ? 1 : _round(zoom),
+      EditorFont(
+        family: _cleanFamily(prefs.getString(fontFamilyKey)),
+        lineHeight: _roundHeight(prefs.getDouble(lineHeightKey) ?? EditorFont.defaultLineHeight),
+        ligatures: prefs.getBool(ligaturesKey) ?? false,
+      ),
     );
   }
 
@@ -49,6 +58,41 @@ class EditorSettings extends ChangeNotifier {
 
   /// 0.01 단위로 맞춘다 (부동소수 오차가 쌓이지 않게).
   static double _round(double v) => (v.clamp(minZoom, maxZoom) * 100).round() / 100;
+
+  /// 편집기 글꼴·줄 간격·합자 (V-05).
+  EditorFont get font => _font;
+
+  /// null 이나 빈 이름이면 기본 고정폭 글꼴.
+  void setFontFamily(String? family) {
+    final next = _cleanFamily(family);
+    if (next == _font.family) return;
+    _font = _font.copyWith(family: () => next);
+    notifyListeners();
+    (next == null ? _prefs.remove(fontFamilyKey) : _prefs.setString(fontFamilyKey, next)).ignore();
+  }
+
+  void setLineHeight(double height) {
+    final next = _roundHeight(height);
+    if (next == _font.lineHeight) return;
+    _font = _font.copyWith(lineHeight: next);
+    notifyListeners();
+    _prefs.setDouble(lineHeightKey, next).ignore();
+  }
+
+  void setLigatures(bool on) {
+    if (on == _font.ligatures) return;
+    _font = _font.copyWith(ligatures: on);
+    notifyListeners();
+    _prefs.setBool(ligaturesKey, on).ignore();
+  }
+
+  static String? _cleanFamily(String? family) {
+    final t = family?.trim();
+    return t == null || t.isEmpty ? null : t;
+  }
+
+  static double _roundHeight(double v) =>
+      (v.clamp(EditorFont.minLineHeight, EditorFont.maxLineHeight) * 10).round() / 10;
 
   EditorColorTheme get colorTheme => _colorTheme;
 
