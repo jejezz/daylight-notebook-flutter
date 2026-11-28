@@ -47,3 +47,5 @@ dart compile exe bin/bench.dart -o build/bench.exe
   - 표 생성 스크립트도 함께 옮긴다.
   - 감지 표본을 늘린다.
 - 저장 전에 표현할 수 없는 글자를 검사해 알린다 (`cp949Encode` 의 `failedAt`).
+
+옮김 (2026-11-29): 변환표·감지는 `lib/core/document/` (`cp949.dart`, `text_codec.dart`), 생성기는 `tool/encoding/gen_cp949_table.py`. 이 폴더의 시험 도구는 비교용으로 남긴다.
