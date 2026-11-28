@@ -63,6 +63,12 @@ class EditorDocument extends ChangeNotifier {
   /// 편집기의 포커스. 줄 이동·찾기를 닫은 뒤 편집기로 돌아갈 때 쓴다.
   final FocusNode focusNode = FocusNode(debugLabel: 'editor');
 
+  /// 편집기의 스크롤. 배율을 바꿀 때 위치를 지키는 데 쓴다.
+  final CodeScrollController scroll = CodeScrollController();
+
+  /// 접기 제어 (V-02). 편집기가 화면에 올라온 뒤에 채워진다.
+  CodeChunkController? chunks;
+
   /// 디스크의 파일. 이름 없는 새 문서면 null.
   String? path;
 
@@ -125,13 +131,38 @@ class EditorDocument extends ChangeNotifier {
   void _onEdit() {
     final lines = controller.codeLines;
     if (identical(lines, _seen)) return;
+    final previous = _seen;
     _seen = lines;
+    if (_onlyFolded(previous, lines)) {
+      // 접기·펴기는 글을 바꾸지 않는다: 수정됨도, 백업도 아니다. 깨끗했으면 새 모양을 기준으로 삼는다.
+      if (identical(previous, _saved)) _saved = lines;
+      return;
+    }
     final next = !identical(lines, _saved);
     final changed = next != _dirty;
     _dirty = next;
     // dirty 를 먼저 바꾼 뒤 알린다: 듣는 쪽(백업 예약)이 새 상태를 본다.
     _edits.fire();
     if (changed) notifyListeners();
+  }
+
+  /// 접기·펴기만 했는지. 접으면 보이는 줄 수만 바뀌고 전체 줄 수·글자 수는 그대로다. 그때만 글을 끝까지 비교한다
+  /// (입력으로는 보이는 줄 수가 바뀌지 않거나 전체 줄 수도 함께 바뀌므로, 입력마다 비교하지 않는다).
+  static bool _onlyFolded(CodeLines a, CodeLines b) {
+    if (a.length == b.length || a.lineCount != b.lineCount) return false;
+    final x = _flat(a).iterator, y = _flat(b).iterator;
+    while (true) {
+      final more = x.moveNext();
+      if (more != y.moveNext()) return false;
+      if (!more) return true;
+      if (x.current != y.current) return false;
+    }
+  }
+
+  static Iterable<String> _flat(CodeLines lines) sync* {
+    for (var i = 0; i < lines.length; i++) {
+      yield* lines[i].flat();
+    }
   }
 
   /// 저장했다. 지금 글이 새 기준이 된다.
@@ -168,6 +199,8 @@ class EditorDocument extends ChangeNotifier {
   void _release() {
     find.dispose();
     focusNode.dispose();
+    scroll.verticalScroller.dispose();
+    scroll.horizontalScroller.dispose();
     controller.dispose();
     _edits.dispose();
   }

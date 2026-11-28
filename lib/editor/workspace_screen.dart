@@ -21,7 +21,9 @@ import '../window/focus_tint.dart';
 import 'editor_document.dart';
 import 'editor_settings.dart';
 import 'editor_theme.dart';
+import 'editor_zoom.dart';
 import 'find_panel.dart';
+import 'folding.dart';
 import 'go_to_line.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
@@ -78,11 +80,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     if (report != null && report.worthTelling) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
-        _snack([
-          if (report.unsaved > 0) _l10n.restoredUnsaved(report.unsaved),
-          if (report.changedOnDisk > 0) _l10n.restoredChangedOnDisk(report.changedOnDisk),
-          if (report.missing > 0) _l10n.restoredMissing(report.missing),
-        ].join(' '));
+        _snack(
+          [
+            if (report.unsaved > 0) _l10n.restoredUnsaved(report.unsaved),
+            if (report.changedOnDisk > 0) _l10n.restoredChangedOnDisk(report.changedOnDisk),
+            if (report.missing > 0) _l10n.restoredMissing(report.missing),
+          ].join(' '),
+        );
       });
     }
   }
@@ -150,10 +154,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         case Saved():
           return true;
         case Unencodable(:final character, :final line, :final column):
-          _error(
-            _l10n.saveUnencodable(character, doc.format.encodingLabel, line + 1, column + 1),
-            null,
-          );
+          _error(_l10n.saveUnencodable(character, doc.format.encodingLabel, line + 1, column + 1), null);
           return false;
       }
     } on SaveException catch (e) {
@@ -230,6 +231,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       key(LogicalKeyboardKey.keyN): _newFile,
       key(LogicalKeyboardKey.keyV, shift: true): _fromClipboard,
       key(LogicalKeyboardKey.comma): () => showSettingsDialog(context),
+      // 편집기 확대·축소 (V-04). `=` 와 Shift+`=`(+), 숫자 키패드도 받는다.
+      key(LogicalKeyboardKey.equal): () => _zoom((s) => s.zoomIn()),
+      key(LogicalKeyboardKey.equal, shift: true): () => _zoom((s) => s.zoomIn()),
+      key(LogicalKeyboardKey.numpadAdd): () => _zoom((s) => s.zoomIn()),
+      key(LogicalKeyboardKey.minus): () => _zoom((s) => s.zoomOut()),
+      key(LogicalKeyboardKey.numpadSubtract): () => _zoom((s) => s.zoomOut()),
+      key(LogicalKeyboardKey.digit0): () => _zoom((s) => s.resetZoom()),
+      key(LogicalKeyboardKey.numpad0): () => _zoom((s) => s.resetZoom()),
       if (active != null) ...{
         // 편집기에 포커스가 있으면 편집기가 먼저 받는다 (찾기·바꾸기). 여기는 포커스가 밖에 있을 때.
         key(LogicalKeyboardKey.keyF): active.find.findMode,
@@ -242,6 +251,22 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         },
         // macOS 도 Ctrl+G: ⌘G 는 macOS 에서 "다음 찾기"다.
         const SingleActivator(LogicalKeyboardKey.keyG, control: true): () => _goToLine(active),
+        // 접기 (Notepad++: Alt+0 모두 접기, Alt+Shift+0 모두 펴기). 커서 구간은 VS Code 와 같은 키.
+        const SingleActivator(LogicalKeyboardKey.digit0, alt: true): () => foldAll(active.chunks),
+        const SingleActivator(LogicalKeyboardKey.digit0, alt: true, shift: true): () =>
+            unfoldAll(active.controller, active.chunks),
+        if (mac)
+          const SingleActivator(LogicalKeyboardKey.bracketLeft, meta: true, alt: true): () =>
+              toggleFoldAtCursor(active.controller, active.chunks)
+        else
+          const SingleActivator(LogicalKeyboardKey.bracketLeft, control: true, shift: true): () =>
+              toggleFoldAtCursor(active.controller, active.chunks),
+        if (mac)
+          const SingleActivator(LogicalKeyboardKey.bracketRight, meta: true, alt: true): () =>
+              toggleFoldAtCursor(active.controller, active.chunks)
+        else
+          const SingleActivator(LogicalKeyboardKey.bracketRight, control: true, shift: true): () =>
+              toggleFoldAtCursor(active.controller, active.chunks),
         key(LogicalKeyboardKey.keyS): () => _save(active),
         key(LogicalKeyboardKey.keyS, shift: true): () => _save(active, saveAs: true),
         key(LogicalKeyboardKey.keyW): () => _close(active),
@@ -264,39 +289,47 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             child: Stack(
               children: [
                 Scaffold(
-            appBar: AppBar(
-              flexibleSpace: const FocusTint(),
-              title: const Text(AppIdentity.displayName),
-              actions: [
-                if (!_ws.isEmpty) ...[
-                  IconButton(tooltip: _l10n.actionOpen, icon: const Icon(Icons.folder_open_rounded), onPressed: _open),
-                  IconButton(tooltip: _l10n.actionNewFile, icon: const Icon(Icons.note_add_outlined), onPressed: _newFile),
-                  IconButton(
-                    tooltip: _l10n.actionFromClipboard,
-                    icon: const Icon(Icons.content_paste_go_rounded),
-                    onPressed: _fromClipboard,
+                  appBar: AppBar(
+                    flexibleSpace: const FocusTint(),
+                    title: const Text(AppIdentity.displayName),
+                    actions: [
+                      if (!_ws.isEmpty) ...[
+                        IconButton(
+                          tooltip: _l10n.actionOpen,
+                          icon: const Icon(Icons.folder_open_rounded),
+                          onPressed: _open,
+                        ),
+                        IconButton(
+                          tooltip: _l10n.actionNewFile,
+                          icon: const Icon(Icons.note_add_outlined),
+                          onPressed: _newFile,
+                        ),
+                        IconButton(
+                          tooltip: _l10n.actionFromClipboard,
+                          icon: const Icon(Icons.content_paste_go_rounded),
+                          onPressed: _fromClipboard,
+                        ),
+                        IconButton(
+                          tooltip: _l10n.actionFind,
+                          icon: const Icon(Icons.search_rounded),
+                          onPressed: () => _ws.active?.find.findMode(),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                      ],
+                      IconButton(
+                        tooltip: _l10n.settingsTooltip,
+                        icon: const Icon(Icons.settings_rounded),
+                        onPressed: () => showSettingsDialog(context),
+                      ),
+                      IconButton(
+                        tooltip: _l10n.aboutTooltip,
+                        icon: const Icon(Icons.info_outline_rounded),
+                        onPressed: widget.onAbout,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                    ],
                   ),
-                  IconButton(
-                    tooltip: _l10n.actionFind,
-                    icon: const Icon(Icons.search_rounded),
-                    onPressed: () => _ws.active?.find.findMode(),
-                  ),
-                  const SizedBox(width: AppSpacing.sm),
-                ],
-                IconButton(
-                  tooltip: _l10n.settingsTooltip,
-                  icon: const Icon(Icons.settings_rounded),
-                  onPressed: () => showSettingsDialog(context),
-                ),
-                IconButton(
-                  tooltip: _l10n.aboutTooltip,
-                  icon: const Icon(Icons.info_outline_rounded),
-                  onPressed: widget.onAbout,
-                ),
-                const SizedBox(width: AppSpacing.sm),
-              ],
-            ),
-            body: _ws.isEmpty ? _startView(context) : _editorView(context),
+                  body: _ws.isEmpty ? _startView(context) : _editorView(context),
                 ),
                 if (_dragging) const Positioned.fill(child: _DropOverlay()),
               ],
@@ -318,10 +351,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           children: [
             _dropZone(theme, scheme),
             if (_ws.recent != null)
-              ListenableBuilder(
-                listenable: _ws.recent!,
-                builder: (context, _) => _recentList(theme, scheme),
-              ),
+              ListenableBuilder(listenable: _ws.recent!, builder: (context, _) => _recentList(theme, scheme)),
           ],
         ),
       ),
@@ -330,60 +360,57 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   Widget _dropZone(ThemeData theme, ColorScheme scheme) {
     return AnimatedContainer(
-          key: const ValueKey('drop-zone'),
-          duration: const Duration(milliseconds: 150),
-          constraints: const BoxConstraints(maxWidth: 560),
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl, vertical: AppSpacing.xxl + AppSpacing.lg),
-          decoration: BoxDecoration(
-            color: _dragging ? scheme.primary.withValues(alpha: 0.08) : scheme.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(12),
-            border: Border.all(
-              color: _dragging ? scheme.primary : scheme.outlineVariant,
-              width: _dragging ? 2 : 1,
-            ),
+      key: const ValueKey('drop-zone'),
+      duration: const Duration(milliseconds: 150),
+      constraints: const BoxConstraints(maxWidth: 560),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl, vertical: AppSpacing.xxl + AppSpacing.lg),
+      decoration: BoxDecoration(
+        color: _dragging ? scheme.primary.withValues(alpha: 0.08) : scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: _dragging ? scheme.primary : scheme.outlineVariant, width: _dragging ? 2 : 1),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(
+            Icons.file_download_outlined,
+            size: 48,
+            color: _dragging ? scheme.primary : scheme.onSurfaceVariant.withValues(alpha: 0.6),
           ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+          const SizedBox(height: AppSpacing.lg),
+          Text(_l10n.homeEmptyTitle, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            _l10n.homeEmptySubtitle,
+            style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: AppSpacing.xl),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              Icon(
-                Icons.file_download_outlined,
-                size: 48,
-                color: _dragging ? scheme.primary : scheme.onSurfaceVariant.withValues(alpha: 0.6),
+              FilledButton.icon(
+                onPressed: _open,
+                icon: const Icon(Icons.folder_open_rounded),
+                label: Text(_l10n.actionOpen),
               ),
-              const SizedBox(height: AppSpacing.lg),
-              Text(_l10n.homeEmptyTitle, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
-              const SizedBox(height: AppSpacing.xs),
-              Text(
-                _l10n.homeEmptySubtitle,
-                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
-                textAlign: TextAlign.center,
+              OutlinedButton.icon(
+                onPressed: _newFile,
+                icon: const Icon(Icons.note_add_outlined),
+                label: Text(_l10n.actionNewFile),
               ),
-              const SizedBox(height: AppSpacing.xl),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: AppSpacing.sm,
-                runSpacing: AppSpacing.sm,
-                children: [
-                  FilledButton.icon(
-                    onPressed: _open,
-                    icon: const Icon(Icons.folder_open_rounded),
-                    label: Text(_l10n.actionOpen),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _newFile,
-                    icon: const Icon(Icons.note_add_outlined),
-                    label: Text(_l10n.actionNewFile),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: _fromClipboard,
-                    icon: const Icon(Icons.content_paste_go_rounded),
-                    label: Text(_l10n.actionFromClipboard),
-                  ),
-                ],
+              OutlinedButton.icon(
+                onPressed: _fromClipboard,
+                icon: const Icon(Icons.content_paste_go_rounded),
+                label: Text(_l10n.actionFromClipboard),
               ),
             ],
           ),
-        );
+        ],
+      ),
+    );
   }
 
   /// 최근 파일 (F-07). 누르면 열고, X 는 목록에서만 뺀다.
@@ -400,7 +427,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           children: [
             Padding(
               padding: const EdgeInsets.only(left: AppSpacing.sm, bottom: AppSpacing.xs),
-              child: Text(_l10n.recentTitle, style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+              child: Text(
+                _l10n.recentTitle,
+                style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant),
+              ),
             ),
             for (final path in paths) _recentItem(theme, scheme, path),
           ],
@@ -428,7 +458,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.userContent.copyWith(color: scheme.onSurface)),
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppFonts.userContent.copyWith(color: scheme.onSurface),
+                    ),
                     if (folder.isNotEmpty)
                       Text(
                         folder,
@@ -458,12 +493,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TabStrip(
-          workspace: _ws,
-          titleOf: _title,
-          closeTooltip: _l10n.actionCloseTab,
-          onClose: _close,
-        ),
+        _TabStrip(workspace: _ws, titleOf: _title, closeTooltip: _l10n.actionCloseTab, onClose: _close),
         const Divider(height: 1),
         Expanded(
           child: _EditorView(key: ValueKey(doc.id), document: doc, onSave: () => _save(doc)),
@@ -474,13 +504,20 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           onEncoding: (action) => _onEncoding(doc, action),
           onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
           onPosition: () => _goToLine(doc),
+          zoomPercent: EditorSettingsScope.maybeOf(context)?.zoomPercent,
+          onResetZoom: () => _zoom((s) => s.resetZoom()),
         ),
       ],
     );
   }
 
+  void _zoom(void Function(EditorSettings settings) change) {
+    final settings = EditorSettingsScope.read(context);
+    if (settings != null) change(settings);
+  }
+
   Future<void> _goToLine(EditorDocument doc) async {
-    await showGoToLineDialog(context, doc.controller);
+    await showGoToLineDialog(context, doc.controller, chunks: doc.chunks);
     doc.focusNode.requestFocus();
   }
 
@@ -603,32 +640,56 @@ class _EditorView extends StatelessWidget {
       document.revealCursor = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => document.controller.makeCursorCenterIfInvisible());
     }
-    final theme = EditorSettingsScope.maybeOf(context)?.colorTheme ?? EditorColorTheme.app;
+    final settings = EditorSettingsScope.maybeOf(context);
+    final theme = settings?.colorTheme ?? EditorColorTheme.app;
+    final zoom = settings?.zoom ?? 1;
     final colors = EditorColors.of(context, theme);
-    return CodeEditor(
-      controller: document.controller,
-      findController: document.find,
-      focusNode: document.focusNode,
-      findBuilder: (context, find, readOnly) => FindPanel(controller: find, readOnly: readOnly),
-      autofocus: true,
-      readOnly: document.readOnly != null,
-      wordWrap: false,
-      // 긴 줄 보호 (PLAN.md §4.3). 줄 바꿈은 이미 꺼져 있다.
-      maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
-      chunkAnalyzer: const NonCodeChunkAnalyzer(),
-      padding: const EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.sm, top: AppSpacing.xs),
-      shortcutOverrideActions: {
-        CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
-      },
-      style: colors.style(language: document.language, highlightOn: StatusBar.highlightOn(document)),
-      indicatorBuilder: (context, editing, chunks, notifier) => ColoredBox(
-        color: colors.background,
-        child: DefaultCodeLineNumber(
-          controller: editing,
-          notifier: notifier,
-          textStyle: colors.lineNumberStyle(focused: false),
-          focusedTextStyle: colors.lineNumberStyle(focused: true),
-        ),
+    final normal = StatusBar.highlightOn(document);
+    return ZoomWheel(
+      scrollers: [document.scroll.verticalScroller, document.scroll.horizontalScroller],
+      child: CodeEditor(
+        controller: document.controller,
+        scrollController: document.scroll,
+        findController: document.find,
+        focusNode: document.focusNode,
+        findBuilder: (context, find, readOnly) => FindPanel(controller: find, readOnly: readOnly),
+        autofocus: true,
+        readOnly: document.readOnly != null,
+        wordWrap: false,
+        // 긴 줄 보호 (PLAN.md §4.3). 줄 바꿈은 이미 꺼져 있다.
+        maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
+        // 큰 파일은 접기 분석을 끈다 (P3).
+        chunkAnalyzer: chunkAnalyzerFor(document.language, enabled: normal),
+        padding: const EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.sm, top: AppSpacing.xs),
+        shortcutOverrideActions: {
+          CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
+        },
+        style: colors.style(language: document.language, highlightOn: normal, zoom: zoom),
+        indicatorBuilder: (context, editing, chunks, notifier) {
+          document.chunks = chunks;
+          return ColoredBox(
+            color: colors.background,
+            child: Row(
+              children: [
+                DefaultCodeLineNumber(
+                  controller: editing,
+                  notifier: notifier,
+                  textStyle: colors.lineNumberStyle(focused: false, zoom: zoom),
+                  focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom),
+                ),
+                if (normal)
+                  DefaultCodeChunkIndicator(
+                    width: 16 * zoom,
+                    controller: chunks,
+                    notifier: notifier,
+                    painter: DefaultCodeChunkIndicatorPainter(color: colors.lineNumber, size: Size.square(8 * zoom)),
+                  )
+                else
+                  const SizedBox(width: 8),
+              ],
+            ),
+          );
+        },
       ),
     );
   }

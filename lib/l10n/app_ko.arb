@@ -347,5 +347,6 @@
       }
     }
   },
-  "actionFind": "찾기·바꾸기"
+  "actionFind": "찾기·바꾸기",
+  "statusZoomReset": "기본 크기로 (Ctrl+0)"
 }

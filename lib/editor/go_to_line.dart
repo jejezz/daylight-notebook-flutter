@@ -1,11 +1,13 @@
 // 줄 번호로 이동 (FEATURES.md S-05). Ctrl+G (macOS 도 Ctrl+G — ⌘G 는 macOS 에서 "다음 찾기"다), 상태 줄의 위치를 눌러도 된다.
 // `12` 는 12번째 줄 처음, `12:5` 는 12번째 줄 5번째 글자 앞. 범위 밖 열은 줄 끝으로 맞춘다.
+// 줄 번호는 실제 줄이다: 접힌 구간 안이면 그 구간을 펴고 간다 (folding.dart).
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../l10n/app_localizations.dart';
+import 'folding.dart';
 
 /// 0부터 센 (줄, 열). 형식이 틀렸거나 줄이 범위 밖이면 null.
 ({int line, int column})? parseGoTo(String input, int lineCount) {
@@ -17,22 +19,29 @@ import '../l10n/app_localizations.dart';
   return (line: line - 1, column: column < 1 ? 0 : column - 1);
 }
 
-/// 커서를 [line]·[column] 으로 옮기고 그 줄을 화면에 보인다.
-void moveCursorTo(CodeLineEditingController c, int line, int column) {
-  final l = line.clamp(0, c.codeLines.length - 1);
+/// 커서를 실제 줄 [line]·[column] 으로 옮기고 그 줄을 화면에 보인다. 접혀 있으면 편다.
+void moveCursorTo(CodeLineEditingController c, int line, int column, {CodeChunkController? chunks}) {
+  final real = line.clamp(0, c.codeLines.lineCount - 1);
+  final l = revealLine(c, chunks, real).clamp(0, c.codeLines.length - 1);
   final col = column.clamp(0, c.codeLines[l].length);
   c.selection = CodeLineSelection.collapsed(index: l, offset: col);
   c.makeCursorCenterIfInvisible();
 }
 
 /// 대화상자를 띄워 이동한다. 옮겼으면 true.
-Future<bool> showGoToLineDialog(BuildContext context, CodeLineEditingController controller) async {
+Future<bool> showGoToLineDialog(
+  BuildContext context,
+  CodeLineEditingController controller, {
+  CodeChunkController? chunks,
+}) async {
+  final lines = controller.codeLines;
   final target = await showDialog<({int line, int column})>(
     context: context,
-    builder: (_) => _GoToLineDialog(lineCount: controller.codeLines.length, current: controller.selection.extentIndex),
+    builder: (_) =>
+        _GoToLineDialog(lineCount: lines.lineCount, current: realLineOf(lines, controller.selection.extentIndex)),
   );
   if (target == null) return false;
-  moveCursorTo(controller, target.line, target.column);
+  moveCursorTo(controller, target.line, target.column, chunks: chunks);
   return true;
 }
 

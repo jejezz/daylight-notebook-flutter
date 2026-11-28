@@ -470,4 +470,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionFind => 'Find and replace';
+
+  @override
+  String get statusZoomReset => 'Reset zoom (Ctrl+0)';
 }

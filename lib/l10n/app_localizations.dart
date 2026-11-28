@@ -870,6 +870,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'찾기·바꾸기'**
   String get actionFind;
+
+  /// No description provided for @statusZoomReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 크기로 (Ctrl+0)'**
+  String get statusZoomReset;
 }
 
 class _AppLocalizationsDelegate

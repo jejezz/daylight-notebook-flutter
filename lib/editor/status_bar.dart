@@ -11,6 +11,7 @@ import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import 'editor_document.dart';
 import 'file_language.dart';
+import 'folding.dart';
 
 /// 인코딩 메뉴에서 고른 것.
 sealed class EncodingAction {
@@ -38,6 +39,8 @@ class StatusBar extends StatelessWidget {
     required this.onEncoding,
     required this.onLineEnding,
     this.onPosition,
+    this.zoomPercent,
+    this.onResetZoom,
   });
 
   final EditorDocument document;
@@ -47,6 +50,10 @@ class StatusBar extends StatelessWidget {
 
   /// 위치를 누르면 줄 이동 (S-05).
   final VoidCallback? onPosition;
+
+  /// 편집기 배율 (V-04). 100 이 아닐 때만 보이고, 누르면 기본 크기로.
+  final int? zoomPercent;
+  final VoidCallback? onResetZoom;
 
   @override
   Widget build(BuildContext context) {
@@ -83,6 +90,14 @@ class StatusBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              if (zoomPercent case final percent? when percent != 100)
+                Tooltip(
+                  message: l10n.statusZoomReset,
+                  child: InkWell(
+                    onTap: onResetZoom,
+                    child: _Cell(child: Text('$percent%', key: const ValueKey('status-zoom'))),
+                  ),
+                ),
               if (doc.readOnly != null) _Badge(l10n.statusReadOnly, tooltip: _readOnlyReason(l10n, doc.readOnly!)),
               if (_large(doc)) _Badge(l10n.statusLargeFile, tooltip: l10n.statusLargeFileTooltip),
               _language(l10n, doc),
@@ -105,7 +120,8 @@ class StatusBar extends StatelessWidget {
 
   String _position(AppLocalizations l10n, CodeLineEditingController c) {
     final s = c.selection;
-    final position = l10n.statusLineColumn(s.extentIndex + 1, s.extentOffset + 1);
+    // 접힌 줄이 있어도 실제 줄 번호를 보인다.
+    final position = l10n.statusLineColumn(realLineOf(c.codeLines, s.extentIndex) + 1, s.extentOffset + 1);
     final (lines, chars) = selectionSize(c);
     if (chars == 0) return position;
     return lines > 1
@@ -199,7 +215,7 @@ class StatusBar extends StatelessWidget {
   };
 }
 
-/// 선택한 (줄 수, 글자 수). 줄바꿈도 한 글자로 센다. 선택한 줄만 돈다.
+/// 선택한 (줄 수, 글자 수). 줄바꿈도 한 글자로 센다. 선택한 줄만 돈다. 선택 안에 접힌 줄이 있으면 그 줄도 센다.
 (int, int) selectionSize(CodeLineEditingController c) {
   final s = c.selection;
   var (startLine, startCol, endLine, endCol) = (s.baseIndex, s.baseOffset, s.extentIndex, s.extentOffset);
@@ -208,12 +224,14 @@ class StatusBar extends StatelessWidget {
   }
   if (startLine == endLine) return (endCol == startCol ? 0 : 1, endCol - startCol);
   final lines = c.codeLines;
-  var chars = lines[startLine].length - startCol + 1;
+  // 줄 하나와 그 아래 접힌 줄들의 글자 + 줄바꿈 (from 열부터).
+  int tail(int i, int from) => lines[i].charCount - from + lines[i].lineCount;
+  var chars = tail(startLine, startCol);
   for (var i = startLine + 1; i < endLine; i++) {
-    chars += lines[i].length + 1;
+    chars += tail(i, 0);
   }
   chars += endCol;
-  return (endLine - startLine + 1, chars);
+  return (realLineOf(lines, endLine) - realLineOf(lines, startLine) + 1, chars);
 }
 
 String formatSize(int bytes) {

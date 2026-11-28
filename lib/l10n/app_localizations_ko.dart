@@ -456,4 +456,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get actionFind => '찾기·바꾸기';
+
+  @override
+  String get statusZoomReset => '기본 크기로 (Ctrl+0)';
 }

@@ -330,5 +330,6 @@
       }
     }
   },
-  "actionFind": "Find and replace"
+  "actionFind": "Find and replace",
+  "statusZoomReset": "Reset zoom (Ctrl+0)"
 }

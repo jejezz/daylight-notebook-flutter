@@ -15,6 +15,7 @@ import '../core/document/backup.dart';
 import '../core/document/document_io.dart';
 import '../core/session/session_store.dart';
 import 'editor_document.dart';
+import 'folding.dart';
 import 'workspace.dart';
 
 /// 시작 때 되살린 결과. 화면이 한 번 알린다.
@@ -178,14 +179,16 @@ class SessionKeeper {
 
   static SessionTab _tabOf(EditorDocument d) {
     final s = d.controller.selection;
+    final lines = d.controller.codeLines;
     final collapsed = s.baseIndex == s.extentIndex && s.baseOffset == s.extentOffset;
+    // 접힌 줄이 있으면 보이는 줄 번호가 실제와 다르다. 다음 실행은 펴진 채 열리므로 실제 줄 번호로 남긴다.
     return SessionTab(
       id: d.id,
       path: d.path,
       untitledNumber: d.untitledNumber,
-      cursorLine: s.extentIndex,
+      cursorLine: realLineOf(lines, s.extentIndex),
       cursorColumn: s.extentOffset,
-      anchorLine: collapsed ? null : s.baseIndex,
+      anchorLine: collapsed ? null : realLineOf(lines, s.baseIndex),
       anchorColumn: collapsed ? null : s.baseOffset,
     );
   }

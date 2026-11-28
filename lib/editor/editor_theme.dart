@@ -120,8 +120,8 @@ class EditorColors {
 
   /// 판별된 언어로 편집기 모양을 만든다. [highlightOn] 이 false 면(큰 파일) 강조하지 않는다 —
   /// 강조 규칙을 넘기지 않으면 편집기는 글 전체를 만들지도 않는다 (PLAN.md §3.2 P2).
-  CodeEditorStyle style({required FileLanguage language, required bool highlightOn}) {
-    final font = editorTextStyle;
+  CodeEditorStyle style({required FileLanguage language, required bool highlightOn, double zoom = 1}) {
+    final font = editorTextStyle(zoom);
     final mode = highlightOn ? language.mode : null;
     return CodeEditorStyle(
       fontSize: font.fontSize,
@@ -141,13 +141,13 @@ class EditorColors {
     );
   }
 
-  TextStyle lineNumberStyle({required bool focused}) =>
-      editorTextStyle.copyWith(color: focused ? lineNumberFocused : lineNumber);
+  TextStyle lineNumberStyle({required bool focused, double zoom = 1}) =>
+      editorTextStyle(zoom).copyWith(color: focused ? lineNumberFocused : lineNumber);
 }
 
-/// 편집기 본문 글꼴. 글꼴·크기 설정(V-04, V-05)은 뒤에 더한다.
-final TextStyle editorTextStyle = AppFonts.mono.copyWith(
-  fontSize: 13,
+/// 편집기 본문 글꼴: 13 에 편집기 배율(V-04)을 곱한다. 글꼴 이름·줄 간격 설정(V-05)은 뒤에 더한다.
+TextStyle editorTextStyle([double zoom = 1]) => AppFonts.mono.copyWith(
+  fontSize: 13 * zoom,
   height: 1.5,
   fontFamilyFallback: [...AppFonts.mono.fontFamilyFallback!, ...AppFonts.fallback],
   letterSpacing: 0,
