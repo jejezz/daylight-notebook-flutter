@@ -2,7 +2,32 @@
 
 기능 목록은 [FEATURES.md](FEATURES.md). 작업을 이어서 할 때는 이 문서의 **§5 구현 단계**와 **§8 결정 기록**을 먼저 읽는다.
 
-현재 단계: **계획 (코드 없음)**. 다음은 M0.
+현재 단계: **M0 진행 중** (2026-11-29). 골격과 Windows 위험 시험을 마쳤다. 남은 것은 아래 표.
+
+### 다음에 할 일 (M0 마무리)
+
+| # | 할 일 | 어디서 |
+|---|---|---|
+| 1 | 빌드·분석·시험 확인. **macOS 빌드는 아직 한 번도 하지 않았다** | Mac |
+| 2 | 한글 IME 점검표 ([docs/spikes/ime.md](docs/spikes/ime.md)) | Mac, Windows |
+| 3 | macOS 시작 시간, Finder 에서 파일 열기 이벤트 ([single-instance.md](docs/spikes/single-instance.md)) | Mac |
+| 4 | 임시 아이콘 소품을 Icons8 글리프로 교체 | 어디서나 |
+| 5 | 서명 secrets 등록(사용자) → 첫 태그 `v0.1.0-rc.1` 로 릴리스 파이프라인 확인 (태그는 확인받고) | GitHub |
+
+그다음은 M1 (§5). Linux 는 CI 빌드부터 확인한다.
+
+### 새 컴퓨터에서 시작
+
+```bash
+git clone https://github.com/jejezz/daylight-notebook-flutter.git
+cd daylight-notebook-flutter
+flutter pub get          # Flutter 3.47.5 (CI 고정 버전)
+flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only
+```
+
+- 작업 흐름: 브랜치(worktree)에서 작업 → commit → 로컬 `main` 에 병합. push 는 요청받을 때만.
+- 앱 확인은 Flutty Dock 빌드로 한다.
+- `flutter pub get` 이 만드는 플러그인 파일(`generated_plugin_registrant.*`, `generated_plugins.cmake`, `GeneratedPluginRegistrant.swift`)은 커밋하지 않는다.
 
 ## 1. 정체성과 기반
 
@@ -11,7 +36,7 @@
 | 표시 이름 | `Daylight Notebook` |
 | 파일 이름 | `DaylightNotebook` |
 | 패키지 | `daylight_notebook` |
-| 저장소 | `daylight-notebook-flutter` (GitHub 저장소는 아직 없음) |
+| 저장소 | [`jejezz/daylight-notebook-flutter`](https://github.com/jejezz/daylight-notebook-flutter) (비공개로 시작) |
 | 식별자 | `art.zoomon.daylightnotebook` (macOS Debug 는 `.dev`) |
 | 게시자·저작권 | `Jongyun Ahn` |
 | 플랫폼 | Windows, macOS, Linux (Linux 는 CI 빌드부터, 실기기 확인은 뒤에) |
@@ -21,7 +46,7 @@
 
 ### 기술 선택
 
-- **Flutter** (계획 작성 시 이 PC 의 SDK 는 3.47.5; CI 고정 버전은 M0 에서 정한다)
+- **Flutter** 3.47.5 (CI 고정 버전. 템플릿 기준 3.47.1 보다 새 버전이다)
 - **에디터 위젯**: `daylight-editor-flutter` (re_editor 0.10.0 포크, 패키지 이름 `re_editor`), git 태그 `v0.10.0+1`
 - 구문 강조: `re_highlight`
 - 상태 관리: `ChangeNotifier` + `InheritedNotifier` (Taskbench 방식, 옮겨 올 코드와 맞춘다)
@@ -38,19 +63,19 @@
 
 ## 2. 성능 예산
 
-**아직 재지 않은 목표값이다.** M0 에서 기준 PC 를 정해 release 빌드로 재고 확정한다. 이후 릴리스마다 같은 방법으로 잰다.
+M0 에서 Windows 기준 PC(Ryzen 7 3700X, 32 GB, RTX 3070, Windows 11)의 release 빌드로 쟀다. 방법과 전체 값은 [docs/spikes/perf.md](docs/spikes/perf.md). 목표는 그대로 두고, 미달 항목은 정한 단계에서 고친다. 이후 릴리스마다 같은 방법으로 잰다.
 
-| 항목 | 목표 |
-|---|---|
-| 실행 → 입력 가능 (cold) | 1.0초 이하 |
-| 실행 중일 때 파일 열기 요청 → 표시 | 0.2초 이하 |
-| 1 MB 파일 열기 | 0.2초 이하 |
-| 10 MB 파일 열기 | 1초 이하 |
-| 10 MB 문서에서 입력·커서 이동 (p95) | 한 프레임(16ms) 이하 |
-| 100 MB 파일 첫 화면 | 3초 이하 (대용량 모드) |
-| 1 GB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) |
-| 빈 창 메모리 | 150 MB 이하 |
-| Windows 설치 파일 | 40 MB 이하 |
+| 항목 | 목표 | M0 실측 | 상태 |
+|---|---|---|---|
+| 실행 → 입력 가능 | 1.0초 이하 | 0.49초 (앱 골격, Skia; 디스크 캐시 데워진 상태) | 통과 |
+| 실행 중일 때 파일 열기 요청 → 표시 | 0.2초 이하 | 전달 0.06초 + 1 MB 열기 0.1초 (따로 잼) | M1 에서 합쳐 확인 |
+| 1 MB 파일 열기 | 0.2초 이하 | 0.09초 (위젯만) | 통과 |
+| 10 MB 파일 열기 | 1초 이하 | 0.67초 (위젯만) | 통과 |
+| 10 MB 문서에서 입력·커서 이동 (p95) | 한 프레임(16ms) 이하 | 편집 호출 22–25ms | **미달** → M1, 부족하면 M4 |
+| 100 MB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) | 편집기로는 6.3초 | **미달** → M4 |
+| 1 GB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) | 재지 않음 | M4 |
+| 빈 창 메모리 | 150 MB 이하 | 87 MB | 통과 |
+| Windows 설치 파일 | 40 MB 이하 | 재지 않음 (release 폴더 40.1 MB, 압축 전) | 첫 릴리스에서 확인 |
 
 참고: 이 PC 에 있는 형제 앱의 Windows release 폴더는 42–103 MB 다. Flutter 엔진 때문에 크기와 메모리에서 Notepad++ 만큼 작아지기는 어렵다. "가벼움"의 기준은 **체감 속도**에 두고, 크기는 의존성을 늘리지 않는 것으로 지킨다. 글꼴(SeoulNamsan 3종, 규약)이 약 12 MB 를 차지하므로 서브셋을 검토한다.
 
@@ -113,7 +138,7 @@ PaneGroup     분할된 영역별 탭 목록
 Workspace     PaneGroup 들, 세션 저장·복원
 ```
 
-커서·선택이 컨트롤러에 들어 있어 같은 문서를 두 화면에서 따로 보는 것(F-11)은 M0 에서 가능 여부를 확인한다.
+커서·선택·화면 배치가 컨트롤러에 들어 있어, 지금 포크로는 같은 문서를 두 화면에서 따로 볼 수 없다 ([docs/spikes/split-view.md](docs/spikes/split-view.md)). M2 의 분할 화면은 영역마다 다른 문서를 보이고, 같은 문서 두 화면(F-11)은 포크를 고친 뒤 M5 에서 한다.
 
 **명령 등록부.** 모든 동작은 `Command(id, 이름, 기본 단축키, 실행 조건, 실행)` 하나로 등록하고, 메뉴·단축키·명령 팔레트·우클릭 메뉴가 이것을 읽는다. 매크로(E-12)와 단축키 바꾸기(A-03)도 여기에 기댄다. M1 부터 이 구조로 시작한다.
 
@@ -121,15 +146,17 @@ Workspace     PaneGroup 들, 세션 저장·복원
 
 ### 4.3 파일 크기 등급
 
-경계값은 M0 실측으로 정한다. 아래는 시작값이다.
+M0 실측으로 정한 값이다. 엔진을 고친 뒤 다시 재서 올릴 수 있으므로 상수 한 곳에 둔다.
 
 | 등급 | 크기 | 동작 |
 |---|---|---|
-| 보통 | ~5 MB | 모든 기능 |
-| 큼 | 5–100 MB | 편집 가능. 강조·접기·자동 완성 끔, 검색은 isolate, 상태 줄에 표시 |
-| 초대형 | 100 MB~ | 읽기 전용. 줄 시작 위치를 isolate 에서 색인하고 보이는 부분만 읽는다 (에디터 위젯을 쓰지 않음) |
+| 보통 | 2 MB 이하 | 모든 기능 |
+| 큼 | 2 MB 초과 – 50 MB | 편집 가능. 강조·접기·자동 완성 끔, 검색은 isolate, 상태 줄에 표시 |
+| 초대형 | 50 MB 초과 | 읽기 전용. 줄 시작 위치를 isolate 에서 색인하고 보이는 부분만 읽는다 (에디터 위젯을 쓰지 않음). M4 전까지는 알린 뒤 읽기 전용 편집기로 연다 |
 
-한 줄이 매우 긴 파일(압축된 JSON 등)은 크기와 별도로 감지해 줄 바꿈·강조를 제한한다 (`maxLengthSingleLineRendering`).
+- 5 MB 에서 강조·접기를 켜 두면 입력 뒤 0.2초씩 멈춘다. 끄면 50 MB 에서도 입력이 30ms 다.
+- 긴 줄은 크기와 별도로 감지한다. 10,000자가 넘는 줄이 있으면 `maxLengthSingleLineRendering` 을 걸고 줄 바꿈·강조를 끈다. 1 MB 가 넘는 줄이 있으면 읽기 전용. (제한이 없으면 5 MB 한 줄이 메모리 16 GB 를 쓴다.) **M1 에서 반드시 넣는다.**
+- 문서를 여는 동안 컨트롤러 생성이 UI 를 막는다 (10 MB 0.6초). isolate 에서 만들 수 있는지 M1 에서 본다.
 
 ### 4.4 읽기와 쓰기
 
@@ -138,14 +165,7 @@ Workspace     PaneGroup 들, 세션 저장·복원
 - 저장: 인코딩할 수 없는 글자 검사 → 같은 폴더의 임시 파일에 쓰기 → 교체. 권한·심볼릭 링크·하드 링크처럼 교체가 위험하면 제자리 쓰기 + 백업.
 - 백업: 수정한 문서를 입력이 멈춘 뒤 앱 데이터 폴더에 저장. 저장하거나 버리면 지운다.
 
-CP949 변환 후보 (M0 에서 왕복 시험으로 고른다):
-
-| 후보 | 메모 |
-|---|---|
-| `cp949_codec` 1.0.2 | 순수 Dart, 마지막 배포 2023-12 |
-| `charset` 2.0.1 | 순수 Dart, 여러 인코딩, EUC-KR 표기 — CP949 확장 글자 지원 확인 필요 |
-| `charset_converter` 2.5.1 | OS API 사용, Windows·macOS·Linux — 플랫폼별 결과 차이 확인 필요 |
-| Rust `encoding_rs` + `chardetng` (FFI) | 정확하고 빠르지만 빌드에 Rust 가 추가됨 |
+CP949 는 **자체 변환표**로 변환한다 ([docs/spikes/encoding.md](docs/spikes/encoding.md)). 시험한 것 중 가장 빠르고 정확하며 플랫폼 차이가 없다. `charset` 2.0.1 의 EUC-KR 은 글을 잃으므로 쓰지 않는다. 감지는 자체 판별(한글 비율)로 하고, M1 에서 실제 파일 표본으로 넓힌다.
 
 ### 4.5 에디터 포크 운영
 
@@ -242,10 +262,17 @@ CP949 변환 후보 (M0 에서 왕복 시험으로 고른다):
 | 2 | 2026-11-28 | Windows·macOS·Linux 지원 |
 | 3 | 2026-11-28 | Flutter + `daylight-editor-flutter` (프레임워크 기준의 예외, §1) |
 | 4 | 2026-11-28 | (제안) 1.0 은 단일 창, 플러그인 없음 |
+| 5 | 2026-11-29 | Windows 는 Impeller 를 끈다 (시작 1.78초 → 0.49초). Flutter 를 올릴 때마다 다시 잰다 |
+| 6 | 2026-11-29 | 성능 목표(§2)는 유지한다. 10 MB 입력과 100 MB 첫 화면은 미달이며 M1·M4 에서 고친다. Flutter 결정(§1)은 유지 |
+| 7 | 2026-11-29 | 크기 등급 2 MB / 50 MB, 긴 줄 보호 10,000자 / 1 MB (§4.3) |
+| 8 | 2026-11-29 | M1 의 성능 수정 순서: 긴 줄 → 찾기(P4) → 접기·강조 건너뛰기(P2·P3) → 컨트롤러 isolate 생성 |
+| 9 | 2026-11-29 | CP949 는 자체 변환표 (§4.4) |
+| 10 | 2026-11-29 | Windows 단일 인스턴스는 러너에서 직접 처리, 패키지 없음 ([single-instance.md](docs/spikes/single-instance.md)) |
+| 11 | 2026-11-29 | 분할 화면(M2)은 영역마다 다른 문서, 같은 문서 두 화면은 포크 수정 후 (M5) |
+| 12 | 2026-11-29 | GitHub 저장소는 비공개로 시작 |
 
 ### 아직 정하지 않은 것
 
-- 성능 예산과 파일 크기 경계값 (M0)
-- 인코딩 라이브러리 (M0)
-- 공개 / 비공개 저장소
+- 공개 / 비공개 (공개로 바꾸는 시점; 앱 안의 업데이트 확인은 공개 릴리스를 전제로 한다)
 - PDF 뷰어 포함 여부 (설치 크기와 함께)
+- macOS·Linux 의 성능과 OS 연동 (M0 남은 일)
