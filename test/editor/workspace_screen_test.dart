@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
@@ -49,7 +50,8 @@ void main() {
     tester,
   ) async {
     await pump(tester);
-    expect(find.text('파일을 열거나 새 문서를 만드세요'), findsOneWidget);
+    expect(find.text('파일을 여기에 끌어다 놓으세요'), findsOneWidget);
+    expect(find.byKey(const ValueKey('drop-zone')), findsOneWidget);
     expect(find.widgetWithText(FilledButton, '열기'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '새 파일'), findsOneWidget);
     expect(find.widgetWithText(OutlinedButton, '클립보드에서 가져오기'), findsOneWidget);
@@ -148,5 +150,64 @@ void main() {
     await settle(tester);
     expect(ws.isEmpty, isTrue);
     expect(File(savePath!).readAsStringSync(), 'saved text');
+  });
+
+  group('drop', () {
+    DropTarget target(WidgetTester tester) => tester.widget<DropTarget>(find.byType(DropTarget));
+
+    testWidgets('dragging over the window highlights it, leaving clears it', (tester) async {
+      await pump(tester);
+      target(tester).onDragEntered!(DropEventDetails(localPosition: Offset.zero, globalPosition: Offset.zero));
+      await settle(tester);
+      expect(find.text('놓으면 엽니다'), findsOneWidget);
+      target(tester).onDragExited!(DropEventDetails(localPosition: Offset.zero, globalPosition: Offset.zero));
+      await settle(tester);
+      expect(find.text('놓으면 엽니다'), findsNothing);
+    });
+
+    testWidgets('dropped files open in tabs; folders are skipped with a notice', (tester) async {
+      final a = File('${root.path}/a.txt')..writeAsStringSync('A');
+      final b = File('${root.path}/b.md')..writeAsStringSync('B');
+      final folder = Directory('${root.path}/folder')..createSync();
+      await pump(tester);
+      target(tester).onDragEntered!(DropEventDetails(localPosition: Offset.zero, globalPosition: Offset.zero));
+      await settle(tester);
+      await tester.runAsync(() async {
+        target(tester).onDragDone!(
+          DropDoneDetails(
+            files: [DropItemFile(a.path), DropItemFile(folder.path), DropItemFile(b.path)],
+            localPosition: Offset.zero,
+            globalPosition: Offset.zero,
+          ),
+        );
+        for (var i = 0; i < 50 && ws.documents.length < 2; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await settle(tester);
+      expect([for (final d in ws.documents) d.fileName], ['a.txt', 'b.md']);
+      expect(find.text('놓으면 엽니다'), findsNothing);
+      expect(find.text('폴더는 아직 열 수 없습니다. 파일만 열었습니다.'), findsOneWidget);
+    });
+
+    testWidgets('dropping onto an open editor adds a tab', (tester) async {
+      final a = File('${root.path}/c.txt')..writeAsStringSync('C');
+      await pump(tester);
+      await tester.tap(find.text('새 파일'));
+      await settle(tester);
+      ws.active!.controller.text = 'keep';
+      await tester.runAsync(() async {
+        target(tester).onDragDone!(
+          DropDoneDetails(files: [DropItemFile(a.path)], localPosition: Offset.zero, globalPosition: Offset.zero),
+        );
+        for (var i = 0; i < 50 && ws.documents.length < 2; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await settle(tester);
+      expect(ws.documents, hasLength(2));
+      expect(ws.active!.fileName, 'c.txt');
+    });
   });
 }

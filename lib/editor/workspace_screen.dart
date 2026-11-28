@@ -1,9 +1,11 @@
 // 메인 화면. 문서가 없으면 시작 화면(열기·새 파일·클립보드에서 가져오기), 있으면 탭과 편집기.
 // 시작 화면은 ui-ux.md §6 의 빈 상태(주 행동 하나)와 다르게 행동이 셋이다 — UI_UX.md 에 적었다.
+// 파일 끌어다 놓기(O-01)는 창 전체가 받는다 (ui-ux.md §7). 끄는 동안 창 테두리를 강조한다.
 // 주 행동은 "열기" 하나만 FilledButton 이고 나머지 둘은 보조 버튼이다.
 
 import 'dart:io';
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -57,9 +59,30 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   // ── 동작 ──────────────────────────────────────────────
 
+  bool _dragging = false;
+
   Future<void> _open() async {
     final path = await widget.pickOpen();
     if (path == null || !mounted) return;
+    await _openPath(path);
+  }
+
+  /// 끌어다 놓은 것을 연다. 폴더는 폴더 사이드바(F-09, M2) 전까지 건너뛰고 알린다.
+  Future<void> _onDrop(DropDoneDetails details) async {
+    setState(() => _dragging = false);
+    var skippedFolder = false;
+    for (final item in details.files) {
+      if (item is DropItemDirectory || await FileSystemEntity.isDirectory(item.path)) {
+        skippedFolder = true;
+        continue;
+      }
+      if (!mounted) return;
+      await _openPath(item.path);
+    }
+    if (skippedFolder && mounted) _snack(_l10n.dropFolderSkipped);
+  }
+
+  Future<void> _openPath(String path) async {
     try {
       final doc = await _ws.open(path);
       final notice = switch (doc.readOnly) {
@@ -69,9 +92,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         ReadOnlyReason.tooLarge => _l10n.readOnlyTooLarge,
         null => null,
       };
-      if (notice != null) _snack(notice);
+      if (notice != null && mounted) _snack(notice);
     } on FileSystemException catch (e) {
-      _error(_l10n.openFailed(_describe(e)), e);
+      if (mounted) _error(_l10n.openFailed(_describe(e)), e);
     }
   }
 
@@ -197,7 +220,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         bindings: _shortcuts(),
         child: Focus(
           autofocus: true,
-          child: Scaffold(
+          child: DropTarget(
+            onDragEntered: (_) => setState(() => _dragging = true),
+            onDragExited: (_) => setState(() => _dragging = false),
+            onDragDone: _onDrop,
+            child: Stack(
+              children: [
+                Scaffold(
             appBar: AppBar(
               flexibleSpace: const FocusTint(),
               title: const Text(AppIdentity.displayName),
@@ -226,6 +255,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
               ],
             ),
             body: _ws.isEmpty ? _startView(context) : _editorView(context),
+                ),
+                if (_dragging) const Positioned.fill(child: _DropOverlay()),
+              ],
+            ),
           ),
         ),
       ),
@@ -234,37 +267,65 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   Widget _startView(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Image.asset(AppIdentity.iconAsset, width: 48, height: 48),
-          const SizedBox(height: AppSpacing.lg),
-          Text(_l10n.homeEmptyTitle, style: theme.textTheme.titleMedium),
-          const SizedBox(height: AppSpacing.lg),
-          Wrap(
-            alignment: WrapAlignment.center,
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(AppSpacing.xl),
+        child: AnimatedContainer(
+          key: const ValueKey('drop-zone'),
+          duration: const Duration(milliseconds: 150),
+          constraints: const BoxConstraints(maxWidth: 560),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.xxl, vertical: AppSpacing.xxl + AppSpacing.lg),
+          decoration: BoxDecoration(
+            color: _dragging ? scheme.primary.withValues(alpha: 0.08) : scheme.surfaceContainerLow,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: _dragging ? scheme.primary : scheme.outlineVariant,
+              width: _dragging ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
             children: [
-              FilledButton.icon(
-                onPressed: _open,
-                icon: const Icon(Icons.folder_open_rounded),
-                label: Text(_l10n.actionOpen),
+              Icon(
+                Icons.file_download_outlined,
+                size: 48,
+                color: _dragging ? scheme.primary : scheme.onSurfaceVariant.withValues(alpha: 0.6),
               ),
-              OutlinedButton.icon(
-                onPressed: _newFile,
-                icon: const Icon(Icons.note_add_outlined),
-                label: Text(_l10n.actionNewFile),
+              const SizedBox(height: AppSpacing.lg),
+              Text(_l10n.homeEmptyTitle, style: theme.textTheme.titleMedium, textAlign: TextAlign.center),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                _l10n.homeEmptySubtitle,
+                style: theme.textTheme.bodyMedium?.copyWith(color: scheme.onSurfaceVariant),
+                textAlign: TextAlign.center,
               ),
-              OutlinedButton.icon(
-                onPressed: _fromClipboard,
-                icon: const Icon(Icons.content_paste_go_rounded),
-                label: Text(_l10n.actionFromClipboard),
+              const SizedBox(height: AppSpacing.xl),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: AppSpacing.sm,
+                runSpacing: AppSpacing.sm,
+                children: [
+                  FilledButton.icon(
+                    onPressed: _open,
+                    icon: const Icon(Icons.folder_open_rounded),
+                    label: Text(_l10n.actionOpen),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _newFile,
+                    icon: const Icon(Icons.note_add_outlined),
+                    label: Text(_l10n.actionNewFile),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: _fromClipboard,
+                    icon: const Icon(Icons.content_paste_go_rounded),
+                    label: Text(_l10n.actionFromClipboard),
+                  ),
+                ],
               ),
             ],
           ),
-        ],
+        ),
       ),
     );
   }
@@ -285,6 +346,37 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           child: _EditorView(key: ValueKey(doc.id), document: doc, onSave: () => _save(doc)),
         ),
       ],
+    );
+  }
+}
+
+/// 끄는 동안 창 전체에 보이는 강조 테두리와 안내. 아래 화면의 입력을 막지 않는다.
+class _DropOverlay extends StatelessWidget {
+  const _DropOverlay();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return IgnorePointer(
+      child: Container(
+        decoration: BoxDecoration(
+          color: scheme.primary.withValues(alpha: 0.06),
+          border: Border.all(color: scheme.primary, width: 3),
+        ),
+        alignment: Alignment.bottomCenter,
+        padding: const EdgeInsets.only(bottom: AppSpacing.xxl),
+        child: Material(
+          color: scheme.primary,
+          borderRadius: BorderRadius.circular(20),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.sm),
+            child: Text(
+              AppLocalizations.of(context).dropRelease,
+              style: TextStyle(color: scheme.onPrimary, fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

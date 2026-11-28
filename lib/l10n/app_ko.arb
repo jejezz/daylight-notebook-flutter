@@ -42,7 +42,7 @@
   "settingsPaletteHighContrast": "고대비",
   "aboutTagline": "가볍고 빠른 텍스트·코드 편집기",
   "aboutDescription": "Windows, macOS, Linux 에서 쓰는 가볍고 빠른 텍스트·코드 편집기입니다. 지금은 만드는 중이라 기본 편집만 됩니다.",
-  "homeEmptyTitle": "파일을 열거나 새 문서를 만드세요",
+  "homeEmptyTitle": "파일을 여기에 끌어다 놓으세요",
   "updateCheckMenuItem": "업데이트 확인",
   "updateChecking": "업데이트를 확인하는 중…",
   "updateAvailableTitle": "새 버전이 있습니다",
@@ -222,5 +222,8 @@
   },
   "unsavedDiscard": "저장 안 함",
   "commonCancel": "취소",
-  "commonCopy": "복사"
+  "commonCopy": "복사",
+  "homeEmptySubtitle": "또는 아래에서 열거나 새로 만드세요",
+  "dropRelease": "놓으면 엽니다",
+  "dropFolderSkipped": "폴더는 아직 열 수 없습니다. 파일만 열었습니다."
 }

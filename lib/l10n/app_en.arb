@@ -25,7 +25,7 @@
   "settingsPaletteHighContrast": "High contrast",
   "aboutTagline": "A fast, lightweight text and code editor",
   "aboutDescription": "A text and code editor for Windows, macOS and Linux. It is still being built, so only basic editing works for now.",
-  "homeEmptyTitle": "Open a file or start a new document",
+  "homeEmptyTitle": "Drop files here",
   "updateCheckMenuItem": "Check for Updates",
   "updateChecking": "Checking for updates…",
   "updateAvailableTitle": "A new version is available",
@@ -205,5 +205,8 @@
   },
   "unsavedDiscard": "Don't save",
   "commonCancel": "Cancel",
-  "commonCopy": "Copy"
+  "commonCopy": "Copy",
+  "homeEmptySubtitle": "or open, create or import one below",
+  "dropRelease": "Release to open",
+  "dropFolderSkipped": "Folders can't be opened yet. Only the files were opened."
 }

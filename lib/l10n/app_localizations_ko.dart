@@ -90,7 +90,7 @@ class AppLocalizationsKo extends AppLocalizations {
       'Windows, macOS, Linux 에서 쓰는 가볍고 빠른 텍스트·코드 편집기입니다. 지금은 만드는 중이라 기본 편집만 됩니다.';
 
   @override
-  String get homeEmptyTitle => '파일을 열거나 새 문서를 만드세요';
+  String get homeEmptyTitle => '파일을 여기에 끌어다 놓으세요';
 
   @override
   String get updateCheckMenuItem => '업데이트 확인';
@@ -297,4 +297,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get commonCopy => '복사';
+
+  @override
+  String get homeEmptySubtitle => '또는 아래에서 열거나 새로 만드세요';
+
+  @override
+  String get dropRelease => '놓으면 엽니다';
+
+  @override
+  String get dropFolderSkipped => '폴더는 아직 열 수 없습니다. 파일만 열었습니다.';
 }

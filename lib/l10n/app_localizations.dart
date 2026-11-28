@@ -251,7 +251,7 @@ abstract class AppLocalizations {
   /// No description provided for @homeEmptyTitle.
   ///
   /// In ko, this message translates to:
-  /// **'파일을 열거나 새 문서를 만드세요'**
+  /// **'파일을 여기에 끌어다 놓으세요'**
   String get homeEmptyTitle;
 
   /// No description provided for @updateCheckMenuItem.
@@ -594,6 +594,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'복사'**
   String get commonCopy;
+
+  /// No description provided for @homeEmptySubtitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'또는 아래에서 열거나 새로 만드세요'**
+  String get homeEmptySubtitle;
+
+  /// No description provided for @dropRelease.
+  ///
+  /// In ko, this message translates to:
+  /// **'놓으면 엽니다'**
+  String get dropRelease;
+
+  /// No description provided for @dropFolderSkipped.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더는 아직 열 수 없습니다. 파일만 열었습니다.'**
+  String get dropFolderSkipped;
 }
 
 class _AppLocalizationsDelegate

@@ -90,7 +90,7 @@ class AppLocalizationsEn extends AppLocalizations {
       'A text and code editor for Windows, macOS and Linux. It is still being built, so only basic editing works for now.';
 
   @override
-  String get homeEmptyTitle => 'Open a file or start a new document';
+  String get homeEmptyTitle => 'Drop files here';
 
   @override
   String get updateCheckMenuItem => 'Check for Updates';
@@ -307,4 +307,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get commonCopy => 'Copy';
+
+  @override
+  String get homeEmptySubtitle => 'or open, create or import one below';
+
+  @override
+  String get dropRelease => 'Release to open';
+
+  @override
+  String get dropFolderSkipped =>
+      'Folders can\'t be opened yet. Only the files were opened.';
 }
