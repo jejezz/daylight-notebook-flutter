@@ -69,11 +69,13 @@ class SessionKeeper {
       final origin = await b.origin();
       if (origin == BackupOrigin.diskChanged) changed++;
       final path = b.meta.path;
+      final text = await b.readText();
       final doc = EditorDocument(
         id: b.id,
         path: path,
         untitledNumber: path == null ? (tab?.untitledNumber ?? workspace.takeUntitledNumber()) : null,
-        text: await b.readText(),
+        text: text,
+        lines: await EditorDocument.prepareLines(text),
         format: b.meta.format,
         diskModified: b.meta.diskModified,
         diskLength: b.meta.diskLength,
@@ -93,7 +95,7 @@ class SessionKeeper {
           await fromBackup(backup, tab);
         } else if (tab.path case final path?) {
           final loaded = await readDocument(path, defaultLineEnding: workspace.defaultFormat.lineEnding);
-          final doc = EditorDocument.fromLoaded(tab.id, loaded);
+          final doc = EditorDocument.fromLoaded(tab.id, loaded, lines: await EditorDocument.prepareLines(loaded.text));
           _applyLanguage(doc, tab.language);
           _applyCursor(doc, tab);
           docs.add(doc);
@@ -170,16 +172,19 @@ class SessionKeeper {
     _sessionTimer = Timer(sessionDelay, () => unawaited(sessions.save(currentSession())));
   }
 
-  static (String, BackupMeta) _snapshot(EditorDocument doc) => (
-    doc.controller.text,
-    BackupMeta(
+  /// 지금 줄 목록과 정보를 바로 잡아 두고, 글은 나눠 만든다 (10 MB 를 한 번에 만들면 UI 가 40 ms 멈췄다).
+  /// 줄 목록은 바뀌지 않는 객체라 만드는 사이에 입력이 있어도 이 순간의 글이 된다.
+  static Future<(String, BackupMeta)> _snapshot(EditorDocument doc) async {
+    final lines = doc.controller.codeLines;
+    final meta = BackupMeta(
       path: doc.path,
       format: doc.format,
       diskModified: doc.diskModified,
       diskLength: doc.diskLength,
       language: doc.chosenLanguageId,
-    ),
-  );
+    );
+    return (await EditorDocument.textInSlices(lines), meta);
+  }
 
   static SessionTab _tabOf(EditorDocument d) {
     final s = d.controller.selection;
@@ -236,7 +241,7 @@ class _Attachment {
 
   final EditorDocument doc;
   final BackupScheduler scheduler;
-  final (String, BackupMeta) Function(EditorDocument) snapshot;
+  final Future<(String, BackupMeta)> Function(EditorDocument) snapshot;
 
   void _onEdit() {
     if (doc.dirty) scheduler.changed(doc.id, () => snapshot(doc));

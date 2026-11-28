@@ -4,6 +4,8 @@
 // 커서만 움직이면 줄 목록은 그대로다 (PLAN.md §3.2 P1). 실행 취소로 저장 시점의 모양에 돌아와도
 // 새 객체면 "수정됨"으로 남을 수 있다 — 글을 더 비교하는 것은 P1 수정(M1 4단계)에서 정한다.
 
+import 'dart:isolate';
+
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart';
@@ -27,8 +29,12 @@ class EditorDocument extends ChangeNotifier {
     this.encodingConfident = true,
     FileLanguage? language,
     bool startDirty = false,
+    CodeLines? lines,
   }) : assert((path == null) != (untitledNumber == null)),
-       controller = CodeLineEditingController.fromText(text) {
+       // 큰 문서는 줄 목록을 다른 isolate 에서 미리 만들어 받는다 (prepareLines). 여기서 만들면 UI 가 멈춘다.
+       controller = lines != null
+           ? CodeLineEditingController(codeLines: lines)
+           : CodeLineEditingController.fromText(text) {
     _language = language ?? FileLanguage.of(path, firstLine: _firstLine(text));
     _seen = controller.codeLines;
     _saved = startDirty ? null : _seen;
@@ -36,7 +42,7 @@ class EditorDocument extends ChangeNotifier {
   }
 
   /// 디스크에서 읽은 문서로 만든다.
-  factory EditorDocument.fromLoaded(String id, LoadedDocument loaded) => EditorDocument(
+  factory EditorDocument.fromLoaded(String id, LoadedDocument loaded, {CodeLines? lines}) => EditorDocument(
     id: id,
     path: loaded.path,
     text: loaded.text,
@@ -47,7 +53,16 @@ class EditorDocument extends ChangeNotifier {
     diskModified: loaded.modified,
     diskLength: loaded.byteLength,
     encodingConfident: loaded.decoded.confident,
+    lines: lines,
   );
+
+  /// 큰 글의 줄 목록을 다른 isolate 에서 만든다. 결과는 복사 없이 넘어온다 (Isolate.exit).
+  /// 작은 글은 null: 그냥 만드는 편이 isolate 를 띄우는 것보다 빠르다.
+  /// 10 MB 를 UI 에서 만들면 0.3–0.6초 멈췄다 (docs/perf.md).
+  static Future<CodeLines?> prepareLines(String text) async {
+    if (text.length <= DocumentLimits.isolateBytes) return null;
+    return Isolate.run(() => CodeLines.fromText(text));
+  }
 
   static String _firstLine(String text) {
     final end = text.indexOf('\n');
@@ -162,10 +177,25 @@ class EditorDocument extends ChangeNotifier {
     }
   }
 
+  /// 접힌 줄까지 펼친 모든 줄. 조각(segment) 단위로 돈다: lines[i] 는 조각을 처음부터 찾아 큰 문서에서 느리다.
   static Iterable<String> _flat(CodeLines lines) sync* {
-    for (var i = 0; i < lines.length; i++) {
-      yield* lines[i].flat();
+    for (final segment in lines.segments) {
+      for (final line in segment) {
+        yield* line.flat();
+      }
     }
+  }
+
+  /// [lines] 의 글(LF). [sliceLines] 줄마다 UI 에 차례를 넘긴다 — 백업처럼 기다려도 되는 곳에 쓴다.
+  static Future<String> textInSlices(CodeLines lines, {int sliceLines = 20000}) async {
+    final buffer = StringBuffer();
+    var count = 0;
+    for (final text in _flat(lines)) {
+      if (count > 0) buffer.write('\n');
+      buffer.write(text);
+      if (++count % sliceLines == 0) await Future<void>.delayed(Duration.zero);
+    }
+    return buffer.toString();
   }
 
   /// 저장했다. 지금 글이 새 기준이 된다.

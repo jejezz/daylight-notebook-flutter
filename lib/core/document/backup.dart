@@ -174,8 +174,8 @@ class BackupStore {
   }
 }
 
-/// 백업을 쓸 때 부른다. 그 순간의 글과 정보를 돌려준다.
-typedef BackupSnapshot = (String text, BackupMeta meta) Function();
+/// 백업을 쓸 때 부른다. 그 순간의 글과 정보를 돌려준다. 큰 글은 여러 번에 나눠 만들 수 있게 Future 도 된다.
+typedef BackupSnapshot = FutureOr<(String text, BackupMeta meta)> Function();
 
 /// 입력이 멈추면 백업을 쓴다. 문서마다 쓰기를 한 줄로 세워, 지우기가 늦게 끝난 쓰기에 덮이지 않게 한다.
 class BackupScheduler {
@@ -228,10 +228,10 @@ class BackupScheduler {
     final snapshot = _snapshots[id];
     if (snapshot == null) return Future.value();
     // 앞선 쓰기가 끝난 뒤에 글을 만든다: 그 사이의 입력까지 담기고, 실패도 onError 로 간다.
-    return _enqueue(id, () {
-      if (!identical(_snapshots[id], snapshot)) return Future.value(); // 그 사이 clean 됐거나 새 예약이 있다.
-      final (text, meta) = snapshot();
-      return store.write(id, text, meta);
+    return _enqueue(id, () async {
+      if (!identical(_snapshots[id], snapshot)) return; // 그 사이 clean 됐거나 새 예약이 있다.
+      final (text, meta) = await snapshot();
+      await store.write(id, text, meta);
     });
   }
 

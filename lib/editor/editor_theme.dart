@@ -86,6 +86,30 @@ class EditorColors {
   final Color cursorLine;
   final Map<String, TextStyle> highlight;
 
+  /// 줄 번호 칸 배경: 편집기 배경을 글자색 쪽으로 조금 옮긴 색 — 어두운 테마에서는 조금 밝게, 밝은 테마에서는 조금 어둡게.
+  Color get gutterBackground => Color.lerp(background, text, 0.045)!;
+
+  /// 줄 번호 칸과 글 사이의 가는 경계선.
+  Color get gutterBorder => text.withValues(alpha: 0.10);
+
+  /// 들여쓰기 안내선의 깊이별 색: 지금 테마의 강조 색들 (V-08).
+  List<Color> get guideColors {
+    final picked = <Color>[];
+    for (final name in const ['keyword', 'title', 'string', 'number', 'attr', 'type', 'built_in']) {
+      final c = highlight[name]?.color;
+      if (c != null && !picked.contains(c)) picked.add(c);
+    }
+    return picked.isEmpty ? [lineNumber] : picked;
+  }
+
+  /// 고정폭 글꼴의 글자 하나 폭 (안내선 간격).
+  static double charWidthOf(TextStyle style) {
+    final painter = TextPainter(text: TextSpan(text: '0', style: style), textDirection: TextDirection.ltr)..layout();
+    final w = painter.width;
+    painter.dispose();
+    return w;
+  }
+
   factory EditorColors.of(BuildContext context, EditorColorTheme theme) {
     final scheme = Theme.of(context).colorScheme;
     final style = theme.styleFor(scheme.brightness);

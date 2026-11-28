@@ -25,6 +25,7 @@ import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
+import 'indent_guides.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'workspace.dart';
@@ -630,6 +631,14 @@ class _TabStrip extends StatelessWidget {
 class _EditorView extends StatelessWidget {
   const _EditorView({super.key, required this.document, required this.onSave});
 
+  /// 줄 번호 칸의 여백 (배율을 곱한다): 왼쪽 가장자리, 번호와 접기 표시 사이, 접기 표시 뒤.
+  static const _gutterStart = 12.0;
+  static const _gutterGap = 6.0;
+  static const _gutterEnd = 4.0;
+
+  /// 줄 번호 칸 경계에서 글 첫 글자까지. 들여쓰기 안내선도 여기서 시작한다.
+  static const _textInset = 10.0;
+
   final EditorDocument document;
   final VoidCallback onSave;
 
@@ -661,36 +670,56 @@ class _EditorView extends StatelessWidget {
         maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
         // 큰 파일은 접기 분석을 끈다 (P3).
         chunkAnalyzer: chunkAnalyzerFor(document.language, enabled: normal),
-        padding: const EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.sm, top: AppSpacing.xs),
+        padding: const EdgeInsets.only(left: _textInset, right: AppSpacing.sm, top: AppSpacing.xs),
         shortcutOverrideActions: {
           CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
         },
         style: colors.style(language: document.language, highlightOn: normal, zoom: zoom, editorFont: font),
         indicatorBuilder: (context, editing, chunks, notifier) {
-          document.chunks = chunks;
-          return ColoredBox(
-            color: colors.background,
-            child: Row(
-              children: [
-                DefaultCodeLineNumber(
-                  controller: editing,
-                  notifier: notifier,
-                  textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
-                  focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
-                ),
-                if (normal)
-                  DefaultCodeChunkIndicator(
-                    width: 16 * zoom,
-                    controller: chunks,
+        document.chunks = chunks;
+        // 줄 번호 칸: 편집기보다 조금 밝거나 어두운 배경, 앞뒤 여백, 접기 표시, 오른쪽 경계선. 끝에 들여쓰기 안내선(폭 0).
+        return Row(
+          children: [
+            DecoratedBox(
+              decoration: BoxDecoration(
+                color: colors.gutterBackground,
+                border: Border(right: BorderSide(color: colors.gutterBorder)),
+              ),
+              child: Row(
+                children: [
+                  SizedBox(width: _gutterStart * zoom),
+                  DefaultCodeLineNumber(
+                    controller: editing,
                     notifier: notifier,
-                    painter: DefaultCodeChunkIndicatorPainter(color: colors.lineNumber, size: Size.square(8 * zoom)),
-                  )
-                else
-                  const SizedBox(width: 8),
-              ],
+                    minNumberCount: 3,
+                    textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
+                    focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
+                  ),
+                  SizedBox(width: _gutterGap * zoom),
+                  if (normal)
+                    DefaultCodeChunkIndicator(
+                      width: 14 * zoom,
+                      controller: chunks,
+                      notifier: notifier,
+                      painter: DefaultCodeChunkIndicatorPainter(color: colors.lineNumber, size: Size.square(8 * zoom)),
+                    )
+                  else
+                    SizedBox(width: 14 * zoom),
+                  SizedBox(width: _gutterEnd * zoom),
+                ],
+              ),
             ),
-          );
-        },
+            IndentGuides(
+              editing: editing,
+              indicator: notifier,
+              horizontal: document.scroll.horizontalScroller,
+              charWidth: EditorColors.charWidthOf(editorTextStyle(zoom, font)),
+              textInset: _textInset,
+              colors: colors.guideColors,
+            ),
+          ],
+        );
+      },
       ),
     );
   }

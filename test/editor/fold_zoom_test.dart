@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/editor/editor_document.dart';
 import 'package:daylight_notebook/editor/editor_settings.dart';
 import 'package:daylight_notebook/editor/file_language.dart';
 import 'package:daylight_notebook/editor/folding.dart';
@@ -204,5 +205,15 @@ void main() {
     expect(doc.dirty, isTrue);
     ws.dispose();
     root.deleteSync(recursive: true);
+  });
+
+  test('text built in slices matches the controller text, folded or not', () async {
+    final text = List.generate(5000, (i) => i % 10 == 0 ? 'f$i() {' : (i % 10 == 9 ? '}' : '  line $i')).join('\n');
+    final c = CodeLineEditingController.fromText('$text\n');
+    expect(await EditorDocument.textInSlices(c.codeLines, sliceLines: 333), c.text);
+    c.collapseChunk(0, 9);
+    c.collapseChunk(20, 29);
+    expect(await EditorDocument.textInSlices(c.codeLines, sliceLines: 333), '$text\n');
+    expect(await EditorDocument.textInSlices(CodeLineEditingController.fromText('').codeLines), '');
   });
 }

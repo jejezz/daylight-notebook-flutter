@@ -64,7 +64,7 @@ class Workspace extends ChangeNotifier {
       return _documents[existing];
     }
     final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
-    final doc = EditorDocument.fromLoaded(newBackupId(), loaded);
+    final doc = EditorDocument.fromLoaded(newBackupId(), loaded, lines: await EditorDocument.prepareLines(loaded.text));
     recent?.add(path);
     // 처음 연 것이 손대지 않은 빈 새 문서 하나뿐이면 그 자리를 쓴다.
     final blank = _documents.length == 1 && _documents.single.isUntitled && !_documents.single.dirty;
@@ -110,7 +110,7 @@ class Workspace extends ChangeNotifier {
     final path = doc.path;
     if (index < 0 || path == null) throw ArgumentError('not an open file');
     final loaded = await readDocument(path, encoding: encoding, defaultLineEnding: defaultFormat.lineEnding);
-    final next = EditorDocument.fromLoaded(newBackupId(), loaded);
+    final next = EditorDocument.fromLoaded(newBackupId(), loaded, lines: await EditorDocument.prepareLines(loaded.text));
     _documents[index] = next;
     next.addListener(notifyListeners);
     doc.removeListener(notifyListeners);

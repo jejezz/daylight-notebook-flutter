@@ -1,5 +1,36 @@
 # 시험: 성능
 
+## macOS, 앱 전체 (M1 4단계, 2026-11-29)
+
+도구: `tool/perf/app_perf_main.dart` — 편집기 위젯 하나가 아니라 실제 화면·문서 계층·세션·백업·상태 줄을 함께 띄운다. 아래 Windows 표와 방법이 달라 바로 비교하지 않는다.
+
+```bash
+flutter build macos --release -t tool/perf/app_perf_main.dart
+DN_PERF="size=10 out=/tmp/perf_10.json" "build/macos/Build/Products/Release/Daylight Notebook.app/Contents/MacOS/Daylight Notebook"
+```
+
+환경: Apple Silicon Mac, Flutter 3.47.5 release, Impeller(기본). 시험 파일은 위 Windows 시험과 같은 모양의 Dart 글. 2 MB 넘으면 강조·접기를 끈다(§4.3).
+`멈춤` = 그동안 UI isolate 가 1 ms 타이머를 돌리지 못한 가장 긴 시간. 입력은 문서 가운데에서 30회, 120 ms 간격.
+
+| 크기 | | 열기 | 여는 동안 멈춤 | 입력 호출 p95 | 입력 뒤 멈춤 p95 / 최대 | 입력을 멈춘 뒤 백업 멈춤 | 찾기(흔한 말) |
+|---|---|---|---|---|---|---|---|
+| 1 MB | 전 | 85 ms | 63 ms | 2.0 ms | 4.7 / 23 ms | 6 ms | 16 ms |
+| | **후** | 46 ms | 30 ms | 0.1 ms | 5.0 / 15 ms | 5 ms | 9 ms |
+| 5 MB | 전 | 211 ms | 157 ms | 5.1 ms | 12 / 31 ms | 18 ms | 65 ms |
+| | **후** | 103 ms | 6 ms | 0.9 ms | 9 / 9 ms | 10 ms | 93 ms (멈춤 44 ms) |
+| 10 MB | 전 | 357 ms | 294 ms | 5.4 ms | 31 / 50 ms | 26 ms | 137 ms (멈춤 38 ms) |
+| | **후** | 160 ms | 6 ms | 1.6 ms | 11 / 11 ms | 7–10 ms | 152 ms (멈춤 35–43 ms) |
+
+찾은 것 (CPU 표본, profile 빌드):
+- **편집마다 문서 전체를 다시 셌다.** 포크의 줄 조각은 줄 수를 캐시하지만, 편집마다 다른 모든 조각을 `copyWith(dirty: true)` 로 복사하면서 다시 셌다(PLAN §3.2 P5). 포크 0.10.0+3 에서 고침.
+- **접기를 꺼도 편집마다 문서 전체를 접기 isolate 로 복사해 보냈다.** 10 MB 에서 입력 뒤 30–50 ms 멈춤. 포크 0.10.0+3 에서 고침.
+- **줄 목록 만들기가 UI 를 막았다.** 1 MB 넘는 글은 다른 isolate 에서 만들어 복사 없이 받는다 (`EditorDocument.prepareLines`).
+- **백업이 글 전체를 한 번에 만들었다.** 2만 줄씩 나눠 만들며 UI 에 차례를 넘긴다 (`EditorDocument.textInSlices`).
+- 남은 것: 찾기는 문서를 찾기 isolate 로 복사하느라 10 MB 에서 35–43 ms 멈춘다 (M4). 저장은 글 전체를 UI 에서 만든다(10 MB 약 50 ms, 누를 때 한 번).
+- 입력 프레임 p95 는 13–25 ms 다. 화면 주사율 60 Hz 기준 가끔 한 프레임을 넘긴다. 들여쓰기 안내선을 그린 뒤 조금 늘었다.
+
+## Windows, 편집기 위젯만 (M0)
+
 **상태: Windows 에서 측정함 (2026-11-28~29, PC 가 한가할 때). macOS·Linux 는 재지 않음.**
 
 원시 값: [perf-windows.jsonl](perf-windows.jsonl)
