@@ -19,6 +19,11 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
 
   flutter::DartProject project(L"data");
 
+  // Skia, not Impeller: on the measured Windows PC Impeller's engine start
+  // took ~1.7 s (window after 2.2 s against 0.56 s). See docs/spikes/perf.md
+  // before changing this, and re-measure after every Flutter upgrade.
+  project.set_impeller_switch(flutter::ImpellerSwitch::Disabled);
+
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 
