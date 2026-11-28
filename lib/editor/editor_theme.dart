@@ -1,0 +1,214 @@
+// 편집기 색 테마 (FEATURES.md V-06) 와 편집기 모양.
+//
+// "앱 색 따르기"는 지금 앱 테마(ColorScheme)에서 색을 고른다 — daylight-taskbench lib/editor/editor_theme.dart 의
+// highlightTheme 을 옮겼다. 달라진 곳: Taskbench 의 TaskbenchStyle(성공·경고색) 대신 AppColors 를 쓴다.
+// 나머지는 re_highlight 에 들어 있는 highlight.js 테마다. 라이트·다크 짝이 있는 테마는 앱의 밝기를 따르고,
+// 한쪽만 있는 테마는 앱 밝기와 상관없이 그 색으로 보인다 (편집기만 어둡게 쓰는 사람이 많다).
+
+import 'package:flutter/material.dart';
+import 'package:re_editor/re_editor.dart';
+import 'package:re_highlight/styles/a11y-dark.dart';
+import 'package:re_highlight/styles/a11y-light.dart';
+import 'package:re_highlight/styles/atom-one-dark.dart';
+import 'package:re_highlight/styles/atom-one-light.dart';
+import 'package:re_highlight/styles/github-dark.dart';
+import 'package:re_highlight/styles/github.dart';
+import 'package:re_highlight/styles/monokai-sublime.dart';
+import 'package:re_highlight/styles/night-owl.dart';
+import 'package:re_highlight/styles/nord.dart';
+import 'package:re_highlight/styles/stackoverflow-dark.dart';
+import 'package:re_highlight/styles/stackoverflow-light.dart';
+import 'package:re_highlight/styles/tokyo-night-dark.dart';
+import 'package:re_highlight/styles/tokyo-night-light.dart';
+import 'package:re_highlight/styles/vs.dart';
+import 'package:re_highlight/styles/vs2015.dart';
+
+import '../theme/app_theme.dart';
+import 'file_language.dart';
+
+enum EditorColorTheme {
+  app(null, null),
+  github(githubTheme, githubDarkTheme),
+  atomOne(atomOneLightTheme, atomOneDarkTheme),
+  visualStudio(vsTheme, vs2015Theme),
+  tokyoNight(tokyoNightLightTheme, tokyoNightDarkTheme),
+  stackOverflow(stackoverflowLightTheme, stackoverflowDarkTheme),
+  accessible(a11YLightTheme, a11YDarkTheme),
+  monokai(null, monokaiSublimeTheme),
+  nord(null, nordTheme),
+  nightOwl(null, nightOwlTheme);
+
+  const EditorColorTheme(this._light, this._dark);
+
+  final Map<String, TextStyle>? _light;
+  final Map<String, TextStyle>? _dark;
+
+  /// 테마 이름 (고유 이름이라 번역하지 않는다. "앱 색 따르기"만 화면이 번역한다).
+  String get label => switch (this) {
+    app => 'App',
+    github => 'GitHub',
+    atomOne => 'Atom One',
+    visualStudio => 'Visual Studio',
+    tokyoNight => 'Tokyo Night',
+    stackOverflow => 'Stack Overflow',
+    accessible => 'A11y',
+    monokai => 'Monokai',
+    nord => 'Nord',
+    nightOwl => 'Night Owl',
+  };
+
+  /// 지금 앱 밝기에서 쓸 highlight.js 테마. [app] 이면 null.
+  Map<String, TextStyle>? styleFor(Brightness brightness) =>
+      brightness == Brightness.dark ? (_dark ?? _light) : (_light ?? _dark);
+
+  static EditorColorTheme byName(String? name) => values.asNameMap()[name] ?? app;
+}
+
+/// 편집기 한 화면의 색.
+class EditorColors {
+  const EditorColors({
+    required this.background,
+    required this.text,
+    required this.lineNumber,
+    required this.lineNumberFocused,
+    required this.selection,
+    required this.cursor,
+    required this.cursorLine,
+    required this.highlight,
+  });
+
+  final Color background;
+  final Color text;
+  final Color lineNumber;
+  final Color lineNumberFocused;
+  final Color selection;
+  final Color cursor;
+  final Color cursorLine;
+  final Map<String, TextStyle> highlight;
+
+  factory EditorColors.of(BuildContext context, EditorColorTheme theme) {
+    final scheme = Theme.of(context).colorScheme;
+    final style = theme.styleFor(scheme.brightness);
+    if (style == null) {
+      return EditorColors(
+        background: scheme.surface,
+        text: scheme.onSurface,
+        lineNumber: scheme.onSurfaceVariant.withValues(alpha: 0.6),
+        lineNumberFocused: scheme.onSurface,
+        selection: scheme.primary.withValues(alpha: 0.28),
+        cursor: scheme.primary,
+        cursorLine: scheme.primary.withValues(alpha: 0.07),
+        highlight: _appHighlight(scheme),
+      );
+    }
+    final root = style['root'];
+    final background = root?.backgroundColor ?? scheme.surface;
+    final text = root?.color ?? scheme.onSurface;
+    // 테마가 정하지 않는 색은 글자색에서 만든다: 배경과 늘 대비가 맞는다.
+    final keyword = style['keyword']?.color ?? text;
+    return EditorColors(
+      background: background,
+      text: text,
+      lineNumber: text.withValues(alpha: 0.4),
+      lineNumberFocused: text,
+      selection: keyword.withValues(alpha: 0.3),
+      cursor: text,
+      cursorLine: text.withValues(alpha: 0.06),
+      highlight: style,
+    );
+  }
+
+  /// 판별된 언어로 편집기 모양을 만든다. [highlightOn] 이 false 면(큰 파일) 강조하지 않는다 —
+  /// 강조 규칙을 넘기지 않으면 편집기는 글 전체를 만들지도 않는다 (PLAN.md §3.2 P2).
+  CodeEditorStyle style({required FileLanguage language, required bool highlightOn}) {
+    final font = editorTextStyle;
+    final mode = highlightOn ? language.mode : null;
+    return CodeEditorStyle(
+      fontSize: font.fontSize,
+      fontFamily: font.fontFamily,
+      fontFamilyFallback: font.fontFamilyFallback,
+      fontHeight: font.height,
+      textColor: text,
+      hintTextColor: lineNumber,
+      backgroundColor: background,
+      selectionColor: selection,
+      cursorColor: cursor,
+      cursorLineColor: cursorLine,
+      chunkIndicatorColor: lineNumber,
+      codeTheme: mode == null
+          ? null
+          : CodeHighlightTheme(languages: {language.id: CodeHighlightThemeMode(mode: mode)}, theme: highlight),
+    );
+  }
+
+  TextStyle lineNumberStyle({required bool focused}) =>
+      editorTextStyle.copyWith(color: focused ? lineNumberFocused : lineNumber);
+}
+
+/// 편집기 본문 글꼴. 글꼴·크기 설정(V-04, V-05)은 뒤에 더한다.
+final TextStyle editorTextStyle = AppFonts.mono.copyWith(
+  fontSize: 13,
+  height: 1.5,
+  fontFamilyFallback: [...AppFonts.mono.fontFamilyFallback!, ...AppFonts.fallback],
+  letterSpacing: 0,
+  wordSpacing: 0,
+  fontWeight: FontWeight.w400,
+  fontStyle: FontStyle.normal,
+);
+
+/// highlight.js 이름표 → 글자 모양. 색은 지금 앱 테마에서 고른다 (Taskbench highlightTheme).
+Map<String, TextStyle> _appHighlight(ColorScheme scheme) {
+  final dark = scheme.brightness == Brightness.dark;
+  final base = scheme.onSurface;
+  final comment = scheme.onSurfaceVariant;
+  final keyword = scheme.tertiary;
+  final string = dark ? AppColors.success : AppColors.successTextLight;
+  final number = dark ? AppColors.warning : AppColors.warningTextLight;
+  final classType = scheme.secondary;
+  final title = scheme.primary;
+  final meta = scheme.secondary;
+  final attr = scheme.error;
+  final builtIn = scheme.tertiary;
+  final literal = scheme.primary;
+  TextStyle c(Color color, {FontStyle? italic, FontWeight? weight}) =>
+      TextStyle(color: color, fontStyle: italic, fontWeight: weight);
+  return {
+    'root': TextStyle(color: base),
+    'comment': c(comment, italic: FontStyle.italic),
+    'quote': c(comment),
+    'doctag': c(keyword),
+    'keyword': c(keyword),
+    'formula': c(keyword),
+    'section': c(title, weight: FontWeight.bold),
+    'name': c(attr),
+    'selector-tag': c(attr),
+    'deletion': c(attr),
+    'subst': c(base),
+    'literal': c(literal),
+    'string': c(string),
+    'regexp': c(string),
+    'addition': c(string),
+    'attribute': c(string),
+    'meta-string': c(string),
+    'attr': c(attr),
+    'variable': c(attr),
+    'template-variable': c(attr),
+    'type': c(classType),
+    'selector-class': c(classType),
+    'selector-attr': c(classType),
+    'selector-pseudo': c(classType),
+    'number': c(number),
+    'symbol': c(meta),
+    'bullet': c(meta),
+    'link': c(meta),
+    'meta': c(meta),
+    'selector-id': c(meta),
+    'title': c(title),
+    'title.function_': c(title),
+    'title.class_': c(classType),
+    'class-title': c(classType),
+    'built_in': c(builtIn),
+    'emphasis': const TextStyle(fontStyle: FontStyle.italic),
+    'strong': const TextStyle(fontWeight: FontWeight.bold),
+  };
+}

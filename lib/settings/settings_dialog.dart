@@ -4,16 +4,20 @@
 // 구역 목록과 내용을 두고, 바꾼 값은 확인 버튼 없이 바로 적용·저장한다.
 // "외형"이 항상 첫 구역이고 항목 순서는 모드 → 색 구성 → 언어로 고정이다. 앱 고유 구역
 // (서비스별 설정 등)은 [SettingsSection]에 더한다.
+// [Daylight Notebook] "편집기" 구역(색 테마)을 더했다.
 
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../editor/editor_settings.dart';
+import '../editor/editor_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'settings_menus.dart';
 
 enum SettingsSection {
-  appearance(Icons.palette_outlined);
+  appearance(Icons.palette_outlined),
+  editor(Icons.code_rounded);
 
   const SettingsSection(this.icon);
 
@@ -21,6 +25,7 @@ enum SettingsSection {
 
   String label(AppLocalizations l10n) => switch (this) {
         appearance => l10n.settingsSectionAppearance,
+        editor => l10n.settingsSectionEditor,
       };
 }
 
@@ -55,6 +60,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
       padding: EdgeInsets.only(left: wide ? 16 : 0, bottom: 16),
       child: switch (_section) {
         SettingsSection.appearance => const _AppearanceSection(),
+        SettingsSection.editor => const _EditorSection(),
       },
     );
 
@@ -179,6 +185,63 @@ class _AppearanceSection extends StatelessWidget {
         const AccentPaletteChips(),
         _Heading(l10n.settingsLanguage),
         const LanguageSegmentedButton(),
+      ],
+    );
+  }
+}
+
+/// 편집기 색 테마 (V-06). 칩마다 그 테마의 배경과 글자색 견본을 보인다.
+class _EditorSection extends StatelessWidget {
+  const _EditorSection();
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final settings = EditorSettingsScope.maybeOf(context);
+    if (settings == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _Heading(l10n.settingsEditorColorTheme, first: true),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final theme in EditorColorTheme.values)
+              Builder(
+                builder: (context) {
+                  final colors = EditorColors.of(context, theme);
+                  final keyword = colors.highlight['keyword']?.color ?? colors.text;
+                  return ChoiceChip(
+                    key: ValueKey('editor-theme-${theme.name}'),
+                    selected: settings.colorTheme == theme,
+                    showCheckmark: false,
+                    avatar: Container(
+                      width: 16,
+                      height: 16,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: colors.background,
+                        borderRadius: BorderRadius.circular(4),
+                        border: Border.all(color: scheme.outlineVariant),
+                      ),
+                      child: Icon(Icons.circle, size: 7, color: keyword),
+                    ),
+                    label: Text(theme == EditorColorTheme.app ? l10n.editorThemeApp : theme.label),
+                    onSelected: (_) => settings.setColorTheme(theme),
+                  );
+                },
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.settingsEditorColorThemeHint,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
+        ),
       ],
     );
   }

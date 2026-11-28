@@ -642,6 +642,120 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'없어진 파일 {count}개는 열지 못했습니다.'**
   String restoredMissing(int count);
+
+  /// No description provided for @statusLineColumn.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 {line}, 열 {column}'**
+  String statusLineColumn(int line, int column);
+
+  /// No description provided for @statusSelection.
+  ///
+  /// In ko, this message translates to:
+  /// **'{chars}자 선택'**
+  String statusSelection(int chars);
+
+  /// No description provided for @statusSelectionLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'{lines}줄 {chars}자 선택'**
+  String statusSelectionLines(int chars, int lines);
+
+  /// No description provided for @statusReadOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽기 전용'**
+  String get statusReadOnly;
+
+  /// No description provided for @statusLargeFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'큰 파일'**
+  String get statusLargeFile;
+
+  /// No description provided for @statusLargeFileTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'빠르게 편집하도록 구문 강조를 껐습니다'**
+  String get statusLargeFileTooltip;
+
+  /// No description provided for @statusLanguageTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'구문 강조 언어 바꾸기'**
+  String get statusLanguageTooltip;
+
+  /// No description provided for @languagePlain.
+  ///
+  /// In ko, this message translates to:
+  /// **'일반 텍스트'**
+  String get languagePlain;
+
+  /// No description provided for @statusEncodingTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'인코딩: 다시 열기 또는 변환'**
+  String get statusEncodingTooltip;
+
+  /// No description provided for @statusEncodingUnsure.
+  ///
+  /// In ko, this message translates to:
+  /// **'인코딩을 추측했습니다. 글자가 깨져 보이면 다른 인코딩으로 다시 여세요'**
+  String get statusEncodingUnsure;
+
+  /// No description provided for @encodingReopenHeader.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 인코딩으로 다시 열기'**
+  String get encodingReopenHeader;
+
+  /// No description provided for @encodingConvertHeader.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장할 인코딩 바꾸기'**
+  String get encodingConvertHeader;
+
+  /// No description provided for @statusLineEndingTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄끝 바꾸기'**
+  String get statusLineEndingTooltip;
+
+  /// No description provided for @statusMixedLineEndings.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄끝이 섞여 있습니다. 저장하면 모두 {ending}로 바뀝니다'**
+  String statusMixedLineEndings(String ending);
+
+  /// No description provided for @reopenNeedsSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'수정한 문서는 다른 인코딩으로 다시 열 수 없습니다. 먼저 저장하거나 바뀐 것을 버리세요'**
+  String get reopenNeedsSave;
+
+  /// No description provided for @settingsSectionEditor.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집기'**
+  String get settingsSectionEditor;
+
+  /// No description provided for @settingsEditorColorTheme.
+  ///
+  /// In ko, this message translates to:
+  /// **'색 테마'**
+  String get settingsEditorColorTheme;
+
+  /// No description provided for @editorThemeApp.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱 색 따르기'**
+  String get editorThemeApp;
+
+  /// No description provided for @settingsEditorColorThemeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다'**
+  String get settingsEditorColorThemeHint;
 }
 
 class _AppLocalizationsDelegate

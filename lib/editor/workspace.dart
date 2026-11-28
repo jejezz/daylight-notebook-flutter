@@ -103,6 +103,22 @@ class Workspace extends ChangeNotifier {
   /// 세션에서 쓴다: 다음 새 문서 번호를 하나 받는다.
   int takeUntitledNumber() => _takeUntitledNumber();
 
+  /// 디스크의 파일을 [encoding] 으로 다시 읽어 같은 자리의 탭을 바꾼다 (C-04). 수정한 문서에는 쓰지 않는다 —
+  /// 화면이 먼저 막는다. 새 문서는 새 id 를 받아 세션·백업이 다른 문서로 다룬다.
+  Future<EditorDocument> reopen(EditorDocument doc, TextEncoding encoding) async {
+    final index = _documents.indexOf(doc);
+    final path = doc.path;
+    if (index < 0 || path == null) throw ArgumentError('not an open file');
+    final loaded = await readDocument(path, encoding: encoding, defaultLineEnding: defaultFormat.lineEnding);
+    final next = EditorDocument.fromLoaded(newBackupId(), loaded);
+    _documents[index] = next;
+    next.addListener(notifyListeners);
+    doc.removeListener(notifyListeners);
+    doc.dispose();
+    notifyListeners();
+    return next;
+  }
+
   void activate(int index) {
     if (index == _active || index < 0 || index >= _documents.length) return;
     _active = index;

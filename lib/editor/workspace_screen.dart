@@ -19,7 +19,10 @@ import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
 import '../window/focus_tint.dart';
 import 'editor_document.dart';
+import 'editor_settings.dart';
+import 'editor_theme.dart';
 import 'session_keeper.dart';
+import 'status_bar.dart';
 import 'workspace.dart';
 
 typedef PickOpenPath = Future<String?> Function();
@@ -447,8 +450,32 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         Expanded(
           child: _EditorView(key: ValueKey(doc.id), document: doc, onSave: () => _save(doc)),
         ),
+        StatusBar(
+          document: doc,
+          onLanguage: doc.chooseLanguage,
+          onEncoding: (action) => _onEncoding(doc, action),
+          onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
+        ),
       ],
     );
+  }
+
+  Future<void> _onEncoding(EditorDocument doc, EncodingAction action) async {
+    switch (action) {
+      case SaveAs(:final encoding, :final bom):
+        doc.changeFormat(doc.format.copyWith(encoding: encoding, bom: bom));
+      case ReopenWith(:final encoding):
+        if (doc.dirty) {
+          _snack(_l10n.reopenNeedsSave);
+          return;
+        }
+        try {
+          final next = await _ws.reopen(doc, encoding);
+          if (next.readOnly == ReadOnlyReason.undecodable && mounted) _snack(_l10n.readOnlyUndecodable);
+        } on FileSystemException catch (e) {
+          if (mounted) _error(_l10n.openFailed(_describe(e)), e);
+        }
+    }
   }
 }
 
@@ -537,6 +564,8 @@ class _TabStrip extends StatelessWidget {
 }
 
 /// 최소 편집 화면. 구문 강조·접기·찾기·상태 줄은 M1 3단계에서 붙인다.
+/// 편집 화면. 색은 편집기 색 테마(V-06), 강조 언어는 문서의 언어(V-01). 큰 파일은 강조하지 않는다.
+/// 접기(V-02)는 아직 보이지 않으므로 접기 분석도 끈다 (PLAN.md §3.2 P3).
 class _EditorView extends StatelessWidget {
   const _EditorView({super.key, required this.document, required this.onSave});
 
@@ -550,12 +579,8 @@ class _EditorView extends StatelessWidget {
       document.revealCursor = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => document.controller.makeCursorCenterIfInvisible());
     }
-    final scheme = Theme.of(context).colorScheme;
-    final text = AppFonts.mono.copyWith(
-      fontSize: 13,
-      height: 1.5,
-      fontFamilyFallback: [...AppFonts.mono.fontFamilyFallback!, ...AppFonts.fallback],
-    );
+    final theme = EditorSettingsScope.maybeOf(context)?.colorTheme ?? EditorColorTheme.app;
+    final colors = EditorColors.of(context, theme);
     return CodeEditor(
       controller: document.controller,
       autofocus: true,
@@ -563,26 +588,20 @@ class _EditorView extends StatelessWidget {
       wordWrap: false,
       // 긴 줄 보호 (PLAN.md §4.3). 줄 바꿈은 이미 꺼져 있다.
       maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
+      chunkAnalyzer: const NonCodeChunkAnalyzer(),
       padding: const EdgeInsets.only(left: AppSpacing.xs, right: AppSpacing.sm, top: AppSpacing.xs),
       shortcutOverrideActions: {
         CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
       },
-      style: CodeEditorStyle(
-        fontSize: text.fontSize,
-        fontFamily: text.fontFamily,
-        fontFamilyFallback: text.fontFamilyFallback,
-        fontHeight: text.height,
-        textColor: scheme.onSurface,
-        backgroundColor: scheme.surface,
-        selectionColor: scheme.primary.withValues(alpha: 0.25),
-        cursorColor: scheme.primary,
-        cursorLineColor: scheme.onSurface.withValues(alpha: 0.04),
-      ),
-      indicatorBuilder: (context, editing, chunks, notifier) => DefaultCodeLineNumber(
-        controller: editing,
-        notifier: notifier,
-        textStyle: text.copyWith(color: scheme.onSurfaceVariant.withValues(alpha: 0.6)),
-        focusedTextStyle: text.copyWith(color: scheme.onSurface),
+      style: colors.style(language: document.language, highlightOn: StatusBar.highlightOn(document)),
+      indicatorBuilder: (context, editing, chunks, notifier) => ColoredBox(
+        color: colors.background,
+        child: DefaultCodeLineNumber(
+          controller: editing,
+          notifier: notifier,
+          textStyle: colors.lineNumberStyle(focused: false),
+          focusedTextStyle: colors.lineNumberStyle(focused: true),
+        ),
       ),
     );
   }

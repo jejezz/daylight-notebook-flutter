@@ -1,0 +1,244 @@
+// 상태 줄 (FEATURES.md V-07): 줄·열, 선택 길이, 읽기 전용·큰 파일 표시, 언어, 인코딩, 줄끝, 크기.
+// 언어·인코딩·줄끝은 눌러서 바꾼다 (V-01 직접 지정, C-04 다른 인코딩으로 다시 열기·변환, C-07 줄끝 변환).
+// 커서가 움직일 때마다 다시 그리므로 글 전체를 만들지 않는다: 선택 길이도 선택한 줄만 센다.
+
+import 'package:flutter/material.dart';
+import 'package:re_editor/re_editor.dart';
+
+import '../core/document/document_io.dart';
+import '../core/document/text_format.dart';
+import '../l10n/app_localizations.dart';
+import '../theme/app_theme.dart';
+import 'editor_document.dart';
+import 'file_language.dart';
+
+/// 인코딩 메뉴에서 고른 것.
+sealed class EncodingAction {
+  const EncodingAction();
+}
+
+/// 디스크의 바이트를 이 인코딩으로 다시 해석한다.
+class ReopenWith extends EncodingAction {
+  const ReopenWith(this.encoding);
+  final TextEncoding encoding;
+}
+
+/// 글을 이 형식으로 저장하도록 바꾼다 (다음 저장 때 변환).
+class SaveAs extends EncodingAction {
+  const SaveAs(this.encoding, {this.bom = false});
+  final TextEncoding encoding;
+  final bool bom;
+}
+
+class StatusBar extends StatelessWidget {
+  const StatusBar({
+    super.key,
+    required this.document,
+    required this.onLanguage,
+    required this.onEncoding,
+    required this.onLineEnding,
+  });
+
+  final EditorDocument document;
+  final ValueChanged<FileLanguage> onLanguage;
+  final ValueChanged<EncodingAction> onEncoding;
+  final ValueChanged<LineEnding> onLineEnding;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final textStyle = theme.textTheme.bodySmall!.copyWith(color: scheme.onSurfaceVariant, fontSize: 12);
+    final doc = document;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
+      child: SizedBox(
+        height: 26,
+        child: DefaultTextStyle(
+          style: textStyle,
+          child: Row(
+            children: [
+              const SizedBox(width: AppSpacing.md),
+              // 커서 위치만 따로 다시 그린다.
+              ListenableBuilder(
+                listenable: doc.controller,
+                builder: (context, _) => Text(_position(l10n, doc.controller), key: const ValueKey('status-position')),
+              ),
+              const Spacer(),
+              if (doc.readOnly != null) _Badge(l10n.statusReadOnly, tooltip: _readOnlyReason(l10n, doc.readOnly!)),
+              if (_large(doc)) _Badge(l10n.statusLargeFile, tooltip: l10n.statusLargeFileTooltip),
+              _language(l10n, doc),
+              _encoding(l10n, doc, scheme),
+              _lineEnding(l10n, doc, scheme),
+              if (doc.diskLength case final size?) _Cell(child: Text(formatSize(size))),
+              const SizedBox(width: AppSpacing.sm),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  static bool _large(EditorDocument d) =>
+      d.longLines || (d.diskLength != null && sizeClassOf(d.diskLength!) != SizeClass.normal);
+
+  /// 큰 파일이면 강조·접기를 끈다 (PLAN.md §4.3). 편집 화면도 같은 판정을 쓴다.
+  static bool highlightOn(EditorDocument d) => !_large(d);
+
+  String _position(AppLocalizations l10n, CodeLineEditingController c) {
+    final s = c.selection;
+    final position = l10n.statusLineColumn(s.extentIndex + 1, s.extentOffset + 1);
+    final (lines, chars) = selectionSize(c);
+    if (chars == 0) return position;
+    return lines > 1
+        ? '$position  ${l10n.statusSelectionLines(chars, lines)}'
+        : '$position  ${l10n.statusSelection(chars)}';
+  }
+
+  Widget _language(AppLocalizations l10n, EditorDocument doc) {
+    final current = doc.language;
+    return PopupMenuButton<FileLanguage>(
+      tooltip: l10n.statusLanguageTooltip,
+      initialValue: current,
+      onSelected: onLanguage,
+      itemBuilder: (context) => [
+        for (final lang in FileLanguage.all)
+          CheckedPopupMenuItem(
+            value: lang,
+            checked: lang.id == current.id,
+            height: 32,
+            child: Text(lang.isPlain ? l10n.languagePlain : lang.label),
+          ),
+      ],
+      child: _Cell(child: Text(current.isPlain ? l10n.languagePlain : current.label)),
+    );
+  }
+
+  Widget _encoding(AppLocalizations l10n, EditorDocument doc, ColorScheme scheme) {
+    final canReopen = doc.path != null && !doc.dirty;
+    PopupMenuItem<EncodingAction> item(EncodingAction value, String label, {bool enabled = true}) =>
+        PopupMenuItem(value: value, enabled: enabled, height: 32, child: Text(label));
+    return PopupMenuButton<EncodingAction>(
+      tooltip: doc.encodingConfident ? l10n.statusEncodingTooltip : l10n.statusEncodingUnsure,
+      onSelected: onEncoding,
+      itemBuilder: (context) => [
+        PopupMenuItem(enabled: false, height: 28, child: Text(l10n.encodingReopenHeader)),
+        for (final e in TextEncoding.values) item(ReopenWith(e), e.label, enabled: canReopen),
+        const PopupMenuDivider(),
+        PopupMenuItem(enabled: false, height: 28, child: Text(l10n.encodingConvertHeader)),
+        item(const SaveAs(TextEncoding.utf8), 'UTF-8'),
+        item(const SaveAs(TextEncoding.utf8, bom: true), 'UTF-8 BOM'),
+        item(const SaveAs(TextEncoding.utf16le, bom: true), 'UTF-16 LE BOM'),
+        item(const SaveAs(TextEncoding.utf16be, bom: true), 'UTF-16 BE BOM'),
+        item(const SaveAs(TextEncoding.cp949), 'CP949'),
+      ],
+      child: _Cell(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (!doc.encodingConfident) ...[
+              Icon(Icons.help_outline_rounded, size: 13, color: scheme.tertiary),
+              const SizedBox(width: 3),
+            ],
+            Text(doc.format.encodingLabel),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _lineEnding(AppLocalizations l10n, EditorDocument doc, ColorScheme scheme) {
+    return PopupMenuButton<LineEnding>(
+      tooltip: doc.mixedLineEndings
+          ? l10n.statusMixedLineEndings(doc.format.lineEnding.label)
+          : l10n.statusLineEndingTooltip,
+      initialValue: doc.format.lineEnding,
+      onSelected: onLineEnding,
+      itemBuilder: (context) => [
+        for (final e in LineEnding.values)
+          CheckedPopupMenuItem(value: e, checked: e == doc.format.lineEnding, height: 32, child: Text(e.label)),
+      ],
+      child: _Cell(
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (doc.mixedLineEndings) ...[
+              Icon(Icons.warning_amber_rounded, size: 13, color: scheme.tertiary),
+              const SizedBox(width: 3),
+            ],
+            Text(doc.format.lineEnding.label),
+          ],
+        ),
+      ),
+    );
+  }
+
+  String _readOnlyReason(AppLocalizations l10n, ReadOnlyReason r) => switch (r) {
+    ReadOnlyReason.binary => l10n.readOnlyBinary,
+    ReadOnlyReason.undecodable => l10n.readOnlyUndecodable,
+    ReadOnlyReason.lineTooLong => l10n.readOnlyLineTooLong,
+    ReadOnlyReason.tooLarge => l10n.readOnlyTooLarge,
+  };
+}
+
+/// 선택한 (줄 수, 글자 수). 줄바꿈도 한 글자로 센다. 선택한 줄만 돈다.
+(int, int) selectionSize(CodeLineEditingController c) {
+  final s = c.selection;
+  var (startLine, startCol, endLine, endCol) = (s.baseIndex, s.baseOffset, s.extentIndex, s.extentOffset);
+  if (startLine > endLine || (startLine == endLine && startCol > endCol)) {
+    (startLine, startCol, endLine, endCol) = (endLine, endCol, startLine, startCol);
+  }
+  if (startLine == endLine) return (endCol == startCol ? 0 : 1, endCol - startCol);
+  final lines = c.codeLines;
+  var chars = lines[startLine].length - startCol + 1;
+  for (var i = startLine + 1; i < endLine; i++) {
+    chars += lines[i].length + 1;
+  }
+  chars += endCol;
+  return (endLine - startLine + 1, chars);
+}
+
+String formatSize(int bytes) {
+  if (bytes < 1024) return '$bytes B';
+  if (bytes < 1024 * 1024) return '${(bytes / 1024).toStringAsFixed(1)} KB';
+  return '${(bytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+}
+
+class _Cell extends StatelessWidget {
+  const _Cell({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) =>
+      Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm), child: Center(child: child));
+}
+
+class _Badge extends StatelessWidget {
+  const _Badge(this.text, {required this.tooltip});
+
+  final String text;
+  final String tooltip;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 4),
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: scheme.tertiaryContainer,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: Text(text, style: TextStyle(color: scheme.onTertiaryContainer, fontSize: 11)),
+      ),
+    );
+  }
+}

@@ -234,5 +234,58 @@
         "type": "int"
       }
     }
-  }
+  },
+  "statusLineColumn": "Ln {line}, Col {column}",
+  "@statusLineColumn": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "statusSelection": "{chars} selected",
+  "@statusSelection": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
+  "statusSelectionLines": "{chars} selected in {lines} lines",
+  "@statusSelectionLines": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "statusReadOnly": "Read-only",
+  "statusLargeFile": "Large file",
+  "statusLargeFileTooltip": "Syntax highlighting is off to keep editing fast",
+  "statusLanguageTooltip": "Change the highlighting language",
+  "languagePlain": "Plain text",
+  "statusEncodingTooltip": "Encoding: reopen or convert",
+  "statusEncodingUnsure": "The encoding was guessed. If text looks garbled, reopen with another encoding",
+  "encodingReopenHeader": "Reopen with encoding",
+  "encodingConvertHeader": "Save with encoding",
+  "statusLineEndingTooltip": "Change line endings",
+  "statusMixedLineEndings": "Line endings are mixed. Saving converts them all to {ending}",
+  "@statusMixedLineEndings": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenNeedsSave": "Save or discard your changes before reopening with another encoding",
+  "settingsSectionEditor": "Editor",
+  "settingsEditorColorTheme": "Color theme",
+  "editorThemeApp": "Follow app colors",
+  "settingsEditorColorThemeHint": "Themes with light and dark variants follow the app mode"
 }

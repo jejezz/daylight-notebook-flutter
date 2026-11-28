@@ -327,4 +327,70 @@ class AppLocalizationsKo extends AppLocalizations {
   String restoredMissing(int count) {
     return '없어진 파일 $count개는 열지 못했습니다.';
   }
+
+  @override
+  String statusLineColumn(int line, int column) {
+    return '줄 $line, 열 $column';
+  }
+
+  @override
+  String statusSelection(int chars) {
+    return '$chars자 선택';
+  }
+
+  @override
+  String statusSelectionLines(int chars, int lines) {
+    return '$lines줄 $chars자 선택';
+  }
+
+  @override
+  String get statusReadOnly => '읽기 전용';
+
+  @override
+  String get statusLargeFile => '큰 파일';
+
+  @override
+  String get statusLargeFileTooltip => '빠르게 편집하도록 구문 강조를 껐습니다';
+
+  @override
+  String get statusLanguageTooltip => '구문 강조 언어 바꾸기';
+
+  @override
+  String get languagePlain => '일반 텍스트';
+
+  @override
+  String get statusEncodingTooltip => '인코딩: 다시 열기 또는 변환';
+
+  @override
+  String get statusEncodingUnsure => '인코딩을 추측했습니다. 글자가 깨져 보이면 다른 인코딩으로 다시 여세요';
+
+  @override
+  String get encodingReopenHeader => '다른 인코딩으로 다시 열기';
+
+  @override
+  String get encodingConvertHeader => '저장할 인코딩 바꾸기';
+
+  @override
+  String get statusLineEndingTooltip => '줄끝 바꾸기';
+
+  @override
+  String statusMixedLineEndings(String ending) {
+    return '줄끝이 섞여 있습니다. 저장하면 모두 $ending로 바뀝니다';
+  }
+
+  @override
+  String get reopenNeedsSave =>
+      '수정한 문서는 다른 인코딩으로 다시 열 수 없습니다. 먼저 저장하거나 바뀐 것을 버리세요';
+
+  @override
+  String get settingsSectionEditor => '편집기';
+
+  @override
+  String get settingsEditorColorTheme => '색 테마';
+
+  @override
+  String get editorThemeApp => '앱 색 따르기';
+
+  @override
+  String get settingsEditorColorThemeHint => '라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다';
 }

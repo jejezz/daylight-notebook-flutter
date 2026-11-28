@@ -338,4 +338,73 @@ class AppLocalizationsEn extends AppLocalizations {
   String restoredMissing(int count) {
     return '$count file(s) from the last session no longer exist.';
   }
+
+  @override
+  String statusLineColumn(int line, int column) {
+    return 'Ln $line, Col $column';
+  }
+
+  @override
+  String statusSelection(int chars) {
+    return '$chars selected';
+  }
+
+  @override
+  String statusSelectionLines(int chars, int lines) {
+    return '$chars selected in $lines lines';
+  }
+
+  @override
+  String get statusReadOnly => 'Read-only';
+
+  @override
+  String get statusLargeFile => 'Large file';
+
+  @override
+  String get statusLargeFileTooltip =>
+      'Syntax highlighting is off to keep editing fast';
+
+  @override
+  String get statusLanguageTooltip => 'Change the highlighting language';
+
+  @override
+  String get languagePlain => 'Plain text';
+
+  @override
+  String get statusEncodingTooltip => 'Encoding: reopen or convert';
+
+  @override
+  String get statusEncodingUnsure =>
+      'The encoding was guessed. If text looks garbled, reopen with another encoding';
+
+  @override
+  String get encodingReopenHeader => 'Reopen with encoding';
+
+  @override
+  String get encodingConvertHeader => 'Save with encoding';
+
+  @override
+  String get statusLineEndingTooltip => 'Change line endings';
+
+  @override
+  String statusMixedLineEndings(String ending) {
+    return 'Line endings are mixed. Saving converts them all to $ending';
+  }
+
+  @override
+  String get reopenNeedsSave =>
+      'Save or discard your changes before reopening with another encoding';
+
+  @override
+  String get settingsSectionEditor => 'Editor';
+
+  @override
+  String get settingsEditorColorTheme => 'Color theme';
+
+  @override
+  String get editorThemeApp => 'Follow app colors';
+
+  @override
+  String get settingsEditorColorThemeHint =>
+      'Themes with light and dark variants follow the app mode';
 }

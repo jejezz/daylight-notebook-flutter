@@ -9,6 +9,7 @@ import 'package:re_editor/re_editor.dart';
 
 import '../core/document/document_io.dart';
 import '../core/document/text_format.dart';
+import 'file_language.dart';
 
 class EditorDocument extends ChangeNotifier {
   EditorDocument({
@@ -22,9 +23,12 @@ class EditorDocument extends ChangeNotifier {
     this.longLines = false,
     this.diskModified,
     this.diskLength,
+    this.encodingConfident = true,
+    FileLanguage? language,
     bool startDirty = false,
   }) : assert((path == null) != (untitledNumber == null)),
        controller = CodeLineEditingController.fromText(text) {
+    _language = language ?? FileLanguage.of(path, firstLine: _firstLine(text));
     _seen = controller.codeLines;
     _saved = startDirty ? null : _seen;
     controller.addListener(_onEdit);
@@ -41,7 +45,13 @@ class EditorDocument extends ChangeNotifier {
     longLines: loaded.hasLongLines,
     diskModified: loaded.modified,
     diskLength: loaded.byteLength,
+    encodingConfident: loaded.decoded.confident,
   );
+
+  static String _firstLine(String text) {
+    final end = text.indexOf('\n');
+    return end < 0 ? (text.length > 200 ? text.substring(0, 200) : text) : text.substring(0, end);
+  }
 
   final String id;
   final CodeLineEditingController controller;
@@ -59,6 +69,35 @@ class EditorDocument extends ChangeNotifier {
   DateTime? diskModified;
   int? diskLength;
 
+  /// false 면 인코딩을 추측했다. 상태 줄이 알리고 다른 인코딩으로 다시 열 수 있게 한다.
+  bool encodingConfident;
+
+  late FileLanguage _language;
+  bool _languageChosen = false;
+
+  /// 구문 강조 언어. 사용자가 고르지 않았으면 파일 이름·첫 줄로 정한다 (V-01).
+  FileLanguage get language => _language;
+
+  /// 사용자가 언어를 골랐다. 다른 이름으로 저장해도 바꾸지 않는다.
+  void chooseLanguage(FileLanguage language) {
+    _languageChosen = true;
+    if (identical(language, _language)) return;
+    _language = language;
+    notifyListeners();
+  }
+
+  /// 저장할 인코딩·줄끝을 바꿨다. 글은 그대로지만 디스크와 달라지므로 "수정됨"이 된다 (C-04, C-07).
+  void changeFormat(TextFormat next) {
+    if (next == format) return;
+    format = next;
+    _formatChanged = true;
+    mixedLineEndings = false;
+    encodingConfident = true;
+    notifyListeners();
+  }
+
+  bool _formatChanged = false;
+
   /// 글이 바뀔 때마다 알린다 (커서 이동은 빼고). 백업 예약에 쓴다.
   Listenable get edits => _edits;
   final _edits = _Edits();
@@ -70,7 +109,7 @@ class EditorDocument extends ChangeNotifier {
   late CodeLines _seen;
   bool _dirty = false;
 
-  bool get dirty => _dirty || _saved == null;
+  bool get dirty => _dirty || _formatChanged || _saved == null;
   bool get isUntitled => path == null;
 
   /// 파일 이름 (경로 없이). 이름 없는 문서면 null — 화면이 번역된 이름을 붙인다.
@@ -90,8 +129,14 @@ class EditorDocument extends ChangeNotifier {
 
   /// 저장했다. 지금 글이 새 기준이 된다.
   void markSaved(Saved result) {
+    final renamed = path != result.path;
     path = result.path;
     untitledNumber = null;
+    _formatChanged = false;
+    mixedLineEndings = false;
+    if (renamed && !_languageChosen) {
+      _language = FileLanguage.of(path, firstLine: controller.codeLines.length > 0 ? controller.codeLines[0].text : null);
+    }
     diskModified = result.modified;
     diskLength = result.byteLength;
     _saved = controller.codeLines;

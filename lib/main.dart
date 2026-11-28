@@ -22,6 +22,7 @@ import 'core/document/backup.dart';
 import 'core/document/safe_write.dart';
 import 'core/session/recent_files.dart';
 import 'core/session/session_store.dart';
+import 'editor/editor_settings.dart';
 import 'editor/session_keeper.dart';
 import 'editor/workspace.dart';
 import 'editor/workspace_screen.dart';
@@ -48,6 +49,7 @@ Future<void> main() async {
   }
 
   final settings = await AppSettings.load();
+  final editorSettings = await EditorSettings.load();
   // 데스크톱이 아니거나 UPDATE_SERVER 가 비어 있으면 null — 업데이트 확인 없음.
   final updates = await UpdateService.create();
   // UpdateScope 는 MaterialApp 위에 둔다 — 정보 창이 이것을 읽어 "업데이트 확인" 단추를 붙인다.
@@ -69,7 +71,14 @@ Future<void> main() async {
   runApp(
     UpdateScope(
       service: updates,
-      child: App(settings: settings, workspace: workspace, keeper: keeper, restoreReport: report, updates: updates),
+      child: App(
+        settings: settings,
+        editorSettings: editorSettings,
+        workspace: workspace,
+        keeper: keeper,
+        restoreReport: report,
+        updates: updates,
+      ),
     ),
   );
 
@@ -123,6 +132,7 @@ class App extends StatefulWidget {
   const App({
     super.key,
     required this.settings,
+    this.editorSettings,
     required this.workspace,
     this.keeper,
     this.restoreReport,
@@ -131,6 +141,9 @@ class App extends StatefulWidget {
 
   final AppSettings settings;
   final Workspace workspace;
+
+  /// 편집기 색 테마 등. 설정 창과 편집 화면이 읽는다.
+  final EditorSettings? editorSettings;
 
   /// 세션·백업. 앱을 닫을 때 바로 쓰게 한다.
   final SessionKeeper? keeper;
@@ -207,7 +220,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return AppSettingsScope(
+    final app = AppSettingsScope(
       settings: widget.settings,
       child: ListenableBuilder(
         listenable: widget.settings,
@@ -231,5 +244,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
         ),
       ),
     );
+    final editorSettings = widget.editorSettings;
+    return editorSettings == null ? app : EditorSettingsScope(settings: editorSettings, child: app);
   }
 }
