@@ -756,6 +756,120 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다'**
   String get settingsEditorColorThemeHint;
+
+  /// No description provided for @findHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기'**
+  String get findHint;
+
+  /// No description provided for @findReplaceHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꿀 내용'**
+  String get findReplaceHint;
+
+  /// No description provided for @findNoResults.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과 없음'**
+  String get findNoResults;
+
+  /// No description provided for @findCount.
+  ///
+  /// In ko, this message translates to:
+  /// **'{current}/{total}'**
+  String findCount(int current, int total);
+
+  /// No description provided for @findMatchCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'대소문자 구분'**
+  String get findMatchCase;
+
+  /// No description provided for @findRegex.
+  ///
+  /// In ko, this message translates to:
+  /// **'정규식'**
+  String get findRegex;
+
+  /// No description provided for @findPrevious.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 (Shift+Enter)'**
+  String get findPrevious;
+
+  /// No description provided for @findNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 (Enter)'**
+  String get findNext;
+
+  /// No description provided for @findClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기 닫기 (Esc)'**
+  String get findClose;
+
+  /// No description provided for @findToggleReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기 보기/숨기기'**
+  String get findToggleReplace;
+
+  /// No description provided for @findReplaceOne.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get findReplaceOne;
+
+  /// No description provided for @findReplaceAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 바꾸기'**
+  String get findReplaceAll;
+
+  /// No description provided for @findSearching.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾는 중…'**
+  String get findSearching;
+
+  /// No description provided for @goToLineTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄로 이동'**
+  String get goToLineTitle;
+
+  /// No description provided for @goToLineHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 번호 (1–{count}), 줄:열 도 됩니다'**
+  String goToLineHint(int count);
+
+  /// No description provided for @goToLineInvalid.
+  ///
+  /// In ko, this message translates to:
+  /// **'1부터 {count} 사이의 줄 번호를 적으세요'**
+  String goToLineInvalid(int count);
+
+  /// No description provided for @goToLineGo.
+  ///
+  /// In ko, this message translates to:
+  /// **'이동'**
+  String get goToLineGo;
+
+  /// No description provided for @statusPositionTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄로 이동 (Ctrl+G)'**
+  String get statusPositionTooltip;
+
+  /// No description provided for @actionFind.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기·바꾸기'**
+  String get actionFind;
 }
 
 class _AppLocalizationsDelegate

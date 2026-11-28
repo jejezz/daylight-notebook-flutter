@@ -304,5 +304,48 @@
   "settingsSectionEditor": "편집기",
   "settingsEditorColorTheme": "색 테마",
   "editorThemeApp": "앱 색 따르기",
-  "settingsEditorColorThemeHint": "라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다"
+  "settingsEditorColorThemeHint": "라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다",
+  "findHint": "찾기",
+  "findReplaceHint": "바꿀 내용",
+  "findNoResults": "결과 없음",
+  "findCount": "{current}/{total}",
+  "findMatchCase": "대소문자 구분",
+  "findRegex": "정규식",
+  "findPrevious": "이전 (Shift+Enter)",
+  "findNext": "다음 (Enter)",
+  "findClose": "찾기 닫기 (Esc)",
+  "findToggleReplace": "바꾸기 보기/숨기기",
+  "findReplaceOne": "바꾸기",
+  "findReplaceAll": "모두 바꾸기",
+  "@findCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "findSearching": "찾는 중…",
+  "goToLineTitle": "줄로 이동",
+  "goToLineHint": "줄 번호 (1–{count}), 줄:열 도 됩니다",
+  "goToLineInvalid": "1부터 {count} 사이의 줄 번호를 적으세요",
+  "goToLineGo": "이동",
+  "statusPositionTooltip": "줄로 이동 (Ctrl+G)",
+  "@goToLineHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@goToLineInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionFind": "찾기·바꾸기"
 }

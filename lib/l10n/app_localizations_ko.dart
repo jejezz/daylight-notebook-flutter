@@ -393,4 +393,67 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsEditorColorThemeHint => '라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다';
+
+  @override
+  String get findHint => '찾기';
+
+  @override
+  String get findReplaceHint => '바꿀 내용';
+
+  @override
+  String get findNoResults => '결과 없음';
+
+  @override
+  String findCount(int current, int total) {
+    return '$current/$total';
+  }
+
+  @override
+  String get findMatchCase => '대소문자 구분';
+
+  @override
+  String get findRegex => '정규식';
+
+  @override
+  String get findPrevious => '이전 (Shift+Enter)';
+
+  @override
+  String get findNext => '다음 (Enter)';
+
+  @override
+  String get findClose => '찾기 닫기 (Esc)';
+
+  @override
+  String get findToggleReplace => '바꾸기 보기/숨기기';
+
+  @override
+  String get findReplaceOne => '바꾸기';
+
+  @override
+  String get findReplaceAll => '모두 바꾸기';
+
+  @override
+  String get findSearching => '찾는 중…';
+
+  @override
+  String get goToLineTitle => '줄로 이동';
+
+  @override
+  String goToLineHint(int count) {
+    return '줄 번호 (1–$count), 줄:열 도 됩니다';
+  }
+
+  @override
+  String goToLineInvalid(int count) {
+    return '1부터 $count 사이의 줄 번호를 적으세요';
+  }
+
+  @override
+  String get goToLineGo => '이동';
+
+  @override
+  String get statusPositionTooltip => '줄로 이동 (Ctrl+G)';
+
+  @override
+  String get actionFind => '찾기·바꾸기';
 }

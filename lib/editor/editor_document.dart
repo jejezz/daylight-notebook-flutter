@@ -4,7 +4,8 @@
 // 커서만 움직이면 줄 목록은 그대로다 (PLAN.md §3.2 P1). 실행 취소로 저장 시점의 모양에 돌아와도
 // 새 객체면 "수정됨"으로 남을 수 있다 — 글을 더 비교하는 것은 P1 수정(M1 4단계)에서 정한다.
 
-import 'package:flutter/foundation.dart';
+import 'package:flutter/scheduler.dart';
+import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/document/document_io.dart';
@@ -55,6 +56,12 @@ class EditorDocument extends ChangeNotifier {
 
   final String id;
   final CodeLineEditingController controller;
+
+  /// 이 문서의 찾기·바꾸기 (Q-01). 탭이 들고 있어 단축키가 포커스와 상관없이 찾기 줄을 열 수 있다.
+  late final CodeFindController find = CodeFindController(controller);
+
+  /// 편집기의 포커스. 줄 이동·찾기를 닫은 뒤 편집기로 돌아갈 때 쓴다.
+  final FocusNode focusNode = FocusNode(debugLabel: 'editor');
 
   /// 디스크의 파일. 이름 없는 새 문서면 null.
   String? path;
@@ -148,9 +155,21 @@ class EditorDocument extends ChangeNotifier {
   @override
   void dispose() {
     controller.removeListener(_onEdit);
+    // 탭을 닫으면 편집기 위젯은 다음 프레임에야 사라진다. 그때까지 위젯이 쥔 포커스·컨트롤러를 버리지 않는다.
+    if (focusNode.context != null) {
+      SchedulerBinding.instance.addPostFrameCallback((_) => _release());
+      SchedulerBinding.instance.ensureVisualUpdate();
+    } else {
+      _release();
+    }
+    super.dispose();
+  }
+
+  void _release() {
+    find.dispose();
+    focusNode.dispose();
     controller.dispose();
     _edits.dispose();
-    super.dispose();
   }
 }
 

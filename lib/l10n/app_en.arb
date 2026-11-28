@@ -287,5 +287,48 @@
   "settingsSectionEditor": "Editor",
   "settingsEditorColorTheme": "Color theme",
   "editorThemeApp": "Follow app colors",
-  "settingsEditorColorThemeHint": "Themes with light and dark variants follow the app mode"
+  "settingsEditorColorThemeHint": "Themes with light and dark variants follow the app mode",
+  "findHint": "Find",
+  "findReplaceHint": "Replace with",
+  "findNoResults": "No results",
+  "findCount": "{current}/{total}",
+  "findMatchCase": "Match case",
+  "findRegex": "Regular expression",
+  "findPrevious": "Previous (Shift+Enter)",
+  "findNext": "Next (Enter)",
+  "findClose": "Close find (Esc)",
+  "findToggleReplace": "Show/hide replace",
+  "findReplaceOne": "Replace",
+  "findReplaceAll": "Replace all",
+  "@findCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "findSearching": "Searching…",
+  "goToLineTitle": "Go to line",
+  "goToLineHint": "Line (1–{count}), or line:column",
+  "goToLineInvalid": "Enter a line number from 1 to {count}",
+  "goToLineGo": "Go",
+  "statusPositionTooltip": "Go to line (Ctrl+G)",
+  "@goToLineHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@goToLineInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionFind": "Find and replace"
 }

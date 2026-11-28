@@ -37,12 +37,16 @@ class StatusBar extends StatelessWidget {
     required this.onLanguage,
     required this.onEncoding,
     required this.onLineEnding,
+    this.onPosition,
   });
 
   final EditorDocument document;
   final ValueChanged<FileLanguage> onLanguage;
   final ValueChanged<EncodingAction> onEncoding;
   final ValueChanged<LineEnding> onLineEnding;
+
+  /// 위치를 누르면 줄 이동 (S-05).
+  final VoidCallback? onPosition;
 
   @override
   Widget build(BuildContext context) {
@@ -62,11 +66,21 @@ class StatusBar extends StatelessWidget {
           style: textStyle,
           child: Row(
             children: [
-              const SizedBox(width: AppSpacing.md),
+              const SizedBox(width: AppSpacing.xs),
               // 커서 위치만 따로 다시 그린다.
-              ListenableBuilder(
-                listenable: doc.controller,
-                builder: (context, _) => Text(_position(l10n, doc.controller), key: const ValueKey('status-position')),
+              Tooltip(
+                message: l10n.statusPositionTooltip,
+                child: InkWell(
+                  onTap: onPosition,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: 4),
+                    child: ListenableBuilder(
+                      listenable: doc.controller,
+                      builder: (context, _) =>
+                          Text(_position(l10n, doc.controller), key: const ValueKey('status-position')),
+                    ),
+                  ),
+                ),
               ),
               const Spacer(),
               if (doc.readOnly != null) _Badge(l10n.statusReadOnly, tooltip: _readOnlyReason(l10n, doc.readOnly!)),

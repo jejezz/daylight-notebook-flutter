@@ -52,6 +52,12 @@
 | 저장 | ⌘S | Ctrl+S |
 | 다른 이름으로 저장 | ⌘⇧S | Ctrl+Shift+S |
 | 탭 닫기 | ⌘W | Ctrl+W |
+| 찾기 | ⌘F | Ctrl+F |
+| 바꾸기 | ⌘⌥F | Ctrl+H, Ctrl+Alt+F |
+| 다음·이전 찾기 (찾기 칸에서) | Enter, Shift+Enter | Enter, Shift+Enter |
+| 줄로 이동 | Ctrl+G (⌘G 는 macOS 의 "다음 찾기"라 쓰지 않는다) | Ctrl+G |
+
+- 앱 바에 찾기 단추가 있다. 상태 줄의 `줄 L, 열 C` 를 눌러도 줄로 이동이 열린다. `12` 또는 `12:5` 형식.
 
 ## 탭
 

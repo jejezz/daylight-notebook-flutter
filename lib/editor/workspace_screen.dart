@@ -21,6 +21,8 @@ import '../window/focus_tint.dart';
 import 'editor_document.dart';
 import 'editor_settings.dart';
 import 'editor_theme.dart';
+import 'find_panel.dart';
+import 'go_to_line.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'workspace.dart';
@@ -229,6 +231,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       key(LogicalKeyboardKey.keyV, shift: true): _fromClipboard,
       key(LogicalKeyboardKey.comma): () => showSettingsDialog(context),
       if (active != null) ...{
+        // 편집기에 포커스가 있으면 편집기가 먼저 받는다 (찾기·바꾸기). 여기는 포커스가 밖에 있을 때.
+        key(LogicalKeyboardKey.keyF): active.find.findMode,
+        if (mac)
+          const SingleActivator(LogicalKeyboardKey.keyF, meta: true, alt: true): active.find.replaceMode
+        else ...{
+          const SingleActivator(LogicalKeyboardKey.keyF, control: true, alt: true): active.find.replaceMode,
+          // Notepad++ 와 같은 바꾸기 단축키.
+          const SingleActivator(LogicalKeyboardKey.keyH, control: true): active.find.replaceMode,
+        },
+        // macOS 도 Ctrl+G: ⌘G 는 macOS 에서 "다음 찾기"다.
+        const SingleActivator(LogicalKeyboardKey.keyG, control: true): () => _goToLine(active),
         key(LogicalKeyboardKey.keyS): () => _save(active),
         key(LogicalKeyboardKey.keyS, shift: true): () => _save(active, saveAs: true),
         key(LogicalKeyboardKey.keyW): () => _close(active),
@@ -262,6 +275,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     tooltip: _l10n.actionFromClipboard,
                     icon: const Icon(Icons.content_paste_go_rounded),
                     onPressed: _fromClipboard,
+                  ),
+                  IconButton(
+                    tooltip: _l10n.actionFind,
+                    icon: const Icon(Icons.search_rounded),
+                    onPressed: () => _ws.active?.find.findMode(),
                   ),
                   const SizedBox(width: AppSpacing.sm),
                 ],
@@ -455,9 +473,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           onLanguage: doc.chooseLanguage,
           onEncoding: (action) => _onEncoding(doc, action),
           onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
+          onPosition: () => _goToLine(doc),
         ),
       ],
     );
+  }
+
+  Future<void> _goToLine(EditorDocument doc) async {
+    await showGoToLineDialog(context, doc.controller);
+    doc.focusNode.requestFocus();
   }
 
   Future<void> _onEncoding(EditorDocument doc, EncodingAction action) async {
@@ -583,6 +607,9 @@ class _EditorView extends StatelessWidget {
     final colors = EditorColors.of(context, theme);
     return CodeEditor(
       controller: document.controller,
+      findController: document.find,
+      focusNode: document.focusNode,
+      findBuilder: (context, find, readOnly) => FindPanel(controller: find, readOnly: readOnly),
       autofocus: true,
       readOnly: document.readOnly != null,
       wordWrap: false,

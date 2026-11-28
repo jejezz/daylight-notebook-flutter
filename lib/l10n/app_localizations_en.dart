@@ -407,4 +407,67 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsEditorColorThemeHint =>
       'Themes with light and dark variants follow the app mode';
+
+  @override
+  String get findHint => 'Find';
+
+  @override
+  String get findReplaceHint => 'Replace with';
+
+  @override
+  String get findNoResults => 'No results';
+
+  @override
+  String findCount(int current, int total) {
+    return '$current/$total';
+  }
+
+  @override
+  String get findMatchCase => 'Match case';
+
+  @override
+  String get findRegex => 'Regular expression';
+
+  @override
+  String get findPrevious => 'Previous (Shift+Enter)';
+
+  @override
+  String get findNext => 'Next (Enter)';
+
+  @override
+  String get findClose => 'Close find (Esc)';
+
+  @override
+  String get findToggleReplace => 'Show/hide replace';
+
+  @override
+  String get findReplaceOne => 'Replace';
+
+  @override
+  String get findReplaceAll => 'Replace all';
+
+  @override
+  String get findSearching => 'Searching…';
+
+  @override
+  String get goToLineTitle => 'Go to line';
+
+  @override
+  String goToLineHint(int count) {
+    return 'Line (1–$count), or line:column';
+  }
+
+  @override
+  String goToLineInvalid(int count) {
+    return 'Enter a line number from 1 to $count';
+  }
+
+  @override
+  String get goToLineGo => 'Go';
+
+  @override
+  String get statusPositionTooltip => 'Go to line (Ctrl+G)';
+
+  @override
+  String get actionFind => 'Find and replace';
 }
