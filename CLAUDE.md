@@ -1,0 +1,15 @@
+# Daylight Notebook
+
+가볍고 빠른 크로스플랫폼(Windows / macOS / Linux) 텍스트·코드 편집기. Notepad++ 같은 편집기를 새로 만든다.
+
+릴리스·버전·패키징·정보 창·아이콘·라이선스·UI/UX·글꼴·언어·테마는
+https://github.com/jejezz/application-release-templates/tree/main/conventions
+규약을 따른다. 이 앱에 적용된 규약 버전: conventions-v1 (미적용: 전부 — M0 에서 적용)
+
+- 표시 이름 `Daylight Notebook`, 파일 이름 `DaylightNotebook`, 패키지 `daylight_notebook`,
+  식별자 `art.zoomon.daylightnotebook` (macOS Debug 빌드는 `.dev`), 저장소 `daylight-notebook-flutter`.
+- 식별자에 상표("Notepad++", "Flutter")를 넣지 않는다.
+- **계획은 [PLAN.md](PLAN.md), 기능은 [FEATURES.md](FEATURES.md)가 기준이다.** 이어서 작업할 때 PLAN.md §5, §8 을 먼저 읽는다.
+- 편집기 동작은 `daylight-editor-flutter` 저장소에서 고치고 새 태그를 달아 `ref`를 올린다. 이 저장소에 복사본을 두지 않는다.
+- 형제 앱(Taskbench, Commander)은 수정하지 않는다. 필요한 코드는 복사해 오고 출처와 달라진 곳을 주석으로 남긴다.
+- 성능 예산(PLAN.md §2)을 깨는 변경은 넣기 전에 알린다.
