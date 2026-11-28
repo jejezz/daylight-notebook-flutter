@@ -306,4 +306,25 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get dropFolderSkipped => '폴더는 아직 열 수 없습니다. 파일만 열었습니다.';
+
+  @override
+  String get recentTitle => '최근 파일';
+
+  @override
+  String get recentRemove => '목록에서 빼기';
+
+  @override
+  String restoredUnsaved(int count) {
+    return '저장하지 않은 문서 $count개를 되살렸습니다.';
+  }
+
+  @override
+  String restoredChangedOnDisk(int count) {
+    return '그중 $count개는 그 사이 디스크의 파일이 바뀌었습니다. 저장하면 디스크의 내용을 덮어씁니다.';
+  }
+
+  @override
+  String restoredMissing(int count) {
+    return '없어진 파일 $count개는 열지 못했습니다.';
+  }
 }

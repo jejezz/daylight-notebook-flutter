@@ -7,6 +7,7 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
 import 'package:path_provider/path_provider.dart';
@@ -17,7 +18,11 @@ import 'about/about_dialog.dart';
 import 'about/app_menu_bar.dart';
 import 'about/extra_licenses.dart';
 import 'app_identity.dart';
+import 'core/document/backup.dart';
 import 'core/document/safe_write.dart';
+import 'core/session/recent_files.dart';
+import 'core/session/session_store.dart';
+import 'editor/session_keeper.dart';
 import 'editor/workspace.dart';
 import 'editor/workspace_screen.dart';
 import 'l10n/app_localizations.dart';
@@ -47,9 +52,26 @@ Future<void> main() async {
   final updates = await UpdateService.create();
   // UpdateScope 는 MaterialApp 위에 둔다 — 정보 창이 이것을 읽어 "업데이트 확인" 단추를 붙인다.
   // 저장 전 원본 복사본은 앱 데이터 폴더에 둔다 (safe_write.dart). 폴더는 처음 저장할 때 만든다.
-  final support = await getApplicationSupportDirectory();
-  final workspace = Workspace(copies: SaveCopies(Directory('${support.path}${Platform.pathSeparator}save-copies')));
-  runApp(UpdateScope(service: updates, child: App(settings: settings, workspace: workspace, updates: updates)));
+  // 앱 데이터 폴더: 저장 전 원본 복사본(safe_write.dart), 저장하지 않은 글 백업, 세션, 최근 파일.
+  final support = (await getApplicationSupportDirectory()).path;
+  String under(String name) => '$support${Platform.pathSeparator}$name';
+  final recent = RecentFiles(File(under('recent.json')));
+  await recent.load();
+  final workspace = Workspace(copies: SaveCopies(Directory(under('save-copies'))), recent: recent);
+  final keeper = SessionKeeper(
+    workspace: workspace,
+    sessions: SessionStore(File(under('session.json'))),
+    backups: BackupStore(Directory(under('backups'))),
+    onBackupError: (id, error) => debugPrint('backup $id failed: $error'),
+  );
+  // 첫 화면 전에 되살린다: 시작 화면이 잠깐 보였다가 탭으로 바뀌는 깜빡임을 막는다.
+  final report = await keeper.restore();
+  runApp(
+    UpdateScope(
+      service: updates,
+      child: App(settings: settings, workspace: workspace, keeper: keeper, restoreReport: report, updates: updates),
+    ),
+  );
 
   if (showWindow != null) {
     final show = showWindow;
@@ -98,10 +120,21 @@ Future<Future<void> Function()> _prepareWindow() async {
 }
 
 class App extends StatefulWidget {
-  const App({super.key, required this.settings, required this.workspace, this.updates});
+  const App({
+    super.key,
+    required this.settings,
+    required this.workspace,
+    this.keeper,
+    this.restoreReport,
+    this.updates,
+  });
 
   final AppSettings settings;
   final Workspace workspace;
+
+  /// 세션·백업. 앱을 닫을 때 바로 쓰게 한다.
+  final SessionKeeper? keeper;
+  final RestoreReport? restoreReport;
   final UpdateService? updates;
 
   @override
@@ -111,17 +144,31 @@ class App extends StatefulWidget {
 class _AppState extends State<App> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
+  late final AppLifecycleListener _exitListener;
+
   @override
   void initState() {
     super.initState();
+    // 닫을 때 저장 여부를 묻지 않는다: 저장하지 않은 글은 백업으로 남아 다음 실행 때 돌아온다 (F-05).
+    _exitListener = AppLifecycleListener(onExitRequested: _onExitRequested);
     WidgetsBinding.instance.addObserver(this);
     widget.settings.addListener(_syncWindowBrightness);
     _syncWindowBrightness();
     widget.updates?.startAutomaticCheck(_navigatorKey);
   }
 
+  Future<AppExitResponse> _onExitRequested() async {
+    try {
+      await widget.keeper?.flush();
+    } on Object catch (e) {
+      debugPrint('session flush failed: $e');
+    }
+    return AppExitResponse.exit;
+  }
+
   @override
   void dispose() {
+    _exitListener.dispose();
     widget.settings.removeListener(_syncWindowBrightness);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -180,7 +227,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             onCheckForUpdates: widget.updates == null ? null : _checkForUpdates,
             child: child!,
           ),
-          home: WorkspaceScreen(workspace: widget.workspace, onAbout: _showAbout),
+          home: WorkspaceScreen(workspace: widget.workspace, onAbout: _showAbout, restoreReport: widget.restoreReport),
         ),
       ),
     );

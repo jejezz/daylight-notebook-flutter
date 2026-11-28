@@ -317,4 +317,25 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get dropFolderSkipped =>
       'Folders can\'t be opened yet. Only the files were opened.';
+
+  @override
+  String get recentTitle => 'Recent files';
+
+  @override
+  String get recentRemove => 'Remove from list';
+
+  @override
+  String restoredUnsaved(int count) {
+    return 'Restored $count unsaved document(s).';
+  }
+
+  @override
+  String restoredChangedOnDisk(int count) {
+    return '$count of them changed on disk in the meantime. Saving will overwrite the file on disk.';
+  }
+
+  @override
+  String restoredMissing(int count) {
+    return '$count file(s) from the last session no longer exist.';
+  }
 }

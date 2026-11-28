@@ -1,0 +1,224 @@
+import 'dart:io';
+
+import 'package:daylight_notebook/core/document/backup.dart';
+import 'package:daylight_notebook/core/document/cp949.dart';
+import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/core/document/text_format.dart';
+import 'package:daylight_notebook/core/session/recent_files.dart';
+import 'package:daylight_notebook/core/session/session_store.dart';
+import 'package:daylight_notebook/editor/session_keeper.dart';
+import 'package:daylight_notebook/editor/workspace.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:re_editor/re_editor.dart';
+
+/// 앱 한 번 실행에 해당한다. 같은 폴더로 다시 만들면 "다음 실행"이다.
+class Run {
+  Run(this.root)
+    : workspace = Workspace(
+        copies: SaveCopies(Directory('${root.path}/copies')),
+        recent: RecentFiles(File('${root.path}/recent.json')),
+        windows: false,
+      ) {
+    keeper = SessionKeeper(
+      workspace: workspace,
+      sessions: SessionStore(File('${root.path}/session.json')),
+      backups: BackupStore(Directory('${root.path}/backups')),
+      backupDelay: const Duration(milliseconds: 10),
+      sessionDelay: const Duration(milliseconds: 10),
+    );
+  }
+
+  final Directory root;
+  final Workspace workspace;
+  late final SessionKeeper keeper;
+
+  Future<List<StoredBackup>> backups() => keeper.backups.list();
+
+  /// 강제 종료: flush 없이 버린다.
+  void kill() {
+    keeper.dispose();
+    workspace.dispose();
+  }
+
+  Future<void> quit() async {
+    await keeper.flush();
+    kill();
+  }
+}
+
+Future<void> until(Future<bool> Function() done) async {
+  final deadline = DateTime.now().add(const Duration(seconds: 5));
+  while (!await done()) {
+    if (DateTime.now().isAfter(deadline)) fail('timed out');
+    await Future<void>.delayed(const Duration(milliseconds: 10));
+  }
+}
+
+void main() {
+  late Directory root;
+  setUp(() => root = Directory.systemTemp.createTempSync('dn_keeper_'));
+  tearDown(() => root.deleteSync(recursive: true));
+
+  String p(String name) => '${root.path}/$name';
+
+  test('first run with nothing stored is empty', () async {
+    final run = Run(root);
+    final report = await run.keeper.restore();
+    expect(run.workspace.isEmpty, isTrue);
+    expect(report.worthTelling, isFalse);
+    run.kill();
+  });
+
+  test('unsaved untitled text survives a quit and comes back with its number and cursor', () async {
+    final a = Run(root);
+    await a.keeper.restore();
+    a.workspace.newFile();
+    final doc = a.workspace.newFile();
+    doc.controller.text = 'line one\nline two';
+    doc.controller.selection = const CodeLineSelection.collapsed(index: 1, offset: 4);
+    await a.quit();
+
+    final b = Run(root);
+    final report = await b.keeper.restore();
+    expect(report.unsaved, 1);
+    final restored = b.workspace.documents.single;
+    expect(restored.untitledNumber, 2);
+    expect(restored.dirty, isTrue);
+    expect(restored.controller.text, 'line one\nline two');
+    expect(restored.controller.selection.extentIndex, 1);
+    expect(restored.controller.selection.extentOffset, 4);
+    expect(restored.revealCursor, isTrue);
+    expect(b.workspace.newFile().untitledNumber, 3);
+    b.kill();
+  });
+
+  test('typing is backed up without a quit, so a crash keeps it', () async {
+    final a = Run(root);
+    await a.keeper.restore();
+    a.workspace.newFile().controller.text = 'typed before crash';
+    await until(() async => (await a.backups()).isNotEmpty);
+    a.kill(); // 세션 파일 없이 꺼질 수도 있다.
+
+    final b = Run(root);
+    final report = await b.keeper.restore();
+    expect(report.unsaved, 1);
+    expect(b.workspace.documents.single.controller.text, 'typed before crash');
+    b.kill();
+  });
+
+  test('saved files reopen from disk in order with the active tab, clean, keeping their format', () async {
+    File(p('one.txt')).writeAsBytesSync(cp949Encode('가나다\r\n라마\r\n').bytes!);
+    File(p('two.txt')).writeAsStringSync('two\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    final one = await a.workspace.open(p('one.txt'));
+    one.controller.selection = const CodeLineSelection.collapsed(index: 1, offset: 2);
+    await a.workspace.open(p('two.txt'));
+    a.workspace.activate(0);
+    await a.quit();
+
+    final b = Run(root);
+    await b.keeper.restore();
+    final docs = b.workspace.documents;
+    expect([for (final d in docs) d.fileName], ['one.txt', 'two.txt']);
+    expect(b.workspace.active, same(docs[0]));
+    expect(docs[0].dirty, isFalse);
+    expect(docs[0].format, const TextFormat(encoding: TextEncoding.cp949, lineEnding: LineEnding.crlf));
+    expect((docs[0].controller.selection.extentIndex, docs[0].controller.selection.extentOffset), (1, 2));
+    expect(await b.backups(), isEmpty);
+    b.kill();
+  });
+
+  test('a cursor past the end of a file that got shorter is clamped', () async {
+    File(p('s.txt')).writeAsStringSync('aaaa\nbbbb\ncccc');
+    final a = Run(root);
+    await a.keeper.restore();
+    (await a.workspace.open(p('s.txt'))).controller.selection = const CodeLineSelection.collapsed(index: 2, offset: 4);
+    await a.quit();
+    File(p('s.txt')).writeAsStringSync('x');
+
+    final b = Run(root);
+    await b.keeper.restore();
+    final sel = b.workspace.documents.single.controller.selection;
+    expect((sel.extentIndex, sel.extentOffset), (0, 1));
+    b.kill();
+  });
+
+  test('saving and closing remove the backup', () async {
+    final a = Run(root);
+    await a.keeper.restore();
+    final doc = a.workspace.newFile();
+    doc.controller.text = 'save me';
+    await until(() async => (await a.backups()).length == 1);
+    await a.workspace.save(doc, path: p('saved.txt'));
+    await until(() async => (await a.backups()).isEmpty);
+    expect(a.workspace.recent!.paths, [p('saved.txt')]);
+
+    final other = a.workspace.newFile();
+    other.controller.text = 'discard me';
+    await until(() async => (await a.backups()).length == 1);
+    a.workspace.close(other);
+    await until(() async => (await a.backups()).isEmpty);
+    await a.quit();
+
+    final b = Run(root);
+    final report = await b.keeper.restore();
+    expect(report.unsaved, 0);
+    expect([for (final d in b.workspace.documents) d.fileName], ['saved.txt']);
+    b.kill();
+  });
+
+  test('editing an opened file backs it up; if the file changed on disk meanwhile, it is reported', () async {
+    File(p('f.txt')).writeAsStringSync('disk v1\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    final doc = await a.workspace.open(p('f.txt'));
+    doc.controller.text = 'my edit\n';
+    await a.quit();
+    // 다른 프로그램이 바꿨다. 수정 시각이 확실히 달라지게 한다.
+    File(p('f.txt'))
+      ..writeAsStringSync('disk v2, longer\n')
+      ..setLastModifiedSync(DateTime.now().add(const Duration(minutes: 1)));
+
+    final b = Run(root);
+    final report = await b.keeper.restore();
+    expect((report.unsaved, report.changedOnDisk), (1, 1));
+    final restored = b.workspace.documents.single;
+    expect(restored.path, p('f.txt'));
+    expect(restored.controller.text, 'my edit\n');
+    expect(restored.dirty, isTrue);
+    b.kill();
+  });
+
+  test('a file that disappeared is reported and skipped', () async {
+    File(p('gone.txt')).writeAsStringSync('x');
+    final a = Run(root);
+    await a.keeper.restore();
+    await a.workspace.open(p('gone.txt'));
+    await a.quit();
+    File(p('gone.txt')).deleteSync();
+
+    final b = Run(root);
+    final report = await b.keeper.restore();
+    expect(report.missing, 1);
+    expect(b.workspace.isEmpty, isTrue);
+    b.kill();
+  });
+
+  test('empty untitled tabs are not kept in the session', () async {
+    final a = Run(root);
+    await a.keeper.restore();
+    a.workspace.newFile();
+    expect(a.keeper.currentSession().tabs, isEmpty);
+    a.kill();
+  });
+
+  test('clipboard import is backed up right away', () async {
+    final a = Run(root);
+    await a.keeper.restore();
+    a.workspace.fromClipboard('pasted');
+    await until(() async => (await a.backups()).length == 1);
+    expect(await (await a.backups()).single.readText(), 'pasted');
+    a.kill();
+  });
+}

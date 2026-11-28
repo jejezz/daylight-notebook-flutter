@@ -10,12 +10,16 @@ import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
 import '../core/document/text_codec.dart';
 import '../core/document/text_format.dart';
+import '../core/session/recent_files.dart';
 import 'editor_document.dart';
 
 class Workspace extends ChangeNotifier {
-  Workspace({required this.copies, bool? windows}) : _windows = windows ?? Platform.isWindows;
+  Workspace({required this.copies, this.recent, bool? windows}) : _windows = windows ?? Platform.isWindows;
 
   final SaveCopies copies;
+
+  /// 열거나 저장한 파일을 적는다 (F-07). 시험에서는 없을 수 있다.
+  final RecentFiles? recent;
   final bool _windows;
 
   final List<EditorDocument> _documents = [];
@@ -60,17 +64,8 @@ class Workspace extends ChangeNotifier {
       return _documents[existing];
     }
     final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
-    final doc = EditorDocument(
-      id: newBackupId(),
-      path: path,
-      text: loaded.text,
-      format: loaded.format,
-      readOnly: loaded.readOnly,
-      mixedLineEndings: loaded.decoded.lines.mixed,
-      longLines: loaded.hasLongLines,
-      diskModified: loaded.modified,
-      diskLength: loaded.byteLength,
-    );
+    final doc = EditorDocument.fromLoaded(newBackupId(), loaded);
+    recent?.add(path);
     // 처음 연 것이 손대지 않은 빈 새 문서 하나뿐이면 그 자리를 쓴다.
     final blank = _documents.length == 1 && _documents.single.isUntitled && !_documents.single.dirty;
     if (blank && _documents.single.controller.text.isEmpty) {
@@ -88,10 +83,25 @@ class Workspace extends ChangeNotifier {
     final result = await saveDocument(target, doc.controller.text, doc.format, copies);
     if (result is Saved) {
       doc.markSaved(result);
+      recent?.add(target);
       notifyListeners();
     }
     return result;
   }
+
+  /// 시작할 때 세션에서 되살린 문서들을 받는다. 새 문서 번호는 되살린 것 다음부터.
+  void adopt(List<EditorDocument> docs, {int active = 0}) {
+    for (final doc in docs) {
+      _documents.add(doc);
+      doc.addListener(notifyListeners);
+      if (doc.untitledNumber case final n? when n >= _nextUntitled) _nextUntitled = n + 1;
+    }
+    if (_documents.isNotEmpty) _active = active.clamp(0, _documents.length - 1);
+    notifyListeners();
+  }
+
+  /// 세션에서 쓴다: 다음 새 문서 번호를 하나 받는다.
+  int takeUntitledNumber() => _takeUntitledNumber();
 
   void activate(int index) {
     if (index == _active || index < 0 || index >= _documents.length) return;

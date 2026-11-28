@@ -612,6 +612,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'폴더는 아직 열 수 없습니다. 파일만 열었습니다.'**
   String get dropFolderSkipped;
+
+  /// No description provided for @recentTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 파일'**
+  String get recentTitle;
+
+  /// No description provided for @recentRemove.
+  ///
+  /// In ko, this message translates to:
+  /// **'목록에서 빼기'**
+  String get recentRemove;
+
+  /// No description provided for @restoredUnsaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 않은 문서 {count}개를 되살렸습니다.'**
+  String restoredUnsaved(int count);
+
+  /// No description provided for @restoredChangedOnDisk.
+  ///
+  /// In ko, this message translates to:
+  /// **'그중 {count}개는 그 사이 디스크의 파일이 바뀌었습니다. 저장하면 디스크의 내용을 덮어씁니다.'**
+  String restoredChangedOnDisk(int count);
+
+  /// No description provided for @restoredMissing.
+  ///
+  /// In ko, this message translates to:
+  /// **'없어진 파일 {count}개는 열지 못했습니다.'**
+  String restoredMissing(int count);
 }
 
 class _AppLocalizationsDelegate

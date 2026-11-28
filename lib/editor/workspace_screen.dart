@@ -19,6 +19,7 @@ import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
 import '../window/focus_tint.dart';
 import 'editor_document.dart';
+import 'session_keeper.dart';
 import 'workspace.dart';
 
 typedef PickOpenPath = Future<String?> Function();
@@ -41,6 +42,7 @@ class WorkspaceScreen extends StatefulWidget {
     this.pickOpen = _pickOpen,
     this.pickSave = _pickSave,
     this.readClipboard = _readClipboard,
+    this.restoreReport,
   });
 
   final Workspace workspace;
@@ -48,6 +50,9 @@ class WorkspaceScreen extends StatefulWidget {
   final PickOpenPath pickOpen;
   final PickSavePath pickSave;
   final ReadClipboard readClipboard;
+
+  /// 시작 때 세션에서 되살린 결과. 알릴 것이 있으면 첫 화면에서 한 번 알린다.
+  final RestoreReport? restoreReport;
 
   @override
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
@@ -60,6 +65,22 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   // ── 동작 ──────────────────────────────────────────────
 
   bool _dragging = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final report = widget.restoreReport;
+    if (report != null && report.worthTelling) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        _snack([
+          if (report.unsaved > 0) _l10n.restoredUnsaved(report.unsaved),
+          if (report.changedOnDisk > 0) _l10n.restoredChangedOnDisk(report.changedOnDisk),
+          if (report.missing > 0) _l10n.restoredMissing(report.missing),
+        ].join(' '));
+      });
+    }
+  }
 
   Future<void> _open() async {
     final path = await widget.pickOpen();
@@ -271,7 +292,23 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     return Center(
       child: SingleChildScrollView(
         padding: const EdgeInsets.all(AppSpacing.xl),
-        child: AnimatedContainer(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _dropZone(theme, scheme),
+            if (_ws.recent != null)
+              ListenableBuilder(
+                listenable: _ws.recent!,
+                builder: (context, _) => _recentList(theme, scheme),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _dropZone(ThemeData theme, ColorScheme scheme) {
+    return AnimatedContainer(
           key: const ValueKey('drop-zone'),
           duration: const Duration(milliseconds: 150),
           constraints: const BoxConstraints(maxWidth: 560),
@@ -322,6 +359,71 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                     label: Text(_l10n.actionFromClipboard),
                   ),
                 ],
+              ),
+            ],
+          ),
+        );
+  }
+
+  /// 최근 파일 (F-07). 누르면 열고, X 는 목록에서만 뺀다.
+  Widget _recentList(ThemeData theme, ColorScheme scheme) {
+    final paths = _ws.recent!.paths.take(10).toList();
+    if (paths.isEmpty) return const SizedBox.shrink();
+    return ConstrainedBox(
+      key: const ValueKey('recent-files'),
+      constraints: const BoxConstraints(maxWidth: 560),
+      child: Padding(
+        padding: const EdgeInsets.only(top: AppSpacing.xl),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(left: AppSpacing.sm, bottom: AppSpacing.xs),
+              child: Text(_l10n.recentTitle, style: theme.textTheme.titleSmall?.copyWith(color: scheme.onSurfaceVariant)),
+            ),
+            for (final path in paths) _recentItem(theme, scheme, path),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _recentItem(ThemeData theme, ColorScheme scheme, String path) {
+    final cut = path.lastIndexOf(RegExp(r'[/\\]'));
+    final name = cut < 0 ? path : path.substring(cut + 1);
+    final folder = cut < 0 ? '' : path.substring(0, cut);
+    return Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(8),
+        onTap: () => _openPath(path),
+        child: Padding(
+          padding: const EdgeInsets.only(left: AppSpacing.sm, top: AppSpacing.xs, bottom: AppSpacing.xs),
+          child: Row(
+            children: [
+              Icon(Icons.description_outlined, size: 18, color: scheme.onSurfaceVariant),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(name, maxLines: 1, overflow: TextOverflow.ellipsis, style: AppFonts.userContent.copyWith(color: scheme.onSurface)),
+                    if (folder.isNotEmpty)
+                      Text(
+                        folder,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: AppFonts.userContent.copyWith(fontSize: 12, color: scheme.onSurfaceVariant),
+                      ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: _l10n.recentRemove,
+                iconSize: 16,
+                visualDensity: VisualDensity.compact,
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => _ws.recent!.remove(path),
               ),
             ],
           ),
@@ -443,6 +545,11 @@ class _EditorView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (document.revealCursor) {
+      // 세션에서 되살린 커서: 편집기가 배치된 뒤 그 줄을 화면에 보인다 (스크롤 위치 대신).
+      document.revealCursor = false;
+      WidgetsBinding.instance.addPostFrameCallback((_) => document.controller.makeCursorCenterIfInvisible());
+    }
     final scheme = Theme.of(context).colorScheme;
     final text = AppFonts.mono.copyWith(
       fontSize: 13,

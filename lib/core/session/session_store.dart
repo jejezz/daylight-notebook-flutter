@@ -1,0 +1,82 @@
+// 세션: 열려 있던 탭과 순서, 지금 탭, 커서 (FEATURES.md F-04).
+// 글은 여기에 없다. 저장하지 않은 글은 같은 id 의 백업(backup.dart)에 있고, 저장된 파일은 디스크에서 다시 읽는다.
+
+import 'dart:io';
+
+import 'json_file.dart';
+
+class SessionTab {
+  const SessionTab({
+    required this.id,
+    this.path,
+    this.untitledNumber,
+    this.cursorLine = 0,
+    this.cursorColumn = 0,
+    this.anchorLine,
+    this.anchorColumn,
+  });
+
+  /// 백업 id 와 같다.
+  final String id;
+  final String? path;
+  final int? untitledNumber;
+
+  /// 0부터 센 커서(선택 끝) 위치.
+  final int cursorLine;
+  final int cursorColumn;
+
+  /// 선택이 있으면 그 시작. 없으면 null.
+  final int? anchorLine;
+  final int? anchorColumn;
+
+  Map<String, Object?> toJson() => {
+    'id': id,
+    if (path != null) 'path': path,
+    if (untitledNumber != null) 'untitled': untitledNumber,
+    'line': cursorLine,
+    'column': cursorColumn,
+    if (anchorLine != null) 'anchorLine': anchorLine,
+    if (anchorColumn != null) 'anchorColumn': anchorColumn,
+  };
+
+  static SessionTab? fromJson(Object? j) {
+    if (j is! Map || j['id'] is! String) return null;
+    int? n(String k) => j[k] is int ? j[k] as int : null;
+    return SessionTab(
+      id: j['id'] as String,
+      path: j['path'] is String ? j['path'] as String : null,
+      untitledNumber: n('untitled'),
+      cursorLine: n('line') ?? 0,
+      cursorColumn: n('column') ?? 0,
+      anchorLine: n('anchorLine'),
+      anchorColumn: n('anchorColumn'),
+    );
+  }
+}
+
+class Session {
+  const Session({this.tabs = const [], this.active = 0});
+
+  final List<SessionTab> tabs;
+  final int active;
+
+  Map<String, Object?> toJson() => {'version': 1, 'active': active, 'tabs': [for (final t in tabs) t.toJson()]};
+
+  static Session fromJson(Object? j) {
+    if (j is! Map || j['tabs'] is! List) return const Session();
+    final tabs = [for (final t in j['tabs'] as List) ?SessionTab.fromJson(t)];
+    final active = j['active'] is int ? j['active'] as int : 0;
+    return Session(tabs: tabs, active: tabs.isEmpty ? 0 : active.clamp(0, tabs.length - 1));
+  }
+}
+
+class SessionStore {
+  SessionStore(this.file);
+
+  final File file;
+  final _writer = SerialWriter();
+
+  Future<Session> load() async => Session.fromJson(await readJsonFile(file));
+
+  Future<void> save(Session session) => _writer.run(() => writeJsonFile(file, session.toJson()));
+}

@@ -225,5 +225,31 @@
   "commonCopy": "복사",
   "homeEmptySubtitle": "또는 아래에서 열거나 새로 만드세요",
   "dropRelease": "놓으면 엽니다",
-  "dropFolderSkipped": "폴더는 아직 열 수 없습니다. 파일만 열었습니다."
+  "dropFolderSkipped": "폴더는 아직 열 수 없습니다. 파일만 열었습니다.",
+  "recentTitle": "최근 파일",
+  "recentRemove": "목록에서 빼기",
+  "restoredUnsaved": "저장하지 않은 문서 {count}개를 되살렸습니다.",
+  "@restoredUnsaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredChangedOnDisk": "그중 {count}개는 그 사이 디스크의 파일이 바뀌었습니다. 저장하면 디스크의 내용을 덮어씁니다.",
+  "@restoredChangedOnDisk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredMissing": "없어진 파일 {count}개는 열지 못했습니다.",
+  "@restoredMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

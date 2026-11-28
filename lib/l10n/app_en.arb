@@ -208,5 +208,31 @@
   "commonCopy": "Copy",
   "homeEmptySubtitle": "or open, create or import one below",
   "dropRelease": "Release to open",
-  "dropFolderSkipped": "Folders can't be opened yet. Only the files were opened."
+  "dropFolderSkipped": "Folders can't be opened yet. Only the files were opened.",
+  "recentTitle": "Recent files",
+  "recentRemove": "Remove from list",
+  "restoredUnsaved": "Restored {count} unsaved document(s).",
+  "@restoredUnsaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredChangedOnDisk": "{count} of them changed on disk in the meantime. Saving will overwrite the file on disk.",
+  "@restoredChangedOnDisk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredMissing": "{count} file(s) from the last session no longer exist.",
+  "@restoredMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  }
 }

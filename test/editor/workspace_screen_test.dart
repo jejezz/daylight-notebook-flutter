@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/core/session/recent_files.dart';
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
@@ -18,7 +19,11 @@ void main() {
 
   setUp(() async {
     root = Directory.systemTemp.createTempSync('dn_screen_');
-    ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
+    ws = Workspace(
+      copies: SaveCopies(Directory('${root.path}/copies')),
+      recent: RecentFiles(File('${root.path}/recent.json')),
+      windows: false,
+    );
     openPath = savePath = clipboard = null;
   });
   tearDown(() {
@@ -208,6 +213,64 @@ void main() {
       await settle(tester);
       expect(ws.documents, hasLength(2));
       expect(ws.active!.fileName, 'c.txt');
+    });
+  });
+
+  group('recent files', () {
+    testWidgets('no list when nothing was opened yet', (tester) async {
+      await pump(tester);
+      expect(find.byKey(const ValueKey('recent-files')), findsNothing);
+    });
+
+    testWidgets('shows recent files; X removes one from the list without touching the file', (tester) async {
+      final a = File('${root.path}/alpha.txt')..writeAsStringSync('A');
+      final b = File('${root.path}/beta.txt')..writeAsStringSync('B');
+      await tester.runAsync(() async {
+        await ws.recent!.add(a.path);
+        await ws.recent!.add(b.path);
+      });
+      await pump(tester);
+      expect(find.text('최근 파일'), findsOneWidget);
+      expect(find.text('alpha.txt'), findsOneWidget);
+      expect(find.text('beta.txt'), findsOneWidget);
+      expect(find.text(root.path), findsNWidgets(2));
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip('목록에서 빼기').first); // 맨 위 = beta (최근)
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await settle(tester);
+      expect(find.text('beta.txt'), findsNothing);
+      expect(find.text('alpha.txt'), findsOneWidget);
+      expect(b.existsSync(), isTrue);
+      expect(ws.recent!.paths, [a.path]);
+    });
+
+    testWidgets('tapping a recent file opens it', (tester) async {
+      final a = File('${root.path}/gamma.txt')..writeAsStringSync('G');
+      await tester.runAsync(() => ws.recent!.add(a.path));
+      await pump(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('gamma.txt'));
+        for (var i = 0; i < 50 && ws.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await settle(tester);
+      expect(ws.active!.fileName, 'gamma.txt');
+    });
+
+    testWidgets('opening a file adds it to the list', (tester) async {
+      final a = File('${root.path}/delta.txt')..writeAsStringSync('D');
+      openPath = a.path;
+      await pump(tester);
+      await tester.runAsync(() async {
+        await tester.tap(find.text('열기'));
+        for (var i = 0; i < 50 && ws.isEmpty; i++) {
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      expect(ws.recent!.paths, [a.path]);
     });
   });
 }

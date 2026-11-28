@@ -30,6 +30,19 @@ class EditorDocument extends ChangeNotifier {
     controller.addListener(_onEdit);
   }
 
+  /// 디스크에서 읽은 문서로 만든다.
+  factory EditorDocument.fromLoaded(String id, LoadedDocument loaded) => EditorDocument(
+    id: id,
+    path: loaded.path,
+    text: loaded.text,
+    format: loaded.format,
+    readOnly: loaded.readOnly,
+    mixedLineEndings: loaded.decoded.lines.mixed,
+    longLines: loaded.hasLongLines,
+    diskModified: loaded.modified,
+    diskLength: loaded.byteLength,
+  );
+
   final String id;
   final CodeLineEditingController controller;
 
@@ -46,6 +59,13 @@ class EditorDocument extends ChangeNotifier {
   DateTime? diskModified;
   int? diskLength;
 
+  /// 글이 바뀔 때마다 알린다 (커서 이동은 빼고). 백업 예약에 쓴다.
+  Listenable get edits => _edits;
+  final _edits = _Edits();
+
+  /// 세션에서 되살린 커서를 편집기가 처음 그려질 때 화면 가운데로 보여야 하는지.
+  bool revealCursor = false;
+
   CodeLines? _saved;
   late CodeLines _seen;
   bool _dirty = false;
@@ -61,10 +81,11 @@ class EditorDocument extends ChangeNotifier {
     if (identical(lines, _seen)) return;
     _seen = lines;
     final next = !identical(lines, _saved);
-    if (next != _dirty) {
-      _dirty = next;
-      notifyListeners();
-    }
+    final changed = next != _dirty;
+    _dirty = next;
+    // dirty 를 먼저 바꾼 뒤 알린다: 듣는 쪽(백업 예약)이 새 상태를 본다.
+    _edits.fire();
+    if (changed) notifyListeners();
   }
 
   /// 저장했다. 지금 글이 새 기준이 된다.
@@ -83,6 +104,11 @@ class EditorDocument extends ChangeNotifier {
   void dispose() {
     controller.removeListener(_onEdit);
     controller.dispose();
+    _edits.dispose();
     super.dispose();
   }
+}
+
+class _Edits extends ChangeNotifier {
+  void fire() => notifyListeners();
 }
