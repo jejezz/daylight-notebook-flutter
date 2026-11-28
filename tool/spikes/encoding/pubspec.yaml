@@ -1,0 +1,9 @@
+# Throwaway package for the encoding spike (docs/spikes/encoding.md). Not part of the app.
+name: encoding_spike
+publish_to: none
+environment:
+  sdk: ^3.13.4
+dependencies:
+  charset: ^2.0.1
+  cp949_codec: ^1.0.2
+  ffi: ^2.1.0
