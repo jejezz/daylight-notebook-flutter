@@ -6,6 +6,7 @@ import 'package:daylight_notebook/core/document/safe_write.dart';
 import 'package:daylight_notebook/core/document/text_format.dart';
 import 'package:daylight_notebook/core/session/recent_files.dart';
 import 'package:daylight_notebook/core/session/session_store.dart';
+import 'package:daylight_notebook/editor/file_language.dart';
 import 'package:daylight_notebook/editor/session_keeper.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -220,5 +221,59 @@ void main() {
     await until(() async => (await a.backups()).length == 1);
     expect(await (await a.backups()).single.readText(), 'pasted');
     a.kill();
+  });
+
+  group('chosen language', () {
+    test('a language picked for a saved file comes back after a quit', () async {
+      File(p('notes.txt')).writeAsStringSync('select 1;\n');
+      final a = Run(root);
+      await a.keeper.restore();
+      final doc = await a.workspace.open(p('notes.txt'));
+      expect(doc.language.isPlain, isTrue);
+      doc.chooseLanguage(FileLanguage.byId('sql')!);
+      await a.quit();
+
+      final b = Run(root);
+      await b.keeper.restore();
+      final restored = b.workspace.documents.single;
+      expect(restored.language.id, 'sql');
+      expect(restored.chosenLanguageId, 'sql');
+      expect(restored.dirty, isFalse);
+      b.kill();
+    });
+
+    test('an unsaved document keeps its language, even after a crash without a session', () async {
+      final a = Run(root);
+      await a.keeper.restore();
+      final doc = a.workspace.newFile();
+      doc.chooseLanguage(FileLanguage.byId('python')!);
+      doc.controller.text = 'print(1)';
+      await until(() async => (await a.backups()).length == 1);
+      expect((await a.backups()).single.meta.language, 'python');
+      a.kill(); // 세션 파일 없이 꺼짐
+
+      final b = Run(root);
+      await b.keeper.restore();
+      expect(b.workspace.documents.single.language.id, 'python');
+      b.kill();
+    });
+
+    test('a detected language is not stored, and an unknown id is ignored', () async {
+      File(p('main.dart')).writeAsStringSync('void main() {}\n');
+      final a = Run(root);
+      await a.keeper.restore();
+      await a.workspace.open(p('main.dart'));
+      expect(a.keeper.currentSession().tabs.single.language, isNull);
+      a.kill();
+
+      File(p('session.json')).writeAsStringSync(
+        '{"version":1,"active":0,"tabs":[{"id":"x","path":"${p('main.dart')}","line":0,"column":0,"language":"klingon"}]}',
+      );
+      final b = Run(root);
+      await b.keeper.restore();
+      expect(b.workspace.documents.single.language.id, 'dart');
+      expect(b.workspace.documents.single.chosenLanguageId, isNull);
+      b.kill();
+    });
   });
 }

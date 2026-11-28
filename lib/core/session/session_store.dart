@@ -14,6 +14,7 @@ class SessionTab {
     this.cursorColumn = 0,
     this.anchorLine,
     this.anchorColumn,
+    this.language,
   });
 
   /// 백업 id 와 같다.
@@ -29,6 +30,9 @@ class SessionTab {
   final int? anchorLine;
   final int? anchorColumn;
 
+  /// 사용자가 직접 고른 구문 강조 언어 id (V-01). 판별한 언어면 null — 다음 실행 때 다시 판별한다.
+  final String? language;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -37,6 +41,7 @@ class SessionTab {
     'column': cursorColumn,
     if (anchorLine != null) 'anchorLine': anchorLine,
     if (anchorColumn != null) 'anchorColumn': anchorColumn,
+    if (language != null) 'language': language,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -50,6 +55,7 @@ class SessionTab {
       cursorColumn: n('column') ?? 0,
       anchorLine: n('anchorLine'),
       anchorColumn: n('anchorColumn'),
+      language: j['language'] is String ? j['language'] as String : null,
     );
   }
 }

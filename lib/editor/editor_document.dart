@@ -91,6 +91,9 @@ class EditorDocument extends ChangeNotifier {
   /// 구문 강조 언어. 사용자가 고르지 않았으면 파일 이름·첫 줄로 정한다 (V-01).
   FileLanguage get language => _language;
 
+  /// 사용자가 직접 고른 언어의 id. 고르지 않았으면(판별한 언어면) null — 세션·백업은 이것만 남긴다.
+  String? get chosenLanguageId => _languageChosen ? _language.id : null;
+
   /// 사용자가 언어를 골랐다. 다른 이름으로 저장해도 바꾸지 않는다.
   void chooseLanguage(FileLanguage language) {
     _languageChosen = true;

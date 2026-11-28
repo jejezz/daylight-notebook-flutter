@@ -15,6 +15,7 @@ import '../core/document/backup.dart';
 import '../core/document/document_io.dart';
 import '../core/session/session_store.dart';
 import 'editor_document.dart';
+import 'file_language.dart';
 import 'folding.dart';
 import 'workspace.dart';
 
@@ -80,6 +81,7 @@ class SessionKeeper {
       );
       unsaved++;
       docs.add(doc);
+      _applyLanguage(doc, tab?.language ?? b.meta.language);
       if (tab != null) _applyCursor(doc, tab);
     }
 
@@ -92,6 +94,7 @@ class SessionKeeper {
         } else if (tab.path case final path?) {
           final loaded = await readDocument(path, defaultLineEnding: workspace.defaultFormat.lineEnding);
           final doc = EditorDocument.fromLoaded(tab.id, loaded);
+          _applyLanguage(doc, tab.language);
           _applyCursor(doc, tab);
           docs.add(doc);
         }
@@ -174,6 +177,7 @@ class SessionKeeper {
       format: doc.format,
       diskModified: doc.diskModified,
       diskLength: doc.diskLength,
+      language: doc.chosenLanguageId,
     ),
   );
 
@@ -188,9 +192,16 @@ class SessionKeeper {
       untitledNumber: d.untitledNumber,
       cursorLine: realLineOf(lines, s.extentIndex),
       cursorColumn: s.extentOffset,
+      language: d.chosenLanguageId,
       anchorLine: collapsed ? null : realLineOf(lines, s.baseIndex),
       anchorColumn: collapsed ? null : s.baseOffset,
     );
+  }
+
+  /// 지난번에 직접 고른 언어를 다시 고른다. 없어진 언어 id 면 판별한 언어를 그대로 둔다.
+  static void _applyLanguage(EditorDocument doc, String? id) {
+    final language = id == null ? null : FileLanguage.byId(id);
+    if (language != null) doc.chooseLanguage(language);
   }
 
   static void _applyCursor(EditorDocument doc, SessionTab tab) {
