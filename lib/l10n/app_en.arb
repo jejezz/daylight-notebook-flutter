@@ -24,9 +24,8 @@
   "settingsPaletteSlate": "Slate",
   "settingsPaletteHighContrast": "High contrast",
   "aboutTagline": "A fast, lightweight text and code editor",
-  "aboutDescription": "An editor for Windows, macOS and Linux. This is the skeleton stage, so editing features are not here yet.",
-  "homeEmptyTitle": "Drop a file to get started",
-  "homeEmptyAction": "Open",
+  "aboutDescription": "A text and code editor for Windows, macOS and Linux. It is still being built, so only basic editing works for now.",
+  "homeEmptyTitle": "Open a file or start a new document",
   "updateCheckMenuItem": "Check for Updates",
   "updateChecking": "Checking for updates…",
   "updateAvailableTitle": "A new version is available",
@@ -143,5 +142,68 @@
   },
   "updateQuitAndInstall": "Quit and install",
   "updateBusyTitle": "Can't update right now",
-  "updateBusyBody": "A task is in progress. Please try again when it has finished."
+  "updateBusyBody": "A task is in progress. Please try again when it has finished.",
+  "actionOpen": "Open",
+  "actionNewFile": "New file",
+  "actionFromClipboard": "Import from clipboard",
+  "actionSave": "Save",
+  "actionCloseTab": "Close tab",
+  "untitledName": "Untitled {number}",
+  "@untitledName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "clipboardEmpty": "The clipboard has no text",
+  "openFailed": "Could not open: {error}",
+  "@openFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFailed": "Could not save: {error}",
+  "@saveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUnencodable": "'{character}' cannot be saved as {encoding} (line {line}, column {column}). The file was not changed.",
+  "@saveUnencodable": {
+    "placeholders": {
+      "character": {
+        "type": "String"
+      },
+      "encoding": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "readOnlyBinary": "Opened read-only: this is a binary file",
+  "readOnlyUndecodable": "Opened read-only: the encoding could not be recognized",
+  "readOnlyLineTooLong": "Opened read-only: the file has an extremely long line",
+  "readOnlyTooLarge": "Opened read-only: the file is larger than 50 MB",
+  "unsavedTitle": "Unsaved changes",
+  "unsavedBody": "Save changes to {name}?",
+  "@unsavedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unsavedDiscard": "Don't save",
+  "commonCancel": "Cancel",
+  "commonCopy": "Copy"
 }

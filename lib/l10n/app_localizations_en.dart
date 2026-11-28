@@ -87,13 +87,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'An editor for Windows, macOS and Linux. This is the skeleton stage, so editing features are not here yet.';
+      'A text and code editor for Windows, macOS and Linux. It is still being built, so only basic editing works for now.';
 
   @override
-  String get homeEmptyTitle => 'Drop a file to get started';
-
-  @override
-  String get homeEmptyAction => 'Open';
+  String get homeEmptyTitle => 'Open a file or start a new document';
 
   @override
   String get updateCheckMenuItem => 'Check for Updates';
@@ -235,4 +232,79 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get updateBusyBody =>
       'A task is in progress. Please try again when it has finished.';
+
+  @override
+  String get actionOpen => 'Open';
+
+  @override
+  String get actionNewFile => 'New file';
+
+  @override
+  String get actionFromClipboard => 'Import from clipboard';
+
+  @override
+  String get actionSave => 'Save';
+
+  @override
+  String get actionCloseTab => 'Close tab';
+
+  @override
+  String untitledName(int number) {
+    return 'Untitled $number';
+  }
+
+  @override
+  String get clipboardEmpty => 'The clipboard has no text';
+
+  @override
+  String openFailed(String error) {
+    return 'Could not open: $error';
+  }
+
+  @override
+  String saveFailed(String error) {
+    return 'Could not save: $error';
+  }
+
+  @override
+  String saveUnencodable(
+    String character,
+    String encoding,
+    int line,
+    int column,
+  ) {
+    return '\'$character\' cannot be saved as $encoding (line $line, column $column). The file was not changed.';
+  }
+
+  @override
+  String get readOnlyBinary => 'Opened read-only: this is a binary file';
+
+  @override
+  String get readOnlyUndecodable =>
+      'Opened read-only: the encoding could not be recognized';
+
+  @override
+  String get readOnlyLineTooLong =>
+      'Opened read-only: the file has an extremely long line';
+
+  @override
+  String get readOnlyTooLarge =>
+      'Opened read-only: the file is larger than 50 MB';
+
+  @override
+  String get unsavedTitle => 'Unsaved changes';
+
+  @override
+  String unsavedBody(String name) {
+    return 'Save changes to $name?';
+  }
+
+  @override
+  String get unsavedDiscard => 'Don\'t save';
+
+  @override
+  String get commonCancel => 'Cancel';
+
+  @override
+  String get commonCopy => 'Copy';
 }

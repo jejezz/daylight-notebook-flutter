@@ -245,20 +245,14 @@ abstract class AppLocalizations {
   /// No description provided for @aboutDescription.
   ///
   /// In ko, this message translates to:
-  /// **'Windows, macOS, Linux 에서 쓰는 편집기입니다. 지금은 골격 단계라 편집 기능이 아직 없습니다.'**
+  /// **'Windows, macOS, Linux 에서 쓰는 가볍고 빠른 텍스트·코드 편집기입니다. 지금은 만드는 중이라 기본 편집만 됩니다.'**
   String get aboutDescription;
 
   /// No description provided for @homeEmptyTitle.
   ///
   /// In ko, this message translates to:
-  /// **'시작하려면 파일을 끌어다 놓으세요'**
+  /// **'파일을 열거나 새 문서를 만드세요'**
   String get homeEmptyTitle;
-
-  /// No description provided for @homeEmptyAction.
-  ///
-  /// In ko, this message translates to:
-  /// **'열기'**
-  String get homeEmptyAction;
 
   /// No description provided for @updateCheckMenuItem.
   ///
@@ -481,6 +475,125 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'작업이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요.'**
   String get updateBusyBody;
+
+  /// No description provided for @actionOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'열기'**
+  String get actionOpen;
+
+  /// No description provided for @actionNewFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 파일'**
+  String get actionNewFile;
+
+  /// No description provided for @actionFromClipboard.
+  ///
+  /// In ko, this message translates to:
+  /// **'클립보드에서 가져오기'**
+  String get actionFromClipboard;
+
+  /// No description provided for @actionSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장'**
+  String get actionSave;
+
+  /// No description provided for @actionCloseTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'탭 닫기'**
+  String get actionCloseTab;
+
+  /// No description provided for @untitledName.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 문서 {number}'**
+  String untitledName(int number);
+
+  /// No description provided for @clipboardEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'클립보드에 글이 없습니다'**
+  String get clipboardEmpty;
+
+  /// No description provided for @openFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'열지 못했습니다: {error}'**
+  String openFailed(String error);
+
+  /// No description provided for @saveFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 못했습니다: {error}'**
+  String saveFailed(String error);
+
+  /// No description provided for @saveUnencodable.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{character}\'는 {encoding}으로 저장할 수 없습니다 ({line}줄 {column}열). 파일은 바뀌지 않았습니다.'**
+  String saveUnencodable(
+    String character,
+    String encoding,
+    int line,
+    int column,
+  );
+
+  /// No description provided for @readOnlyBinary.
+  ///
+  /// In ko, this message translates to:
+  /// **'바이너리 파일이라 읽기 전용으로 열었습니다'**
+  String get readOnlyBinary;
+
+  /// No description provided for @readOnlyUndecodable.
+  ///
+  /// In ko, this message translates to:
+  /// **'인코딩을 알 수 없어 읽기 전용으로 열었습니다'**
+  String get readOnlyUndecodable;
+
+  /// No description provided for @readOnlyLineTooLong.
+  ///
+  /// In ko, this message translates to:
+  /// **'너무 긴 줄이 있어 읽기 전용으로 열었습니다'**
+  String get readOnlyLineTooLong;
+
+  /// No description provided for @readOnlyTooLarge.
+  ///
+  /// In ko, this message translates to:
+  /// **'50 MB 가 넘는 파일이라 읽기 전용으로 열었습니다'**
+  String get readOnlyTooLarge;
+
+  /// No description provided for @unsavedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장하지 않은 변경'**
+  String get unsavedTitle;
+
+  /// No description provided for @unsavedBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name}의 변경을 저장할까요?'**
+  String unsavedBody(String name);
+
+  /// No description provided for @unsavedDiscard.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장 안 함'**
+  String get unsavedDiscard;
+
+  /// No description provided for @commonCancel.
+  ///
+  /// In ko, this message translates to:
+  /// **'취소'**
+  String get commonCancel;
+
+  /// No description provided for @commonCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사'**
+  String get commonCopy;
 }
 
 class _AppLocalizationsDelegate

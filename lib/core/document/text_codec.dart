@@ -164,8 +164,8 @@ String? _decodeAs(Uint8List bytes, TextEncoding encoding, int start) {
 /// 되돌릴 수 없는 보기용 해석.
 String _fallback(Uint8List bytes) => const Utf8Decoder(allowMalformed: true).convert(bytes);
 
-DecodedText _finish(_Decoded d, LineEnding defaultLineEnding) {
-  final text = d.text;
+/// 줄끝을 세고 LF 로 정리한다. 클립보드처럼 바이트 없이 들어온 글에도 쓴다.
+({String text, LineStats lines}) normalizeLineEndings(String text) {
   var lf = 0, crlf = 0, cr = 0, longest = 0, lineStart = 0;
   final length = text.length;
   for (var i = 0; i < length; i++) {
@@ -193,8 +193,13 @@ DecodedText _finish(_Decoded d, LineEnding defaultLineEnding) {
   var normalized = text;
   if (crlf > 0) normalized = normalized.replaceAll('\r\n', '\n');
   if (cr > 0) normalized = normalized.replaceAll('\r', '\n');
+  return (text: normalized, lines: stats);
+}
+
+DecodedText _finish(_Decoded d, LineEnding defaultLineEnding) {
+  final (:text, lines: stats) = normalizeLineEndings(d.text);
   return DecodedText(
-    text: normalized,
+    text: text,
     format: TextFormat(encoding: d.encoding, bom: d.bom, lineEnding: stats.dominant ?? defaultLineEnding),
     lines: stats,
     confident: d.confident,

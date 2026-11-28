@@ -87,13 +87,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get aboutDescription =>
-      'Windows, macOS, Linux 에서 쓰는 편집기입니다. 지금은 골격 단계라 편집 기능이 아직 없습니다.';
+      'Windows, macOS, Linux 에서 쓰는 가볍고 빠른 텍스트·코드 편집기입니다. 지금은 만드는 중이라 기본 편집만 됩니다.';
 
   @override
-  String get homeEmptyTitle => '시작하려면 파일을 끌어다 놓으세요';
-
-  @override
-  String get homeEmptyAction => '열기';
+  String get homeEmptyTitle => '파일을 열거나 새 문서를 만드세요';
 
   @override
   String get updateCheckMenuItem => '업데이트 확인';
@@ -228,4 +225,76 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get updateBusyBody => '작업이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요.';
+
+  @override
+  String get actionOpen => '열기';
+
+  @override
+  String get actionNewFile => '새 파일';
+
+  @override
+  String get actionFromClipboard => '클립보드에서 가져오기';
+
+  @override
+  String get actionSave => '저장';
+
+  @override
+  String get actionCloseTab => '탭 닫기';
+
+  @override
+  String untitledName(int number) {
+    return '새 문서 $number';
+  }
+
+  @override
+  String get clipboardEmpty => '클립보드에 글이 없습니다';
+
+  @override
+  String openFailed(String error) {
+    return '열지 못했습니다: $error';
+  }
+
+  @override
+  String saveFailed(String error) {
+    return '저장하지 못했습니다: $error';
+  }
+
+  @override
+  String saveUnencodable(
+    String character,
+    String encoding,
+    int line,
+    int column,
+  ) {
+    return '\'$character\'는 $encoding으로 저장할 수 없습니다 ($line줄 $column열). 파일은 바뀌지 않았습니다.';
+  }
+
+  @override
+  String get readOnlyBinary => '바이너리 파일이라 읽기 전용으로 열었습니다';
+
+  @override
+  String get readOnlyUndecodable => '인코딩을 알 수 없어 읽기 전용으로 열었습니다';
+
+  @override
+  String get readOnlyLineTooLong => '너무 긴 줄이 있어 읽기 전용으로 열었습니다';
+
+  @override
+  String get readOnlyTooLarge => '50 MB 가 넘는 파일이라 읽기 전용으로 열었습니다';
+
+  @override
+  String get unsavedTitle => '저장하지 않은 변경';
+
+  @override
+  String unsavedBody(String name) {
+    return '$name의 변경을 저장할까요?';
+  }
+
+  @override
+  String get unsavedDiscard => '저장 안 함';
+
+  @override
+  String get commonCancel => '취소';
+
+  @override
+  String get commonCopy => '복사';
 }
