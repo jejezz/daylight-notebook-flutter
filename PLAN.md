@@ -8,7 +8,7 @@
 
 | # | 할 일 | 어디서 |
 |---|---|---|
-| 1 | ~~빌드·분석·시험 확인~~ macOS release 빌드·실행 확인함 (2026-11-29, 59 MB universal, 빈 창 약 134 MB). 이 Mac 의 Flutter 는 3.47.1 이라 3.47.5 를 따로 받아 썼다 — SDK 를 3.47.5 로 올려야 한다 | Mac |
+| 1 | ~~빌드·분석·시험 확인~~ macOS release 빌드·실행 확인함 (2026-11-29, 59 MB universal, 빈 창 약 134 MB). 이 Mac 의 Flutter 를 3.47.5 로 맞췄다 (2026-11-29, CI 와 같은 버전) | Mac |
 | 2 | 한글 IME 점검표 ([docs/spikes/ime.md](docs/spikes/ime.md)) | Mac, Windows |
 | 3 | macOS 시작 시간, Finder 에서 파일 열기 이벤트 ([single-instance.md](docs/spikes/single-instance.md)) | Mac |
 | 4 | 임시 아이콘 소품을 Icons8 글리프로 교체 | 어디서나 |
