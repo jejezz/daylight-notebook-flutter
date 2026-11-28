@@ -166,6 +166,9 @@ void main() {
       await tester.tap(find.text('일반 텍스트'));
       await settle(tester);
       expect(find.text('Rust'), findsWidgets);
+      // 긴 메뉴가 화면을 넘지 않게 항목은 촘촘하다 (CheckedPopupMenuItem 은 48px).
+      final row = find.ancestor(of: find.text('Rust').last, matching: find.byType(PopupMenuItem<FileLanguage>));
+      expect(tester.getSize(row).height, lessThanOrEqualTo(30));
       await tester.tapAt(const Offset(5, 5));
       await settle(tester);
       tester.widget<PopupMenuButton<FileLanguage>>(find.byType(PopupMenuButton<FileLanguage>)).onSelected!(

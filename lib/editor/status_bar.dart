@@ -137,12 +137,7 @@ class StatusBar extends StatelessWidget {
       onSelected: onLanguage,
       itemBuilder: (context) => [
         for (final lang in FileLanguage.all)
-          CheckedPopupMenuItem(
-            value: lang,
-            checked: lang.id == current.id,
-            height: 32,
-            child: Text(lang.isPlain ? l10n.languagePlain : lang.label),
-          ),
+          _checkItem(lang, lang.isPlain ? l10n.languagePlain : lang.label, checked: lang.id == current.id),
       ],
       child: _Cell(child: Text(current.isPlain ? l10n.languagePlain : current.label)),
     );
@@ -151,15 +146,15 @@ class StatusBar extends StatelessWidget {
   Widget _encoding(AppLocalizations l10n, EditorDocument doc, ColorScheme scheme) {
     final canReopen = doc.path != null && !doc.dirty;
     PopupMenuItem<EncodingAction> item(EncodingAction value, String label, {bool enabled = true}) =>
-        PopupMenuItem(value: value, enabled: enabled, height: 32, child: Text(label));
+        _item(value, label, enabled: enabled);
     return PopupMenuButton<EncodingAction>(
       tooltip: doc.encodingConfident ? l10n.statusEncodingTooltip : l10n.statusEncodingUnsure,
       onSelected: onEncoding,
       itemBuilder: (context) => [
-        PopupMenuItem(enabled: false, height: 28, child: Text(l10n.encodingReopenHeader)),
+        _header<EncodingAction>(l10n.encodingReopenHeader),
         for (final e in TextEncoding.values) item(ReopenWith(e), e.label, enabled: canReopen),
         const PopupMenuDivider(),
-        PopupMenuItem(enabled: false, height: 28, child: Text(l10n.encodingConvertHeader)),
+        _header<EncodingAction>(l10n.encodingConvertHeader),
         item(const SaveAs(TextEncoding.utf8), 'UTF-8'),
         item(const SaveAs(TextEncoding.utf8, bom: true), 'UTF-8 BOM'),
         item(const SaveAs(TextEncoding.utf16le, bom: true), 'UTF-16 LE BOM'),
@@ -190,7 +185,7 @@ class StatusBar extends StatelessWidget {
       onSelected: onLineEnding,
       itemBuilder: (context) => [
         for (final e in LineEnding.values)
-          CheckedPopupMenuItem(value: e, checked: e == doc.format.lineEnding, height: 32, child: Text(e.label)),
+          _checkItem(e, e.label, checked: e == doc.format.lineEnding),
       ],
       child: _Cell(
         child: Row(
@@ -214,6 +209,40 @@ class StatusBar extends StatelessWidget {
     ReadOnlyReason.tooLarge => l10n.readOnlyTooLarge,
   };
 }
+
+// 상태 줄 메뉴 항목. CheckedPopupMenuItem 은 안에 ListTile 이 있어 height 를 줘도 한 줄이 48px 아래로 줄지 않는다.
+// 긴 메뉴(언어 37개)가 화면을 넘지 않게 28px 짜리 항목을 직접 만든다.
+const _menuItemHeight = 28.0;
+const _menuPadding = EdgeInsets.symmetric(horizontal: 12);
+
+PopupMenuItem<T> _item<T>(T value, String label, {bool enabled = true}) => PopupMenuItem<T>(
+  value: value,
+  enabled: enabled,
+  height: _menuItemHeight,
+  padding: _menuPadding,
+  child: Text(label, style: const TextStyle(fontSize: 13)),
+);
+
+/// 고른 항목 앞에 체크 표시. 고르지 않은 항목도 같은 폭을 비워 글자가 한 줄로 맞는다.
+PopupMenuItem<T> _checkItem<T>(T value, String label, {required bool checked}) => PopupMenuItem<T>(
+  value: value,
+  height: _menuItemHeight,
+  padding: _menuPadding,
+  child: Row(
+    children: [
+      SizedBox(width: 22, child: checked ? const Icon(Icons.check_rounded, size: 16) : null),
+      Text(label, style: const TextStyle(fontSize: 13)),
+    ],
+  ),
+);
+
+/// 고를 수 없는 구역 제목.
+PopupMenuItem<T> _header<T>(String label) => PopupMenuItem<T>(
+  enabled: false,
+  height: 24,
+  padding: _menuPadding,
+  child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700)),
+);
 
 /// 선택한 (줄 수, 글자 수). 줄바꿈도 한 글자로 센다. 선택한 줄만 돈다. 선택 안에 접힌 줄이 있으면 그 줄도 센다.
 (int, int) selectionSize(CodeLineEditingController c) {
