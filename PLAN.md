@@ -10,7 +10,7 @@
 |---|---|---|
 | 1 | ~~빌드·분석·시험 확인~~ macOS release 빌드·실행 확인함 (2026-11-29, 59 MB universal, 빈 창 약 134 MB). 이 Mac 의 Flutter 를 3.47.5 로 맞췄다 (2026-11-29, CI 와 같은 버전) | Mac |
 | 2 | 한글 IME 점검표 ([docs/spikes/ime.md](docs/spikes/ime.md)) | Mac, Windows |
-| 3 | macOS 시작 시간, Finder 에서 파일 열기 이벤트 ([single-instance.md](docs/spikes/single-instance.md)) | Mac |
+| 3 | ~~macOS 시작 시간, Finder 에서 파일 열기 이벤트~~ 실행 → 창 0.23 s(콜드 0.52 s), 빈 창 147 MB, 실행 중 1 MB 열기 요청 → 표시 0.09 s ([perf.md](docs/spikes/perf.md) "시작 시간과 실행 중 파일 열기") | Mac |
 | 4 | 임시 아이콘 소품을 Icons8 글리프로 교체 | 어디서나 |
 | 5 | ~~서명 secrets 등록~~ 등록함. 수동 빌드 확인(게시 없음, 2026-11-29, `363a571`)에서 세 OS 모두 통과: macOS 서명·DMG·공증 Accepted(DMG 26 MB), Windows 설치 파일 14 MB, Linux tarball 16 MB. 남은 것: 첫 태그 `v0.1.0-rc.1` 로 게시까지 확인 (태그는 사용자) | GitHub |
 
@@ -78,14 +78,14 @@ M0 에서 Windows 기준 PC(Ryzen 7 3700X, 32 GB, RTX 3070, Windows 11)의 relea
 
 | 항목 | 목표 | M0 실측 | 상태 |
 |---|---|---|---|
-| 실행 → 입력 가능 | 1.0초 이하 | 0.49초 (앱 골격, Skia; 디스크 캐시 데워진 상태) | 통과 |
-| 실행 중일 때 파일 열기 요청 → 표시 | 0.2초 이하 | 전달 0.06초 + 1 MB 열기 0.1초 (따로 잼) | M1 에서 합쳐 확인 |
+| 실행 → 입력 가능 | 1.0초 이하 | Windows 0.49초 (앱 골격, Skia; 디스크 캐시 데워진 상태). macOS 0.23초, 콜드 0.52초 (M1 앱) | 통과 |
+| 실행 중일 때 파일 열기 요청 → 표시 | 0.2초 이하 | Windows: 전달 0.06초 + 1 MB 열기 0.1초 (따로 잼). macOS: 합쳐서 1 MB 0.08–0.10초 (10 MB 0.42–0.48초) | macOS 통과, Windows 합쳐 다시 잴 것 |
 | 1 MB 파일 열기 | 0.2초 이하 | 0.09초 (위젯만) | 통과 |
 | 10 MB 파일 열기 | 1초 이하 | 0.67초 (위젯만) | 통과 |
 | 10 MB 문서에서 입력·커서 이동 (p95) | 한 프레임(16ms) 이하 | 편집 호출 22–25ms (Windows, M0) → macOS 앱 전체 1.6 ms, 입력 뒤 최대 멈춤 11 ms (M1) | macOS 통과, Windows 다시 잴 것 |
 | 100 MB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) | 편집기로는 6.3초 | **미달** → M4 |
 | 1 GB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) | 재지 않음 | M4 |
-| 빈 창 메모리 | 150 MB 이하 | 87 MB | 통과 |
+| 빈 창 메모리 | 150 MB 이하 | Windows 87 MB, macOS 147 MB (M1 앱) | 통과 — macOS 는 여유 3 MB |
 | Windows 설치 파일 | 40 MB 이하 | 14 MB (CI 빌드 확인, 2026-11-29, M1 `663d223`) | 통과 |
 
 참고: 이 PC 에 있는 형제 앱의 Windows release 폴더는 42–103 MB 다. Flutter 엔진 때문에 크기와 메모리에서 Notepad++ 만큼 작아지기는 어렵다. "가벼움"의 기준은 **체감 속도**에 두고, 크기는 의존성을 늘리지 않는 것으로 지킨다. 글꼴(SeoulNamsan 3종, 규약)이 약 12 MB 를 차지하므로 서브셋을 검토한다.

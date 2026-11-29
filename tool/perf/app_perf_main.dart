@@ -5,7 +5,9 @@
 //   DN_PERF="size=10 out=/tmp/perf_10.json" "build/macos/Build/Products/Release/Daylight Notebook.app/Contents/MacOS/Daylight Notebook"
 //
 // 옵션(DN_PERF, 공백으로 나눔): size=<MB> out=<json>.
-// restore=<none|typical|heavy> 를 주면 그 대신 시작 때 세션 복원이 더하는 시간을 잰다 ([_measureRestore]). 측정 파일은 시스템 임시 폴더에 만든다(perf_main 과 같은 모양의 Dart 글).
+// restore=<none|typical|heavy> 를 주면 그 대신 시작 때 세션 복원이 더하는 시간을 잰다 ([_measureRestore]).
+// open=<기록 파일> 을 주면 실행 중 파일 열기 요청(Finder·`open -a`)을 받아 표시한 시각을 적는다 ([_serveOpenRequests],
+// tool/perf/open_request_macos.sh 가 쓴다). 측정 파일은 시스템 임시 폴더에 만든다(perf_main 과 같은 모양의 Dart 글).
 // 앱 데이터(세션·백업)도 임시 폴더를 쓰므로 실제 사용자 데이터는 건드리지 않는다.
 
 import 'dart:async';
@@ -16,6 +18,7 @@ import 'dart:math';
 
 import 'package:daylight_notebook/core/document/backup.dart';
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/core/platform/open_requests.dart';
 import 'package:daylight_notebook/core/session/session_store.dart';
 import 'package:daylight_notebook/editor/editor_settings.dart';
 import 'package:daylight_notebook/editor/session_keeper.dart';
@@ -44,6 +47,10 @@ Future<void> main() async {
   // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
   final settings = await EditorSettings.load();
+  if (options['open'] case final log?) {
+    await _serveOpenRequests(settings, log);
+    return;
+  }
   if (options['restore'] case final scenario?) {
     await _measureRestore(scenario, settings, options['out']);
     exit(0);
@@ -162,6 +169,54 @@ Future<void> _measureRestore(String scenario, EditorSettings settings, String? o
   await Future<void>.delayed(const Duration(milliseconds: 500));
   keeper.dispose();
   root.deleteSync(recursive: true);
+}
+
+/// 실제 앱처럼 OS 의 파일 열기 요청을 받는다 (main.dart 와 같은 OpenRequests·창 앞으로 가져오기). 문서가 열리고 그 첫 프레임이
+/// 그려지면 `<epoch µs> <경로>` 한 줄을 [log] 에 붙인다. 끝내지 않는다 — 재는 쪽이 앱을 닫는다.
+Future<void> _serveOpenRequests(EditorSettings settings, String log) async {
+  final root = Directory.systemTemp.createTempSync('dn_open_perf_');
+  final workspace = Workspace(copies: SaveCopies(Directory('${root.path}/copies')));
+  final requests = OpenRequests();
+  unawaited(requests.start(const []));
+  var seen = 0;
+  workspace.addListener(() {
+    final docs = workspace.documents;
+    if (docs.length <= seen) {
+      seen = docs.length;
+      return;
+    }
+    seen = docs.length;
+    final path = docs.last.path;
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      File(log)
+          .writeAsStringSync('${DateTime.now().microsecondsSinceEpoch} $path\n', mode: FileMode.append, flush: true);
+    });
+    SchedulerBinding.instance.scheduleFrame();
+  });
+  runApp(
+    EditorSettingsScope(
+      settings: settings,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(dense: true),
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WorkspaceScreen(
+          workspace: workspace,
+          onAbout: () {},
+          openRequests: requests,
+          bringToFront: () async {
+            await windowManager.show();
+            await windowManager.focus();
+          },
+        ),
+      ),
+    ),
+  );
+  await SchedulerBinding.instance.endOfFrame;
+  await windowManager.show();
+  File(log).writeAsStringSync('${DateTime.now().microsecondsSinceEpoch} ready\n', mode: FileMode.append, flush: true);
 }
 
 /// UI isolate 가 타이머를 돌리지 못한 가장 긴 시간 — 화면이 멈춘 시간.

@@ -29,6 +29,34 @@ DN_PERF="size=10 out=/tmp/perf_10.json" "build/macos/Build/Products/Release/Dayl
 - 남은 것: 찾기는 문서를 찾기 isolate 로 복사하느라 10 MB 에서 35–43 ms 멈춘다 (M4). 저장은 글 전체를 UI 에서 만든다(10 MB 약 50 ms, 누를 때 한 번).
 - 입력 프레임 p95 는 13–25 ms 다. 화면 주사율 60 Hz 기준 가끔 한 프레임을 넘긴다. 들여쓰기 안내선을 그린 뒤 조금 늘었다.
 
+### 시작 시간과 실행 중 파일 열기 (M0 3단계, 2026-11-29)
+
+실제 앱(`flutter build macos --release`)을 직접 실행해 창이 화면에 뜰 때까지 (창은 첫 프레임 뒤에 보인다, Windows `startup.ps1` 과 같은 잣대). 세션 없음. 화면 기록 권한 없이 창 목록(소유 프로세스·크기)만 본다.
+
+```bash
+swift tool/perf/startup_macos.swift "build/macos/Build/Products/Release/Daylight Notebook.app" 6 3
+```
+
+| | 실행 → 창 | 3초 뒤 RSS |
+|---|---|---|
+| 첫 실행 (콜드) | 520 ms | 147 MB |
+| 이어서 5회 | 227–235 ms (중앙 230 ms) | 147–148 MB |
+
+실행 중일 때 `open -a` (Finder 가 보내는 것과 같은 요청)로 파일을 열어 그 문서의 첫 프레임까지. 성능 도구의 `open=` 모드가 실제 앱과 같은 열기 채널(`AppDelegate` → `OpenRequests`)을 쓴다.
+
+```bash
+flutter build macos --release -t tool/perf/app_perf_main.dart
+tool/perf/open_request_macos.sh "build/macos/Build/Products/Release/Daylight Notebook.app" 5
+```
+
+| 파일 | 요청 → 표시 (5회) |
+|---|---|
+| 1 MB | 79–103 ms |
+| 10 MB | 422–477 ms |
+
+- 시작 0.23 s(콜드 0.52 s), 실행 중 1 MB 열기 0.09 s 로 예산(1 s, 0.2 s) 안이다.
+- **빈 창 메모리 147 MB 는 예산 150 MB 에 바짝 붙었다** (Windows M0 87 MB). macOS 의 Flutter 엔진·Metal 몫이 크다. 기능을 더할 때마다 다시 재고, 넘으면 원인(글꼴 12 MB 등)을 먼저 본다.
+
 ### 시작 때 세션 복원 (M1 2단계)
 
 `DN_PERF="restore=<none|typical|heavy>"` — 앞 실행을 흉내 내 세션·백업을 만든 뒤 `SessionKeeper.restore` 부터 첫 프레임(지금 탭의 편집기 포함)까지 잰다. 디스크 캐시가 데워진 상태, 3회 같은 값.
