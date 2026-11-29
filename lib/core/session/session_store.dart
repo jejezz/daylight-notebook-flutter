@@ -50,7 +50,7 @@ class SessionTab {
   /// 화면 분할 (F-10): 탭이 있던 영역 (0 또는 1).
   final int pane;
 
-  /// 보기 방식 (W-01): `view`(뷰어만)·`split`(나란히). 편집이면 null.
+  /// 보기 방식 (W-01): `view`(뷰어만)·`split`(나란히)·`hex`(W-04, Hex 로 본 파일). 편집이면 null.
   final String? view;
 
   Map<String, Object?> toJson() => {

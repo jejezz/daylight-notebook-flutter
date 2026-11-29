@@ -1859,6 +1859,96 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'그림 파일은 보기만 합니다.'**
   String get imageReadOnly;
+
+  /// No description provided for @menuOpenAsHex.
+  ///
+  /// In ko, this message translates to:
+  /// **'Hex 로 보기'**
+  String get menuOpenAsHex;
+
+  /// No description provided for @menuOpenAsText.
+  ///
+  /// In ko, this message translates to:
+  /// **'글로 보기'**
+  String get menuOpenAsText;
+
+  /// No description provided for @hexGoToHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프셋으로 가기 (0x1F40, 8000)'**
+  String get hexGoToHint;
+
+  /// No description provided for @hexFindHexHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾을 바이트 (4D 5A)'**
+  String get hexFindHexHint;
+
+  /// No description provided for @hexFindTextHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾을 글'**
+  String get hexFindTextHint;
+
+  /// No description provided for @hexModeHex.
+  ///
+  /// In ko, this message translates to:
+  /// **'Hex'**
+  String get hexModeHex;
+
+  /// No description provided for @hexModeText.
+  ///
+  /// In ko, this message translates to:
+  /// **'글'**
+  String get hexModeText;
+
+  /// No description provided for @hexFindNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 찾기'**
+  String get hexFindNext;
+
+  /// No description provided for @hexNotFound.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾지 못했습니다.'**
+  String get hexNotFound;
+
+  /// No description provided for @hexBadPattern.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 자리 16진수로 적어 주세요 (예: 4D 5A).'**
+  String get hexBadPattern;
+
+  /// No description provided for @hexBadOffset.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 안의 오프셋이 아닙니다.'**
+  String get hexBadOffset;
+
+  /// No description provided for @hexSearching.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾는 중…'**
+  String get hexSearching;
+
+  /// No description provided for @hexEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'빈 파일입니다.'**
+  String get hexEmpty;
+
+  /// No description provided for @hexOffset.
+  ///
+  /// In ko, this message translates to:
+  /// **'오프셋'**
+  String get hexOffset;
+
+  /// No description provided for @hexSelectedBytes.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}바이트'**
+  String hexSelectedBytes(int count);
 }
 
 class _AppLocalizationsDelegate

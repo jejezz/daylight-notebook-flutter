@@ -529,5 +529,20 @@
   "actionSplitPreview": "Preview Side by Side",
   "imageUnreadable": "Couldn't draw this image.",
   "svgUnreadable": "Couldn't draw this SVG. The source is untouched — use 👁 to see it.",
-  "imageReadOnly": "Images are view-only."
+  "imageReadOnly": "Images are view-only.",
+  "menuOpenAsHex": "View as Hex",
+  "menuOpenAsText": "View as Text",
+  "hexGoToHint": "Go to offset (0x1F40, 8000)",
+  "hexFindHexHint": "Bytes to find (4D 5A)",
+  "hexFindTextHint": "Text to find",
+  "hexModeHex": "Hex",
+  "hexModeText": "Text",
+  "hexFindNext": "Find Next",
+  "hexNotFound": "Not found.",
+  "hexBadPattern": "Use two-digit hex, e.g. 4D 5A.",
+  "hexBadOffset": "Not an offset in this file.",
+  "hexSearching": "Searching…",
+  "hexEmpty": "Empty file.",
+  "hexOffset": "Offset",
+  "hexSelectedBytes": "{count} bytes"
 }

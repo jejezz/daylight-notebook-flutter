@@ -205,15 +205,45 @@ class Workspace extends ChangeNotifier {
     return _add(doc);
   }
 
-  /// 파일을 문서로 읽는다: 그림(W-02)이면 글 없는 그림 문서, 아니면 글. 열기·세션 복원이 같이 쓴다.
-  Future<EditorDocument> loadFile(String id, String path) async {
-    final kind = await ImageKind.sniffFile(path);
-    if (kind != null) {
-      final stat = await File(path).stat();
-      return EditorDocument.image(id, path, kind, modified: stat.modified, length: stat.size);
+  /// 파일을 문서로 읽는다: 그림(W-02)이면 그림 문서, 바이너리면 Hex 문서(W-04), 아니면 글. 열기·세션 복원이 같이 쓴다.
+  /// [hex] 가 true 면 무엇이든 Hex 로, false 면 무엇이든 글로 (보기 메뉴의 "Hex 로 보기"·"글로 보기").
+  Future<EditorDocument> loadFile(String id, String path, {bool? hex}) async {
+    if (hex != false) {
+      final (head, stat) = await _head(path);
+      if (stat != null) {
+        if (hex == true) return EditorDocument.hex(id, path, modified: stat.modified, length: stat.size);
+        if (ImageKind.sniff(head) case final kind?) {
+          return EditorDocument.image(id, path, kind, modified: stat.modified, length: stat.size);
+        }
+        if (looksBinary(head, fileLength: stat.size)) {
+          return EditorDocument.hex(id, path, modified: stat.modified, length: stat.size);
+        }
+      }
     }
     final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
     return EditorDocument.fromLoaded(id, loaded, lines: await EditorDocument.prepareLines(loaded.text));
+  }
+
+  /// 파일 앞 64 KB 와 정보. 읽지 못하면 정보가 null (글로 읽어 보고 그쪽에서 알린다).
+  static Future<(Uint8List, FileStat?)> _head(String path) async {
+    RandomAccessFile? file;
+    try {
+      final stat = await File(path).stat();
+      if (stat.type != FileSystemEntityType.file) return (Uint8List(0), null);
+      file = await File(path).open();
+      return (await file.read(64 * 1024), stat);
+    } on FileSystemException {
+      return (Uint8List(0), null);
+    } finally {
+      await file?.close();
+    }
+  }
+
+  /// [doc] 을 Hex 로([hex]) 또는 글로 다시 연다. 같은 자리의 탭을 바꾼다. 고친 글 문서에는 쓰지 않는다 — 화면이 먼저 막는다.
+  Future<EditorDocument> reopenAs(EditorDocument doc, {required bool hex}) async {
+    final path = doc.path;
+    if (!_documents.contains(doc) || path == null) throw ArgumentError('not an open file');
+    return _replace(doc, await loadFile(newBackupId(), path, hex: hex));
   }
 
   /// [doc] 을 [path] (없으면 원래 경로)에 저장한다. 표현할 수 없는 글자가 있으면 [Unencodable],
@@ -251,7 +281,7 @@ class Workspace extends ChangeNotifier {
         if (doc.viewOnly) {
           // 그림은 고칠 수 없으니 바뀌면 그냥 다시 보인다.
           if (doc.external == ExternalChange.deleted) doc.external = ExternalChange.none;
-          if (doc.diskModified != stat.modified || doc.diskLength != stat.size) doc.imageChanged(stat.modified, stat.size);
+          if (doc.diskModified != stat.modified || doc.diskLength != stat.size) doc.diskChanged(stat.modified, stat.size);
           continue;
         }
         final inSync =
@@ -295,7 +325,7 @@ class Workspace extends ChangeNotifier {
     if (path == null) return;
     if (doc.viewOnly) {
       final stat = await File(path).stat();
-      if (_documents.contains(doc)) doc.imageChanged(stat.modified, stat.size);
+      if (_documents.contains(doc)) doc.diskChanged(stat.modified, stat.size);
       return;
     }
     final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
@@ -349,6 +379,16 @@ class Workspace extends ChangeNotifier {
       loaded,
       lines: await EditorDocument.prepareLines(loaded.text),
     );
+    return _replace(doc, next, index: index);
+  }
+
+  /// 같은 자리의 탭을 [next] 로 바꾼다 (영역·보던 탭도 넘긴다). [doc] 은 버린다.
+  EditorDocument _replace(EditorDocument doc, EditorDocument next, {int? index}) {
+    index ??= _documents.indexOf(doc);
+    if (index < 0) {
+      next.dispose();
+      return doc;
+    }
     _documents[index] = next;
     if (_paneOf.remove(doc) case final pane?) _paneOf[next] = pane;
     for (var p = 0; p < 2; p++) {

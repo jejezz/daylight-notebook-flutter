@@ -64,6 +64,8 @@ abstract final class CommandIds {
   static const toggleFold = 'view.toggleFold';
   static const markdownPreview = 'view.markdownPreview';
   static const splitPreview = 'view.splitPreview';
+  static const openAsHex = 'view.openAsHex';
+  static const openAsText = 'view.openAsText';
   static const settings = 'app.settings';
   static const commandPalette = 'app.commandPalette';
   static const quickOpen = 'file.quickOpen';
@@ -117,6 +119,9 @@ abstract interface class EditorCommandHost {
 
   /// 다른 쪽 화면의 편집기로 포커스를 옮긴다.
   void focusOtherPane();
+
+  /// 지금 파일을 Hex 로([hex]) 또는 글로 다시 연다 (W-04).
+  void reopenAs(EditorDocument doc, {required bool hex});
 
   /// 공백·탭 보기를 켜고 끈다 (V-09).
   void toggleWhitespace();
@@ -507,6 +512,19 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyM, mod: true, shift: true)],
       enabled: doc?.hasViewer ?? false,
       run: () => withDoc((d) => d.togglePreview()),
+    ),
+    // Hex (W-04): 저장된 파일을 Hex 로, Hex 로 보던 것을 글로. 고친 글은 먼저 저장해야 한다.
+    Command(
+      id: CommandIds.openAsHex,
+      label: (l) => l.menuOpenAsHex,
+      enabled: doc != null && doc.path != null && !doc.hex && !doc.dirty,
+      run: () => withDoc((d) => h.reopenAs(d, hex: true)),
+    ),
+    Command(
+      id: CommandIds.openAsText,
+      label: (l) => l.menuOpenAsText,
+      enabled: doc?.hex ?? false,
+      run: () => withDoc((d) => h.reopenAs(d, hex: false)),
     ),
     // 나란히 미리 보기 (W-01). VS Code 의 ⌘K V 같은 이어 누르기 키가 없어 단축키는 두지 않는다 (앱 바 단추·메뉴·팔레트).
     Command(

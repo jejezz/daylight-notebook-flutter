@@ -263,7 +263,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   Future<void> _openPath(String path) async {
     try {
       final doc = await _ws.open(path);
-      final notice = switch (doc.readOnly) {
+      // Hex 로 연 바이너리는 보이는 그대로라 알리지 않는다.
+      final notice = doc.hex ? null : switch (doc.readOnly) {
         ReadOnlyReason.binary => _l10n.readOnlyBinary,
         ReadOnlyReason.undecodable => _l10n.readOnlyUndecodable,
         ReadOnlyReason.lineTooLong => _l10n.readOnlyLineTooLong,
@@ -646,6 +647,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (_ws.documents.contains(doc)) doc.focusNode.requestFocus();
     });
+  }
+
+  @override
+  void reopenAs(EditorDocument doc, {required bool hex}) => unawaited(_reopenAs(doc, hex: hex));
+
+  Future<void> _reopenAs(EditorDocument doc, {required bool hex}) async {
+    try {
+      final next = await _ws.reopenAs(doc, hex: hex);
+      if (!hex && next.readOnly == ReadOnlyReason.binary && mounted) _snack(_l10n.readOnlyBinary);
+    } on FileSystemException catch (e) {
+      if (mounted) _error(_l10n.openFailed(_describe(e)), e);
+    }
   }
 
   @override

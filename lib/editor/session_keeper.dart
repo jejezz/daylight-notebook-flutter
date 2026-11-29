@@ -103,7 +103,8 @@ class SessionKeeper {
         if (backup != null) {
           await fromBackup(backup, tab);
         } else if (tab.path case final path?) {
-          final doc = await workspace.loadFile(tab.id, path);
+          // "Hex 로 보기"로 본 글 파일은 다시 Hex 로 (바이너리는 어차피 Hex 로 열린다).
+          final doc = await workspace.loadFile(tab.id, path, hex: tab.view == 'hex' ? true : null);
           _applyLanguage(doc, tab.language);
           _applyCursor(doc, tab);
           _applyView(doc, tab);
@@ -238,7 +239,7 @@ class SessionKeeper {
       folds: d.restoreFolds ?? foldedLines(lines),
       bookmarks: d.bookmarks,
       pane: pane,
-      view: d.viewMode == ViewMode.edit ? null : d.viewMode.name,
+      view: d.hex ? 'hex' : (d.viewMode == ViewMode.edit ? null : d.viewMode.name),
     );
   }
 

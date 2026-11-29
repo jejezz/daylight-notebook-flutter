@@ -1084,4 +1084,51 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get imageReadOnly => 'Images are view-only.';
+
+  @override
+  String get menuOpenAsHex => 'View as Hex';
+
+  @override
+  String get menuOpenAsText => 'View as Text';
+
+  @override
+  String get hexGoToHint => 'Go to offset (0x1F40, 8000)';
+
+  @override
+  String get hexFindHexHint => 'Bytes to find (4D 5A)';
+
+  @override
+  String get hexFindTextHint => 'Text to find';
+
+  @override
+  String get hexModeHex => 'Hex';
+
+  @override
+  String get hexModeText => 'Text';
+
+  @override
+  String get hexFindNext => 'Find Next';
+
+  @override
+  String get hexNotFound => 'Not found.';
+
+  @override
+  String get hexBadPattern => 'Use two-digit hex, e.g. 4D 5A.';
+
+  @override
+  String get hexBadOffset => 'Not an offset in this file.';
+
+  @override
+  String get hexSearching => 'Searching…';
+
+  @override
+  String get hexEmpty => 'Empty file.';
+
+  @override
+  String get hexOffset => 'Offset';
+
+  @override
+  String hexSelectedBytes(int count) {
+    return '$count bytes';
+  }
 }

@@ -49,6 +49,7 @@ class EditorDocument extends ChangeNotifier {
     bool startDirty = false,
     CodeLines? lines,
     this.image,
+    this.hex = false,
   }) : assert((path == null) != (untitledNumber == null)),
        // 큰 문서는 줄 목록을 다른 isolate 에서 미리 만들어 받는다 (prepareLines). 여기서 만들면 UI 가 멈춘다.
        controller = lines != null
@@ -76,14 +77,29 @@ class EditorDocument extends ChangeNotifier {
         image: kind,
       );
 
+  /// 바이너리 파일을 Hex 로 본다 (W-04): 글이 없고 뷰어가 파일에서 직접 읽는다. 고칠 수 없다.
+  factory EditorDocument.hex(String id, String path, {DateTime? modified, int? length}) => EditorDocument(
+    id: id,
+    path: path,
+    text: '',
+    format: const TextFormat(encoding: TextEncoding.utf8, lineEnding: LineEnding.lf),
+    readOnly: ReadOnlyReason.binary,
+    diskModified: modified,
+    diskLength: length,
+    hex: true,
+  );
+
   /// 그림이면 그 종류. 글 문서는 null.
   final ImageKind? image;
 
-  /// 편집기 없이 뷰어로만 보는 문서 (그림).
-  bool get viewOnly => image != null;
+  /// Hex 로 보는 문서.
+  final bool hex;
 
-  /// 디스크의 그림이 바뀌었다: 뷰어가 다시 읽는다.
-  void imageChanged(DateTime modified, int length) {
+  /// 편집기 없이 뷰어로만 보는 문서 (그림, Hex).
+  bool get viewOnly => image != null || hex;
+
+  /// 디스크의 파일이 바뀌었다 (보기만 하는 문서): 뷰어가 다시 읽는다.
+  void diskChanged(DateTime modified, int length) {
     diskModified = modified;
     diskLength = length;
     notifyListeners();

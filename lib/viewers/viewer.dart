@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import '../editor/editor_document.dart';
+import 'hex_view.dart';
 import 'image_view.dart';
 import 'markdown_view.dart';
 import 'svg_view.dart';
@@ -60,6 +61,21 @@ class ImageViewer implements TextViewer {
       ImageView(key: ValueKey('${doc.id}#image'), path: doc.path!, kind: doc.image!, modified: doc.diskModified);
 }
 
+/// Hex (W-04): 바이너리 파일, 또는 "Hex 로 보기"로 연 파일. 파일에서 직접 읽는다.
+class HexViewer implements TextViewer {
+  const HexViewer();
+
+  @override
+  String get id => 'hex';
+
+  @override
+  bool canView(EditorDocument doc) => doc.hex && doc.path != null;
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
+      HexView(key: ValueKey('${doc.id}#hex'), path: doc.path!, length: doc.diskLength ?? 0, modified: doc.diskModified);
+}
+
 /// SVG (W-03): 이름이 `.svg` 인 글 문서.
 class SvgViewer implements TextViewer {
   const SvgViewer();
@@ -76,7 +92,7 @@ class SvgViewer implements TextViewer {
 }
 
 /// 등록된 뷰어. 앞의 것이 먼저.
-const List<TextViewer> textViewers = [ImageViewer(), SvgViewer(), MarkdownViewer()];
+const List<TextViewer> textViewers = [HexViewer(), ImageViewer(), SvgViewer(), MarkdownViewer()];
 
 /// [doc] 을 보일 뷰어. 없으면 null — 편집만 한다.
 TextViewer? viewerFor(EditorDocument doc) {

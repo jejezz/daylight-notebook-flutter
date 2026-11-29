@@ -151,6 +151,16 @@ _Decoded _detect(Uint8List bytes, (TextEncoding, int)? bom) {
   return _Decoded(korean, TextEncoding.cp949, false, false, null);
 }
 
+/// 파일 앞부분 [head] 만 보고 바이너리인지 (W-04: Hex 로 열지). [decodeText] 와 같은 규칙: BOM 이 없고 NUL 이 있으며
+/// BOM 없는 UTF-16 으로도 보이지 않는다. 길이가 홀수인 파일은 UTF-16 일 수 없다.
+bool looksBinary(Uint8List head, {required int fileLength}) {
+  if (_bomOf(head) != null) return false;
+  if (!head.contains(0)) return false;
+  if (fileLength.isOdd) return true;
+  final even = Uint8List.sublistView(head, 0, head.length & ~1);
+  return _utf16Guess(even, even.length) == null;
+}
+
 /// BOM 없는 UTF-16 으로 보이면 그 바이트 순서. 앞부분 [head] 바이트를 두 순서로 읽어, 글자의 95% 이상이 글에 쓰이는
 /// 글자인 쪽을 고른다. 둘 다 그러면 U+xx00 모양(아래 바이트가 0)이 적은 쪽이다: ASCII 를 거꾸로 읽으면 언제나 그
 /// 모양(예: 'e' → U+6500, 한자로 그럴듯하다)이 되지만, 실제 한글·한자에서는 256 자에 하나꼴이다. 길이가 홀수면 UTF-16 이 아니다.

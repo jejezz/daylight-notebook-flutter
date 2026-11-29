@@ -1067,4 +1067,51 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get imageReadOnly => '그림 파일은 보기만 합니다.';
+
+  @override
+  String get menuOpenAsHex => 'Hex 로 보기';
+
+  @override
+  String get menuOpenAsText => '글로 보기';
+
+  @override
+  String get hexGoToHint => '오프셋으로 가기 (0x1F40, 8000)';
+
+  @override
+  String get hexFindHexHint => '찾을 바이트 (4D 5A)';
+
+  @override
+  String get hexFindTextHint => '찾을 글';
+
+  @override
+  String get hexModeHex => 'Hex';
+
+  @override
+  String get hexModeText => '글';
+
+  @override
+  String get hexFindNext => '다음 찾기';
+
+  @override
+  String get hexNotFound => '찾지 못했습니다.';
+
+  @override
+  String get hexBadPattern => '두 자리 16진수로 적어 주세요 (예: 4D 5A).';
+
+  @override
+  String get hexBadOffset => '파일 안의 오프셋이 아닙니다.';
+
+  @override
+  String get hexSearching => '찾는 중…';
+
+  @override
+  String get hexEmpty => '빈 파일입니다.';
+
+  @override
+  String get hexOffset => '오프셋';
+
+  @override
+  String hexSelectedBytes(int count) {
+    return '$count바이트';
+  }
 }
