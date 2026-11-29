@@ -1002,6 +1002,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'모두 펴기'**
   String get menuUnfoldAll;
+
+  /// No description provided for @markdownImage.
+  ///
+  /// In ko, this message translates to:
+  /// **'(이미지: {alt})'**
+  String markdownImage(String alt);
+
+  /// No description provided for @markdownImageUnavailable.
+  ///
+  /// In ko, this message translates to:
+  /// **'(이미지를 불러올 수 없습니다)'**
+  String get markdownImageUnavailable;
+
+  /// No description provided for @actionPreview.
+  ///
+  /// In ko, this message translates to:
+  /// **'Markdown 미리 보기'**
+  String get actionPreview;
+
+  /// No description provided for @actionEditSource.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집으로 돌아가기'**
+  String get actionEditSource;
 }
 
 class _AppLocalizationsDelegate

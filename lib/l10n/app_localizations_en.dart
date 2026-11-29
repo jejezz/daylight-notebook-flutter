@@ -539,4 +539,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuUnfoldAll => 'Unfold All';
+
+  @override
+  String markdownImage(String alt) {
+    return '(image: $alt)';
+  }
+
+  @override
+  String get markdownImageUnavailable => '(image unavailable)';
+
+  @override
+  String get actionPreview => 'Markdown preview';
+
+  @override
+  String get actionEditSource => 'Back to editing';
 }

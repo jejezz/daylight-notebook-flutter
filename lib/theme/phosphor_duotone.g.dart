@@ -24,6 +24,10 @@ abstract final class AppIcons {
     IconData(0xe183, fontFamily: _family),
     IconData(0xe182, fontFamily: _family),
   );
+  static const checkSquare = DuotoneIcon(
+    IconData(0xe187, fontFamily: _family),
+    IconData(0xe186, fontFamily: _family),
+  );
   static const circleHalf = DuotoneIcon(
     IconData(0xe18d, fontFamily: _family),
     IconData(0xe18c, fontFamily: _family),
@@ -43,6 +47,10 @@ abstract final class AppIcons {
   static const downloadSimple = DuotoneIcon(
     IconData(0xe20d, fontFamily: _family),
     IconData(0xe20c, fontFamily: _family),
+  );
+  static const eye = DuotoneIcon(
+    IconData(0xe221, fontFamily: _family),
+    IconData(0xe220, fontFamily: _family),
   );
   static const filePlus = DuotoneIcon(
     IconData(0xe237, fontFamily: _family),
@@ -76,9 +84,17 @@ abstract final class AppIcons {
     IconData(0xe6c9, fontFamily: _family),
     IconData(0xe6c8, fontFamily: _family),
   );
+  static const pencilSimple = DuotoneIcon(
+    IconData(0xe3b5, fontFamily: _family),
+    IconData(0xe3b4, fontFamily: _family),
+  );
   static const question = DuotoneIcon(
     IconData(0xe3eb, fontFamily: _family),
     IconData(0xe3e8, fontFamily: _family),
+  );
+  static const square = DuotoneIcon(
+    IconData(0xe45f, fontFamily: _family),
+    IconData(0xe45e, fontFamily: _family),
   );
   static const sun = DuotoneIcon(
     IconData(0xe473, fontFamily: _family),

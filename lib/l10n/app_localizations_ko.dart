@@ -524,4 +524,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuUnfoldAll => '모두 펴기';
+
+  @override
+  String markdownImage(String alt) {
+    return '(이미지: $alt)';
+  }
+
+  @override
+  String get markdownImageUnavailable => '(이미지를 불러올 수 없습니다)';
+
+  @override
+  String get actionPreview => 'Markdown 미리 보기';
+
+  @override
+  String get actionEditSource => '편집으로 돌아가기';
 }

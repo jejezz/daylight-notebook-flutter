@@ -359,5 +359,16 @@
   "menuZoomOut": "Zoom Out",
   "menuZoomReset": "Actual Size",
   "menuFoldAll": "Fold All",
-  "menuUnfoldAll": "Unfold All"
+  "menuUnfoldAll": "Unfold All",
+  "markdownImage": "(image: {alt})",
+  "markdownImageUnavailable": "(image unavailable)",
+  "actionPreview": "Markdown preview",
+  "actionEditSource": "Back to editing",
+  "@markdownImage": {
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  }
 }

@@ -28,6 +28,7 @@ import 'find_panel.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
 import 'indent_guides.dart';
+import 'markdown_view.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'workspace.dart';
@@ -311,6 +312,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         key(LogicalKeyboardKey.keyS): () => _save(active),
         key(LogicalKeyboardKey.keyS, shift: true): () => _save(active, saveAs: true),
         key(LogicalKeyboardKey.keyW): () => _close(active),
+        // Markdown 미리 보기 (W-01). ⌘⇧V 는 클립보드에서 가져오기라 M.
+        if (active.isMarkdown) key(LogicalKeyboardKey.keyM, shift: true): active.togglePreview,
       },
     };
   }
@@ -334,6 +337,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       goToLine: doc == null ? null : () => _goToLine(doc),
       foldAll: doc == null ? null : () => foldAll(doc.chunks),
       unfoldAll: doc == null ? null : () => unfoldAll(doc.controller, doc.chunks),
+      togglePreview: doc != null && doc.isMarkdown ? doc.togglePreview : null,
       zoomIn: () => _zoom((s) => s.zoomIn()),
       zoomOut: () => _zoom((s) => s.zoomOut()),
       zoomReset: () => _zoom((s) => s.resetZoom()),
@@ -379,6 +383,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                           icon: const AppIcon(AppIcons.clipboardText),
                           onPressed: _fromClipboard,
                         ),
+                        if (_ws.active case final doc? when doc.isMarkdown)
+                          IconButton(
+                            key: const ValueKey('preview-toggle'),
+                            tooltip: doc.preview ? _l10n.actionEditSource : _l10n.actionPreview,
+                            icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
+                            onPressed: doc.togglePreview,
+                          ),
                         IconButton(
                           tooltip: _l10n.actionFind,
                           icon: const AppIcon(AppIcons.magnifyingGlass),
@@ -566,7 +577,24 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         _TabStrip(workspace: _ws, titleOf: _title, closeTooltip: _l10n.actionCloseTab, onClose: _close),
         const Divider(height: 1),
         Expanded(
-          child: _EditorView(key: ValueKey(doc.id), document: doc, onSave: () => _save(doc)),
+          // 미리 보기 동안에도 편집기를 없애지 않고 가린다: 돌아오면 커서·스크롤이 그대로이고,
+          // 편집기를 새로 만들며 생기는 컨트롤러 알림이 화면을 그리는 도중에 오지 않는다.
+          child: IndexedStack(
+            index: doc.preview ? 1 : 0,
+            sizing: StackFit.expand,
+            children: [
+              _EditorView(key: ValueKey(doc.id), document: doc, onSave: () => _save(doc)),
+              if (doc.preview)
+                MarkdownView(
+                  key: ValueKey('${doc.id}#preview'),
+                  // 미리 보기를 켤 때의 글. 편집은 미리 보기를 끄고 한다.
+                  text: doc.controller.text,
+                  baseDir: doc.path == null ? null : File(doc.path!).parent.path,
+                )
+              else
+                const SizedBox.shrink(),
+            ],
+          ),
         ),
         StatusBar(
           document: doc,

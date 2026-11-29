@@ -106,6 +106,18 @@ class EditorDocument extends ChangeNotifier {
   /// 구문 강조 언어. 사용자가 고르지 않았으면 파일 이름·첫 줄로 정한다 (V-01).
   FileLanguage get language => _language;
 
+  bool _preview = false;
+
+  /// Markdown 문서를 미리 보기로 보는 중인지 (W-01). Markdown 이 아니면 늘 false.
+  bool get preview => _preview && isMarkdown;
+  bool get isMarkdown => _language.id == 'markdown';
+
+  void togglePreview() {
+    if (!isMarkdown) return;
+    _preview = !_preview;
+    notifyListeners();
+  }
+
   /// 사용자가 직접 고른 언어의 id. 고르지 않았으면(판별한 언어면) null — 세션·백업은 이것만 남긴다.
   String? get chosenLanguageId => _languageChosen ? _language.id : null;
 

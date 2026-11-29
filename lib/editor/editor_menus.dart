@@ -25,6 +25,7 @@ class EditorMenuActions {
     this.goToLine,
     this.foldAll,
     this.unfoldAll,
+    this.togglePreview,
     required this.zoomIn,
     required this.zoomOut,
     required this.zoomReset,
@@ -45,6 +46,9 @@ class EditorMenuActions {
   final VoidCallback? goToLine;
   final VoidCallback? foldAll;
   final VoidCallback? unfoldAll;
+
+  /// Markdown 문서일 때만.
+  final VoidCallback? togglePreview;
 
   final VoidCallback zoomIn;
   final VoidCallback zoomOut;
@@ -121,6 +125,11 @@ List<PlatformMenu> buildEditorMenus(AppLocalizations l10n, EditorMenuActions a) 
           members: [
             item(l10n.menuFoldAll, a.foldAll, const SingleActivator(LogicalKeyboardKey.digit0, alt: true)),
             item(l10n.menuUnfoldAll, a.unfoldAll, const SingleActivator(LogicalKeyboardKey.digit0, alt: true, shift: true)),
+          ],
+        ),
+        PlatformMenuItemGroup(
+          members: [
+            item(l10n.actionPreview, a.togglePreview, const SingleActivator(LogicalKeyboardKey.keyM, meta: cmd, shift: true)),
           ],
         ),
       ],

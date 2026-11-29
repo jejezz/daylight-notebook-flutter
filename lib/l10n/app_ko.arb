@@ -376,5 +376,16 @@
   "menuZoomOut": "축소",
   "menuZoomReset": "기본 크기",
   "menuFoldAll": "모두 접기",
-  "menuUnfoldAll": "모두 펴기"
+  "menuUnfoldAll": "모두 펴기",
+  "markdownImage": "(이미지: {alt})",
+  "markdownImageUnavailable": "(이미지를 불러올 수 없습니다)",
+  "actionPreview": "Markdown 미리 보기",
+  "actionEditSource": "편집으로 돌아가기",
+  "@markdownImage": {
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  }
 }
