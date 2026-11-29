@@ -59,6 +59,10 @@ class FakeHost implements EditorCommandHost {
   @override
   void focusOtherPane() => calls.add('focusOtherPane');
   @override
+  void toggleWhitespace() => calls.add('whitespace');
+  @override
+  void toggleLineEnds() => calls.add('lineEnds');
+  @override
   void copyBookmarkedLines(EditorDocument doc) => calls.add('copyBookmarks');
 }
 

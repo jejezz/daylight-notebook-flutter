@@ -285,6 +285,22 @@ class _EditorSection extends StatelessWidget {
           value: settings.wordCompletion,
           onChanged: settings.setWordCompletion,
         ),
+        SwitchListTile(
+          key: const ValueKey('editor-show-whitespace'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l10n.menuShowWhitespace),
+          value: settings.showWhitespace,
+          onChanged: settings.setShowWhitespace,
+        ),
+        SwitchListTile(
+          key: const ValueKey('editor-show-line-ends'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l10n.menuShowLineEnds),
+          value: settings.showLineEnds,
+          onChanged: settings.setShowLineEnds,
+        ),
         _Heading(l10n.settingsDefaultIndent),
         Wrap(
           spacing: 8,

@@ -9,7 +9,16 @@ import '../core/text/indent.dart';
 import 'editor_theme.dart';
 
 class EditorSettings extends ChangeNotifier {
-  EditorSettings._(this._prefs, this._colorTheme, this._zoom, this._font, this._defaultIndent, this._wordCompletion);
+  EditorSettings._(
+    this._prefs,
+    this._colorTheme,
+    this._zoom,
+    this._font,
+    this._defaultIndent,
+    this._wordCompletion,
+    this._showWhitespace,
+    this._showLineEnds,
+  );
 
   static const colorThemeKey = 'editor_color_theme';
   static const zoomKey = 'editor_zoom';
@@ -21,6 +30,8 @@ class EditorSettings extends ChangeNotifier {
   static const ligaturesKey = 'editor_ligatures';
   static const indentKey = 'editor_indent';
   static const wordCompletionKey = 'editor_word_completion';
+  static const showWhitespaceKey = 'editor_show_whitespace';
+  static const showLineEndsKey = 'editor_show_line_ends';
 
   final SharedPreferences _prefs;
   EditorColorTheme _colorTheme;
@@ -28,6 +39,8 @@ class EditorSettings extends ChangeNotifier {
   EditorFont _font;
   IndentStyle _defaultIndent;
   bool _wordCompletion;
+  bool _showWhitespace;
+  bool _showLineEnds;
 
   static Future<EditorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -43,6 +56,8 @@ class EditorSettings extends ChangeNotifier {
       ),
       IndentStyle.decode(prefs.getString(indentKey)) ?? const IndentStyle.spaces(4),
       prefs.getBool(wordCompletionKey) ?? true,
+      prefs.getBool(showWhitespaceKey) ?? false,
+      prefs.getBool(showLineEndsKey) ?? false,
     );
   }
 
@@ -54,6 +69,26 @@ class EditorSettings extends ChangeNotifier {
     _wordCompletion = on;
     notifyListeners();
     _prefs.setBool(wordCompletionKey, on).ignore();
+  }
+
+  /// 공백·탭을 점·화살표로 보인다 (V-09).
+  bool get showWhitespace => _showWhitespace;
+
+  void setShowWhitespace(bool on) {
+    if (on == _showWhitespace) return;
+    _showWhitespace = on;
+    notifyListeners();
+    _prefs.setBool(showWhitespaceKey, on).ignore();
+  }
+
+  /// 줄끝에 문서의 줄끝 이름(LF·CRLF·CR)을 보인다 (V-09).
+  bool get showLineEnds => _showLineEnds;
+
+  void setShowLineEnds(bool on) {
+    if (on == _showLineEnds) return;
+    _showLineEnds = on;
+    notifyListeners();
+    _prefs.setBool(showLineEndsKey, on).ignore();
   }
 
   /// 들여 쓴 줄이 없는 문서(새 문서 포함)의 들여쓰기 (E-05). 들여 쓴 파일은 그 파일의 것을 따른다.

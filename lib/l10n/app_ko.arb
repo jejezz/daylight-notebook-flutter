@@ -538,5 +538,7 @@
   "menuMoveToOtherPane": "다른 쪽 화면으로 옮기기",
   "menuFocusOtherPane": "다른 쪽 화면으로 가기",
   "menuToggleSplitAxis": "분할 방향 바꾸기 (좌우·상하)",
-  "menuUnsplit": "분할 닫기"
+  "menuUnsplit": "분할 닫기",
+  "menuShowWhitespace": "공백·탭 보기",
+  "menuShowLineEnds": "줄끝 보기"
 }

@@ -989,4 +989,10 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuUnsplit => '분할 닫기';
+
+  @override
+  String get menuShowWhitespace => '공백·탭 보기';
+
+  @override
+  String get menuShowLineEnds => '줄끝 보기';
 }

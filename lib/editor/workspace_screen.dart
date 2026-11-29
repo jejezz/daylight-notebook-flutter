@@ -44,6 +44,7 @@ import 'markdown_view.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'word_complete.dart';
+import 'whitespace_marks.dart';
 import 'workspace.dart';
 import '../theme/app_icons.dart';
 
@@ -414,6 +415,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   void goToLine(EditorDocument doc) => unawaited(_goToLine(doc));
   @override
   void zoomIn() => _zoom((s) => s.zoomIn());
+
+  @override
+  void toggleWhitespace() => _zoom((s) => s.setShowWhitespace(!s.showWhitespace));
+
+  @override
+  void toggleLineEnds() => _zoom((s) => s.setShowLineEnds(!s.showLineEnds));
   @override
   void zoomOut() => _zoom((s) => s.zoomOut());
   @override
@@ -1354,6 +1361,17 @@ class _EditorView extends StatelessWidget {
                 charWidth: EditorColors.charWidthOf(editorTextStyle(zoom, font)),
                 textInset: _textInset,
                 colors: colors.guideColors,
+              ),
+              // 공백·탭·줄끝 (V-09). 꺼져 있어도 두어 줄 번호 칸의 모양을 바꾸지 않는다.
+              WhitespaceMarks(
+                editing: editing,
+                indicator: notifier,
+                horizontal: document.scroll.horizontalScroller,
+                textInset: _textInset,
+                color: colors.lineNumber.withValues(alpha: 0.75),
+                spaces: settings?.showWhitespace ?? false,
+                lineEnd: (settings?.showLineEnds ?? false) ? document.format.lineEnding.label : null,
+                labelStyle: editorTextStyle(zoom, font),
               ),
               // 짝 괄호 (S-07): 큰 파일에서는 끈다 (강조와 같다).
               if (normal)

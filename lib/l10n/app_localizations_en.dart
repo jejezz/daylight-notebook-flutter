@@ -1005,4 +1005,10 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuUnsplit => 'Close Split';
+
+  @override
+  String get menuShowWhitespace => 'Show Spaces and Tabs';
+
+  @override
+  String get menuShowLineEnds => 'Show Line Endings';
 }

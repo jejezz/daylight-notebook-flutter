@@ -1709,6 +1709,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'분할 닫기'**
   String get menuUnsplit;
+
+  /// No description provided for @menuShowWhitespace.
+  ///
+  /// In ko, this message translates to:
+  /// **'공백·탭 보기'**
+  String get menuShowWhitespace;
+
+  /// No description provided for @menuShowLineEnds.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄끝 보기'**
+  String get menuShowLineEnds;
 }
 
 class _AppLocalizationsDelegate

@@ -72,6 +72,8 @@ abstract final class CommandIds {
   static const focusOtherPane = 'view.focusOtherPane';
   static const toggleSplitAxis = 'view.toggleSplitAxis';
   static const unsplit = 'view.unsplit';
+  static const showWhitespace = 'view.showWhitespace';
+  static const showLineEnds = 'view.showLineEnds';
 }
 
 /// 명령이 부르는 화면의 동작. 편집 화면(WorkspaceScreen)이 채운다. 시험은 가짜로 채운다.
@@ -110,6 +112,12 @@ abstract interface class EditorCommandHost {
 
   /// 다른 쪽 화면의 편집기로 포커스를 옮긴다.
   void focusOtherPane();
+
+  /// 공백·탭 보기를 켜고 끈다 (V-09).
+  void toggleWhitespace();
+
+  /// 줄끝 보기를 켜고 끈다 (V-09).
+  void toggleLineEnds();
 
   /// 북마크한 줄을 클립보드에 (S-06).
   void copyBookmarkedLines(EditorDocument doc);
@@ -503,6 +511,9 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyE, mod: true, shift: true)],
       run: h.toggleSidebar,
     ),
+    // 공백 문자 보기 (V-09): 설정이라 문서가 없어도 켜고 끈다.
+    Command(id: CommandIds.showWhitespace, label: (l) => l.menuShowWhitespace, run: h.toggleWhitespace),
+    Command(id: CommandIds.showLineEnds, label: (l) => l.menuShowLineEnds, run: h.toggleLineEnds),
     // 화면 분할 (F-10): 옮기기는 VS Code 의 화면 나누기 키(⌘\ / Ctrl+\), 오가기는 Notepad++ 의 F8.
     Command(
       id: CommandIds.moveToOtherPane,
