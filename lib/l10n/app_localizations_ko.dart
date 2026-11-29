@@ -929,4 +929,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuGoToMatchingBracket => '짝 괄호로 이동';
+
+  @override
+  String get menuBlockSelection => '블록 선택';
+
+  @override
+  String get menuBlockUp => '블록 선택 위로 넓히기';
+
+  @override
+  String get menuBlockDown => '블록 선택 아래로 넓히기';
+
+  @override
+  String get menuBlockLeft => '블록 선택 왼쪽으로 넓히기';
+
+  @override
+  String get menuBlockRight => '블록 선택 오른쪽으로 넓히기';
 }

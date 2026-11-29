@@ -30,6 +30,7 @@ import 'find_panel.dart';
 import 'folder_search_panel.dart';
 import 'bookmark_margin.dart';
 import 'bracket_highlight.dart';
+import 'editor_shortcuts.dart';
 import 'command_palette.dart';
 import '../l10n/app_localizations_en.dart';
 import 'edit_ops.dart';
@@ -1105,6 +1106,8 @@ class _EditorView extends StatelessWidget {
         findController: document.find,
         focusNode: document.focusNode,
         findBuilder: (context, find, readOnly) => FindPanel(controller: find, readOnly: readOnly),
+        // Windows·Linux 는 Windows 관례의 낱말 이동 키 (editor_shortcuts.dart).
+        shortcutsActivatorsBuilder: const AppShortcutsBuilder(),
         autofocus: true,
         readOnly: document.readOnly != null,
         wordWrap: false,

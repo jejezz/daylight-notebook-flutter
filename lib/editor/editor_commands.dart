@@ -4,6 +4,7 @@
 // 복사·붙여넣기·실행 취소·찾기 줄 안의 Enter 처럼 편집기가 직접 받는 키는 명령이 아니다.
 
 import 'package:flutter/services.dart';
+import 'package:flutter/widgets.dart';
 
 import '../commands/command.dart';
 import 'editor_document.dart';
@@ -43,6 +44,10 @@ abstract final class CommandIds {
   static const constantCase = 'edit.constantCase';
   static const formatDocument = 'edit.formatDocument';
   static const goToMatchingBracket = 'edit.goToMatchingBracket';
+  static const blockUp = 'edit.blockSelectUp';
+  static const blockDown = 'edit.blockSelectDown';
+  static const blockLeft = 'edit.blockSelectLeft';
+  static const blockRight = 'edit.blockSelectRight';
   static const toggleBookmark = 'edit.toggleBookmark';
   static const nextBookmark = 'edit.nextBookmark';
   static const previousBookmark = 'edit.previousBookmark';
@@ -293,6 +298,48 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       ],
       enabled: hasDoc,
       run: () => withDoc((d) => goToMatchingBracket(d)),
+    ),
+    // 키보드 블록 선택 (S-03): Windows·Linux 는 Notepad++ 의 Alt+Shift+화살표 (editor_shortcuts.dart 가 비워 둔다),
+    // macOS 는 ⌥⇧화살표가 낱말 선택이라 VS Code 와 같은 ⌥⇧⌘화살표.
+    Command(
+      id: CommandIds.blockUp,
+      label: (l) => l.menuBlockUp,
+      keys: const [
+        CommandKey(_K.arrowUp, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
+        CommandKey(_K.arrowUp, alt: true, shift: true, platform: KeyPlatform.other),
+      ],
+      enabled: hasDoc,
+      run: () => withDoc((d) => extendBlock(d, AxisDirection.up)),
+    ),
+    Command(
+      id: CommandIds.blockDown,
+      label: (l) => l.menuBlockDown,
+      keys: const [
+        CommandKey(_K.arrowDown, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
+        CommandKey(_K.arrowDown, alt: true, shift: true, platform: KeyPlatform.other),
+      ],
+      enabled: hasDoc,
+      run: () => withDoc((d) => extendBlock(d, AxisDirection.down)),
+    ),
+    Command(
+      id: CommandIds.blockLeft,
+      label: (l) => l.menuBlockLeft,
+      keys: const [
+        CommandKey(_K.arrowLeft, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
+        CommandKey(_K.arrowLeft, alt: true, shift: true, platform: KeyPlatform.other),
+      ],
+      enabled: hasDoc,
+      run: () => withDoc((d) => extendBlock(d, AxisDirection.left)),
+    ),
+    Command(
+      id: CommandIds.blockRight,
+      label: (l) => l.menuBlockRight,
+      keys: const [
+        CommandKey(_K.arrowRight, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
+        CommandKey(_K.arrowRight, alt: true, shift: true, platform: KeyPlatform.other),
+      ],
+      enabled: hasDoc,
+      run: () => withDoc((d) => extendBlock(d, AxisDirection.right)),
     ),
     // 북마크 (S-06): Notepad++ 와 같은 키. 북마크가 없으면 아무것도 하지 않는다 (북마크가 바뀔 때마다 단축키 표를
     // 다시 만들지 않으려고, 문서가 있으면 늘 켜 둔다).

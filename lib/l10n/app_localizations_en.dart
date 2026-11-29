@@ -945,4 +945,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuGoToMatchingBracket => 'Go to Matching Bracket';
+
+  @override
+  String get menuBlockSelection => 'Block Selection';
+
+  @override
+  String get menuBlockUp => 'Extend Block Up';
+
+  @override
+  String get menuBlockDown => 'Extend Block Down';
+
+  @override
+  String get menuBlockLeft => 'Extend Block Left';
+
+  @override
+  String get menuBlockRight => 'Extend Block Right';
 }

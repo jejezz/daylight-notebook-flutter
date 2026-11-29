@@ -485,5 +485,10 @@
   "menuCopyBookmarkedLines": "Copy Bookmarked Lines",
   "menuDeleteBookmarkedLines": "Delete Bookmarked Lines",
   "bookmarksCopied": "Copied {count} bookmarked lines",
-  "menuGoToMatchingBracket": "Go to Matching Bracket"
+  "menuGoToMatchingBracket": "Go to Matching Bracket",
+  "menuBlockSelection": "Block Selection",
+  "menuBlockUp": "Extend Block Up",
+  "menuBlockDown": "Extend Block Down",
+  "menuBlockLeft": "Extend Block Left",
+  "menuBlockRight": "Extend Block Right"
 }

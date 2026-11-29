@@ -49,6 +49,11 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
     (l) => l.menuEdit,
     [
       [CommandIds.find, CommandIds.replace, CommandIds.goToLine, CommandIds.goToMatchingBracket],
+      [
+        _Sub((l) => l.menuBlockSelection, [
+          [CommandIds.blockUp, CommandIds.blockDown, CommandIds.blockLeft, CommandIds.blockRight],
+        ]),
+      ],
       [CommandIds.findInFolder],
       [
         _Sub((l) => l.menuLines, [

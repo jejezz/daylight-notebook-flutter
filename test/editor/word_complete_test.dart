@@ -19,8 +19,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 Future<void> typeLikeIme(WidgetTester tester, String text) async {
   final setClient = tester.testTextInput.log.lastWhere((c) => c.method == 'TextInput.setClient');
   final client = (setClient.arguments as List).first as int;
-  final old = tester.testTextInput.editingState!['text'] as String;
-  final at = old.length;
+  final state = tester.testTextInput.editingState!;
+  final old = state['text'] as String;
+  final at = state['selectionBase'] as int;
   await tester.binding.defaultBinaryMessenger.handlePlatformMessage(
     SystemChannels.textInput.name,
     SystemChannels.textInput.codec.encodeMethodCall(

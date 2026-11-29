@@ -518,5 +518,10 @@
   "menuDeleteBookmarkedLines": "북마크한 줄 지우기",
   "bookmarksCopied": "북마크한 줄 {count}개를 복사했습니다",
   "@bookmarksCopied": {"placeholders": {"count": {"type": "int"}}},
-  "menuGoToMatchingBracket": "짝 괄호로 이동"
+  "menuGoToMatchingBracket": "짝 괄호로 이동",
+  "menuBlockSelection": "블록 선택",
+  "menuBlockUp": "블록 선택 위로 넓히기",
+  "menuBlockDown": "블록 선택 아래로 넓히기",
+  "menuBlockLeft": "블록 선택 왼쪽으로 넓히기",
+  "menuBlockRight": "블록 선택 오른쪽으로 넓히기"
 }

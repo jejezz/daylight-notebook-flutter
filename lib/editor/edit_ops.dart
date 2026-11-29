@@ -5,6 +5,7 @@
 // - 대소문자의 대상: 선택한 글, 없으면 커서가 있는 낱말 (한글 포함).
 // - 편집 한 번 = 실행 취소 한 번. 결과를 선택해 둔다. 접힌 곳은 먼저 편다.
 
+import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/document/text_codec.dart';
@@ -115,6 +116,58 @@ bool goToMatchingBracket(EditorDocument doc) {
   c.selection = CodeLineSelection.collapsed(index: line, offset: column);
   c.makeCursorCenterIfInvisible();
   return true;
+}
+
+/// 키보드 블록 선택 (S-03): 블록의 움직이는 모서리를 [direction] 으로 한 칸. 블록이 없으면 커서(또는 선택)에서 시작한다.
+/// 끌어서 만드는 블록(Alt+끌기)과 같은 블록이라 입력·붙여넣기·지우기가 줄마다 된다. 열은 짧은 줄보다 길어질 수 있다
+/// (블록 안 가장 긴 줄까지).
+void extendBlock(EditorDocument doc, AxisDirection direction) {
+  final c = doc.controller;
+  final lines = c.codeLines;
+  final s = c.selection;
+  final block =
+      c.blockSelection.value ??
+      CodeBlockSelection(
+        baseIndex: s.baseIndex,
+        baseColumn: s.baseOffset,
+        extentIndex: s.extentIndex,
+        extentColumn: s.extentOffset,
+      );
+  var line = block.extentIndex, column = block.extentColumn;
+  switch (direction) {
+    case AxisDirection.up:
+      line = (line - 1).clamp(0, lines.length - 1);
+    case AxisDirection.down:
+      line = (line + 1).clamp(0, lines.length - 1);
+    case AxisDirection.left:
+      column = column > 0 ? column - 1 : 0;
+    case AxisDirection.right:
+      var longest = 0;
+      for (
+        var i = block.startIndex < line ? block.startIndex : line;
+        i <= (block.endIndex > line ? block.endIndex : line);
+        i++
+      ) {
+        if (lines[i].length > longest) longest = lines[i].length;
+      }
+      if (column < longest) column++;
+  }
+  final next = CodeBlockSelection(
+    baseIndex: block.baseIndex,
+    baseColumn: block.baseColumn,
+    extentIndex: line,
+    extentColumn: column,
+  );
+  // 커서를 옮기면 블록이 지워지므로 블록은 그 뒤에 (포크의 Alt+끌기와 같은 순서).
+  c.value = c.value.copyWith(
+    selection: CodeLineSelection.collapsed(
+      index: line,
+      offset: column < lines[line].length ? column : lines[line].length,
+    ),
+    composing: TextRange.empty,
+  );
+  c.blockSelection.value = next;
+  c.makeCursorVisible();
 }
 
 /// 북마크한 줄의 글 (줄바꿈으로 잇는다).

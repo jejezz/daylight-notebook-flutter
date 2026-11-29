@@ -1595,6 +1595,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'짝 괄호로 이동'**
   String get menuGoToMatchingBracket;
+
+  /// No description provided for @menuBlockSelection.
+  ///
+  /// In ko, this message translates to:
+  /// **'블록 선택'**
+  String get menuBlockSelection;
+
+  /// No description provided for @menuBlockUp.
+  ///
+  /// In ko, this message translates to:
+  /// **'블록 선택 위로 넓히기'**
+  String get menuBlockUp;
+
+  /// No description provided for @menuBlockDown.
+  ///
+  /// In ko, this message translates to:
+  /// **'블록 선택 아래로 넓히기'**
+  String get menuBlockDown;
+
+  /// No description provided for @menuBlockLeft.
+  ///
+  /// In ko, this message translates to:
+  /// **'블록 선택 왼쪽으로 넓히기'**
+  String get menuBlockLeft;
+
+  /// No description provided for @menuBlockRight.
+  ///
+  /// In ko, this message translates to:
+  /// **'블록 선택 오른쪽으로 넓히기'**
+  String get menuBlockRight;
 }
 
 class _AppLocalizationsDelegate
