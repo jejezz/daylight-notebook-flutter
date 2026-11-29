@@ -70,6 +70,8 @@ Future<void> main(List<String> args) async {
   );
   // 첫 화면 전에 되살린다: 시작 화면이 잠깐 보였다가 탭으로 바뀌는 깜빡임을 막는다.
   final report = await keeper.restore();
+  // 지난 실행에서 저장하다 꺼져 남은 원본 복사본 (safe_write.dart). 첫 화면에서 하나씩 묻는다.
+  final pendingSaveCopies = await workspace.copies.pending();
   // OS 가 보낸 파일 열기 요청 (O-02, O-03). 화면이 붙기 전에 온 요청은 쌓아 둔다.
   final openRequests = OpenRequests();
   unawaited(openRequests.start(args));
@@ -83,6 +85,7 @@ Future<void> main(List<String> args) async {
         keeper: keeper,
         restoreReport: report,
         openRequests: openRequests,
+        pendingSaveCopies: pendingSaveCopies,
         updates: updates,
       ),
     ),
@@ -150,6 +153,7 @@ class App extends StatefulWidget {
     this.keeper,
     this.restoreReport,
     this.openRequests,
+    this.pendingSaveCopies = const [],
     this.updates,
   });
 
@@ -163,6 +167,7 @@ class App extends StatefulWidget {
   final SessionKeeper? keeper;
   final RestoreReport? restoreReport;
   final OpenRequests? openRequests;
+  final List<PendingSaveCopy> pendingSaveCopies;
   final UpdateService? updates;
 
   @override
@@ -272,6 +277,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             openRequests: widget.openRequests,
             bringToFront: _isDesktop ? _bringToFront : null,
             menuHub: _menus,
+            pendingSaveCopies: widget.pendingSaveCopies,
           ),
         ),
       ),

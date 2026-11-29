@@ -17,6 +17,7 @@ class EditorMenuActions {
     required this.fromClipboard,
     this.recent = const [],
     required this.openRecent,
+    this.reopenClosed,
     this.save,
     this.saveAs,
     this.closeTab,
@@ -36,6 +37,9 @@ class EditorMenuActions {
   final VoidCallback fromClipboard;
   final List<String> recent;
   final void Function(String path) openRecent;
+
+  /// 닫은 파일 탭이 있을 때만.
+  final VoidCallback? reopenClosed;
 
   // 문서가 있을 때만 (null 이면 흐리게).
   final VoidCallback? save;
@@ -95,7 +99,14 @@ List<PlatformMenu> buildEditorMenus(AppLocalizations l10n, EditorMenuActions a) 
           ],
         ),
         PlatformMenuItemGroup(
-          members: [item(l10n.actionCloseTab, a.closeTab, const SingleActivator(LogicalKeyboardKey.keyW, meta: cmd))],
+          members: [
+            item(l10n.actionCloseTab, a.closeTab, const SingleActivator(LogicalKeyboardKey.keyW, meta: cmd)),
+            item(
+              l10n.menuReopenClosed,
+              a.reopenClosed,
+              const SingleActivator(LogicalKeyboardKey.keyT, meta: cmd, shift: true),
+            ),
+          ],
         ),
       ],
     ),
@@ -124,12 +135,20 @@ List<PlatformMenu> buildEditorMenus(AppLocalizations l10n, EditorMenuActions a) 
         PlatformMenuItemGroup(
           members: [
             item(l10n.menuFoldAll, a.foldAll, const SingleActivator(LogicalKeyboardKey.digit0, alt: true)),
-            item(l10n.menuUnfoldAll, a.unfoldAll, const SingleActivator(LogicalKeyboardKey.digit0, alt: true, shift: true)),
+            item(
+              l10n.menuUnfoldAll,
+              a.unfoldAll,
+              const SingleActivator(LogicalKeyboardKey.digit0, alt: true, shift: true),
+            ),
           ],
         ),
         PlatformMenuItemGroup(
           members: [
-            item(l10n.actionPreview, a.togglePreview, const SingleActivator(LogicalKeyboardKey.keyM, meta: cmd, shift: true)),
+            item(
+              l10n.actionPreview,
+              a.togglePreview,
+              const SingleActivator(LogicalKeyboardKey.keyM, meta: cmd, shift: true),
+            ),
           ],
         ),
       ],

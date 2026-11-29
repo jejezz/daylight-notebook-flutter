@@ -14,6 +14,17 @@ import '../core/document/document_io.dart';
 import '../core/document/text_format.dart';
 import 'file_language.dart';
 
+/// 디스크의 파일이 앱 밖에서 어떻게 달라졌는가 (F-06).
+enum ExternalChange {
+  none,
+
+  /// 내가 고치는 중인데 디스크의 파일도 바뀌었다. 저장하면 그쪽 수정을 덮어쓴다 — 사용자가 고른다.
+  modified,
+
+  /// 디스크에서 파일이 사라졌다. 글은 남기고, 닫거나 끝낼 때 잃지 않게 "수정됨"으로 본다.
+  deleted,
+}
+
 class EditorDocument extends ChangeNotifier {
   EditorDocument({
     required this.id,
@@ -152,7 +163,13 @@ class EditorDocument extends ChangeNotifier {
   late CodeLines _seen;
   bool _dirty = false;
 
-  bool get dirty => _dirty || _formatChanged || _saved == null;
+  bool get dirty => _dirty || _formatChanged || _saved == null || external == ExternalChange.deleted;
+
+  /// 앱 밖에서 일어난 디스크 변화 (F-06). [Workspace.checkDisk] 가 정한다.
+  ExternalChange external = ExternalChange.none;
+
+  /// [ExternalChange.modified] 로 표시한 때의 디스크 상태. 같은 변화를 매번 다시 읽지 않으려고 둔다.
+  ({DateTime modified, int length})? externalStamp;
   bool get isUntitled => path == null;
 
   /// 파일 이름 (경로 없이). 이름 없는 문서면 null — 화면이 번역된 이름을 붙인다.
@@ -220,12 +237,59 @@ class EditorDocument extends ChangeNotifier {
     if (renamed && !_languageChosen) {
       _language = FileLanguage.of(path, firstLine: controller.codeLines.length > 0 ? controller.codeLines[0].text : null);
     }
-    diskModified = result.modified;
-    diskLength = result.byteLength;
+    _syncedWithDisk(result.modified, result.byteLength);
     _saved = controller.codeLines;
     _seen = _saved!;
     _dirty = false;
     notifyListeners();
+  }
+
+  /// 디스크의 새 글로 바꾼다 (고치지 않았거나, 사용자가 디스크 쪽을 골랐다). 편집기에서 실행 취소할 수 있다.
+  void reloadFrom(LoadedDocument loaded) {
+    controller.text = loaded.text;
+    format = loaded.format;
+    readOnly = loaded.readOnly;
+    mixedLineEndings = loaded.decoded.lines.mixed;
+    longLines = loaded.hasLongLines;
+    encodingConfident = loaded.decoded.confident;
+    _syncedWithDisk(loaded.modified, loaded.byteLength);
+    _saved = controller.codeLines;
+    _seen = _saved!;
+    _dirty = false;
+    _formatChanged = false;
+    notifyListeners();
+  }
+
+  /// 디스크의 글이 지금 글과 같다 (수정 시각만 바뀌었거나, 지워졌던 파일이 그대로 돌아왔다).
+  void sameAsDisk(DateTime modified, int length) {
+    _syncedWithDisk(modified, length);
+    notifyListeners();
+  }
+
+  /// 디스크가 바뀌었지만 내 글을 남긴다. 다음 저장은 묻지 않고 덮어쓴다.
+  void keepMine() {
+    final stamp = externalStamp;
+    if (stamp != null) {
+      diskModified = stamp.modified;
+      diskLength = stamp.length;
+    }
+    external = ExternalChange.none;
+    externalStamp = null;
+    notifyListeners();
+  }
+
+  void markExternal(ExternalChange change, {({DateTime modified, int length})? stamp}) {
+    if (external == change && externalStamp == stamp) return;
+    external = change;
+    externalStamp = stamp;
+    notifyListeners();
+  }
+
+  void _syncedWithDisk(DateTime modified, int length) {
+    diskModified = modified;
+    diskLength = length;
+    external = ExternalChange.none;
+    externalStamp = null;
   }
 
   @override

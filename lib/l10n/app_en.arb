@@ -370,5 +370,39 @@
         "type": "String"
       }
     }
-  }
+  },
+  "externalModified": "'{name}' changed on disk while this tab has unsaved changes.",
+  "@externalModified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalDeleted": "'{name}' was deleted from disk. Saving creates it again.",
+  "@externalDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalReload": "Reload from disk",
+  "externalKeepMine": "Keep mine",
+  "overwriteTitle": "The file changed on disk",
+  "overwriteBody": "This replaces the changes made by another program with this tab's text.",
+  "overwriteConfirm": "Overwrite",
+  "menuReopenClosed": "Reopen Closed Tab",
+  "saveCopyTitle": "A save did not finish",
+  "saveCopyBody": "The app quit while saving {path}. A copy of the original from before the save was kept.",
+  "@saveCopyBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "saveCopyOpen": "Open the original in a new tab",
+  "saveCopyLater": "Later",
+  "saveCopyDiscard": "Delete the copy"
 }

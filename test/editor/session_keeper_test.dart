@@ -276,4 +276,31 @@ void main() {
       b.kill();
     });
   });
+
+  test('a file deleted on disk while open is backed up and comes back after a quit', () async {
+    File(p('gone.md')).writeAsStringSync('only copy left\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    await a.workspace.open(p('gone.md'));
+    File(p('gone.md')).deleteSync();
+    await a.workspace.checkDisk();
+    await a.quit();
+
+    final b = Run(root);
+    final report = await b.keeper.restore();
+    expect(report.unsaved, 1);
+    expect(b.workspace.documents.single.controller.text, 'only copy left\n');
+    b.kill();
+  });
+
+  test('changing only the line ending is backed up too', () async {
+    File(p('le.txt')).writeAsStringSync('a\nb\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    final doc = await a.workspace.open(p('le.txt'));
+    doc.changeFormat(doc.format.copyWith(lineEnding: LineEnding.crlf));
+    await until(() async => (await a.backups()).length == 1);
+    expect((await a.backups()).single.meta.format.lineEnding, LineEnding.crlf);
+    a.kill();
+  });
 }

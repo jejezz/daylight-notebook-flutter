@@ -89,6 +89,66 @@ class Workspace extends ChangeNotifier {
     return result;
   }
 
+  bool _checking = false;
+
+  /// 열린 파일이 앱 밖에서 바뀌었는지 본다 (F-06). 창에 돌아올 때와 몇 초마다 부른다.
+  /// 고치지 않은 문서는 조용히 다시 읽고, 고치던 문서는 표시만 해서 사용자가 고르게 한다. 시각만 바뀌고 글이 같으면 없던 일로 한다.
+  Future<void> checkDisk() async {
+    if (_checking) return;
+    _checking = true;
+    try {
+      for (final doc in [..._documents]) {
+        final path = doc.path;
+        if (path == null) continue;
+        final stat = await File(path).stat();
+        if (!_documents.contains(doc)) continue;
+        if (stat.type == FileSystemEntityType.notFound) {
+          doc.markExternal(ExternalChange.deleted);
+          continue;
+        }
+        final stamp = (modified: stat.modified, length: stat.size);
+        final inSync = doc.diskModified != null &&
+            stat.modified.isAtSameMomentAs(doc.diskModified!) &&
+            stat.size == doc.diskLength &&
+            doc.external == ExternalChange.none;
+        if (inSync || doc.externalStamp == stamp) continue;
+        final LoadedDocument loaded;
+        try {
+          loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
+        } on FileSystemException {
+          continue; // 쓰는 도중이었을 수 있다 — 다음에 다시 본다.
+        }
+        if (!_documents.contains(doc)) continue;
+        if (loaded.text == doc.controller.text && loaded.format == doc.format) {
+          doc.sameAsDisk(loaded.modified, loaded.byteLength);
+        } else if (!doc.dirty || (doc.external == ExternalChange.deleted && !_editedSinceLoad(doc))) {
+          doc.reloadFrom(loaded);
+        } else {
+          doc.markExternal(ExternalChange.modified, stamp: stamp);
+        }
+      }
+    } finally {
+      _checking = false;
+    }
+  }
+
+  /// 지워졌다 돌아온 파일에서, 지워지기 전에 사용자가 고친 것이 있었는지.
+  static bool _editedSinceLoad(EditorDocument doc) {
+    final was = doc.external;
+    doc.external = ExternalChange.none;
+    final edited = doc.dirty;
+    doc.external = was;
+    return edited;
+  }
+
+  /// 사용자가 디스크 쪽을 골랐다: 디스크의 글로 바꾼다.
+  Future<void> reloadFromDisk(EditorDocument doc) async {
+    final path = doc.path;
+    if (path == null) return;
+    final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
+    if (_documents.contains(doc)) doc.reloadFrom(loaded);
+  }
+
   /// 시작할 때 세션에서 되살린 문서들을 받는다. 새 문서 번호는 되살린 것 다음부터.
   void adopt(List<EditorDocument> docs, {int active = 0}) {
     for (final doc in docs) {
@@ -129,6 +189,12 @@ class Workspace extends ChangeNotifier {
   void close(EditorDocument doc) {
     final index = _documents.indexOf(doc);
     if (index < 0) return;
+    if (doc.path case final path?) {
+      _closedPaths
+        ..remove(path)
+        ..add(path);
+      if (_closedPaths.length > 20) _closedPaths.removeAt(0);
+    }
     _documents.removeAt(index);
     doc.removeListener(notifyListeners);
     doc.dispose();
@@ -149,6 +215,48 @@ class Workspace extends ChangeNotifier {
   }
 
   int _takeUntitledNumber() => _nextUntitled++;
+
+  // ── 탭 순서·닫은 탭 (F-02) ──────────────────────────────
+
+  /// 닫은 파일 탭 (최근 것이 끝). 이름 없는 문서는 되살릴 글이 없어 넣지 않는다.
+  final List<String> _closedPaths = [];
+
+  bool get canReopenClosed => _closedPaths.isNotEmpty;
+
+  /// 마지막에 닫은 파일을 다시 연다. 그새 없어진 파일은 건너뛴다. 열 것이 없으면 null.
+  Future<EditorDocument?> reopenClosed() async {
+    while (_closedPaths.isNotEmpty) {
+      final path = _closedPaths.removeLast();
+      if (await File(path).exists()) return open(path);
+    }
+    notifyListeners();
+    return null;
+  }
+
+  /// 탭을 [from] 에서 [to] 로 옮긴다 ([to] 는 옮긴 뒤의 자리). 보던 탭은 그대로 본다.
+  void move(int from, int to) {
+    if (from == to || from < 0 || from >= _documents.length) return;
+    final active = this.active;
+    final doc = _documents.removeAt(from);
+    _documents.insert(to.clamp(0, _documents.length), doc);
+    if (active != null) _active = _documents.indexOf(active);
+    notifyListeners();
+  }
+
+  /// 저장하다 꺼져 남은 원본 복사본을 이름 없는 새 문서로 연다 (사용자가 다른 이름으로 저장해 되살린다).
+  Future<EditorDocument> openSaveCopy(PendingSaveCopy copy) async {
+    final loaded = await readDocument(copy.copyPath, defaultLineEnding: defaultFormat.lineEnding);
+    return _add(
+      EditorDocument(
+        id: newBackupId(),
+        untitledNumber: _takeUntitledNumber(),
+        text: loaded.text,
+        format: loaded.format,
+        lines: await EditorDocument.prepareLines(loaded.text),
+        startDirty: true,
+      ),
+    );
+  }
 
   @override
   void dispose() {

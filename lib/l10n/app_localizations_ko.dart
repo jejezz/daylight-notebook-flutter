@@ -538,4 +538,49 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get actionEditSource => '편집으로 돌아가기';
+
+  @override
+  String externalModified(String name) {
+    return '\'$name\' 이(가) 디스크에서 바뀌었습니다. 이 탭에는 저장하지 않은 수정이 있습니다.';
+  }
+
+  @override
+  String externalDeleted(String name) {
+    return '\'$name\' 이(가) 디스크에서 지워졌습니다. 저장하면 다시 만듭니다.';
+  }
+
+  @override
+  String get externalReload => '디스크 내용으로 다시 읽기';
+
+  @override
+  String get externalKeepMine => '내 것 유지';
+
+  @override
+  String get overwriteTitle => '디스크의 파일이 바뀌었습니다';
+
+  @override
+  String get overwriteBody => '다른 프로그램이 바꾼 내용을 지우고 이 탭의 글로 덮어씁니다.';
+
+  @override
+  String get overwriteConfirm => '덮어쓰기';
+
+  @override
+  String get menuReopenClosed => '닫은 탭 다시 열기';
+
+  @override
+  String get saveCopyTitle => '저장이 끝나지 않은 파일';
+
+  @override
+  String saveCopyBody(String path) {
+    return '$path 을(를) 저장하다가 앱이 꺼졌습니다. 저장하기 전의 원본을 복사해 두었습니다.';
+  }
+
+  @override
+  String get saveCopyOpen => '원본을 새 탭으로 열기';
+
+  @override
+  String get saveCopyLater => '나중에';
+
+  @override
+  String get saveCopyDiscard => '복사본 지우기';
 }

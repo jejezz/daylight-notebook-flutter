@@ -1026,6 +1026,84 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'편집으로 돌아가기'**
   String get actionEditSource;
+
+  /// No description provided for @externalModified.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{name}\' 이(가) 디스크에서 바뀌었습니다. 이 탭에는 저장하지 않은 수정이 있습니다.'**
+  String externalModified(String name);
+
+  /// No description provided for @externalDeleted.
+  ///
+  /// In ko, this message translates to:
+  /// **'\'{name}\' 이(가) 디스크에서 지워졌습니다. 저장하면 다시 만듭니다.'**
+  String externalDeleted(String name);
+
+  /// No description provided for @externalReload.
+  ///
+  /// In ko, this message translates to:
+  /// **'디스크 내용으로 다시 읽기'**
+  String get externalReload;
+
+  /// No description provided for @externalKeepMine.
+  ///
+  /// In ko, this message translates to:
+  /// **'내 것 유지'**
+  String get externalKeepMine;
+
+  /// No description provided for @overwriteTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'디스크의 파일이 바뀌었습니다'**
+  String get overwriteTitle;
+
+  /// No description provided for @overwriteBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 프로그램이 바꾼 내용을 지우고 이 탭의 글로 덮어씁니다.'**
+  String get overwriteBody;
+
+  /// No description provided for @overwriteConfirm.
+  ///
+  /// In ko, this message translates to:
+  /// **'덮어쓰기'**
+  String get overwriteConfirm;
+
+  /// No description provided for @menuReopenClosed.
+  ///
+  /// In ko, this message translates to:
+  /// **'닫은 탭 다시 열기'**
+  String get menuReopenClosed;
+
+  /// No description provided for @saveCopyTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'저장이 끝나지 않은 파일'**
+  String get saveCopyTitle;
+
+  /// No description provided for @saveCopyBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'{path} 을(를) 저장하다가 앱이 꺼졌습니다. 저장하기 전의 원본을 복사해 두었습니다.'**
+  String saveCopyBody(String path);
+
+  /// No description provided for @saveCopyOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'원본을 새 탭으로 열기'**
+  String get saveCopyOpen;
+
+  /// No description provided for @saveCopyLater.
+  ///
+  /// In ko, this message translates to:
+  /// **'나중에'**
+  String get saveCopyLater;
+
+  /// No description provided for @saveCopyDiscard.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사본 지우기'**
+  String get saveCopyDiscard;
 }
 
 class _AppLocalizationsDelegate

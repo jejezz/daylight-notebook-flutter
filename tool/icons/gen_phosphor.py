@@ -16,7 +16,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 NAMES = [
     "arrowDown", "arrowUp", "caretDown", "caretRight", "check", "checkSquare", "circleHalf", "circleHalfTilt",
-    "clipboardText", "code", "downloadSimple", "eye", "filePlus", "fileText", "folderOpen", "gear", "info",
+    "clipboardText", "code", "downloadSimple", "eye", "filePlus", "fileText", "floppyDisk", "folderOpen", "gear", "info",
     "magnifyingGlass", "moon", "palette", "pencilSimple", "question", "square", "sun", "textAa", "warning", "x",
 ]
 

@@ -387,5 +387,39 @@
         "type": "String"
       }
     }
-  }
+  },
+  "externalModified": "'{name}' 이(가) 디스크에서 바뀌었습니다. 이 탭에는 저장하지 않은 수정이 있습니다.",
+  "@externalModified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalDeleted": "'{name}' 이(가) 디스크에서 지워졌습니다. 저장하면 다시 만듭니다.",
+  "@externalDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalReload": "디스크 내용으로 다시 읽기",
+  "externalKeepMine": "내 것 유지",
+  "overwriteTitle": "디스크의 파일이 바뀌었습니다",
+  "overwriteBody": "다른 프로그램이 바꾼 내용을 지우고 이 탭의 글로 덮어씁니다.",
+  "overwriteConfirm": "덮어쓰기",
+  "menuReopenClosed": "닫은 탭 다시 열기",
+  "saveCopyTitle": "저장이 끝나지 않은 파일",
+  "saveCopyBody": "{path} 을(를) 저장하다가 앱이 꺼졌습니다. 저장하기 전의 원본을 복사해 두었습니다.",
+  "@saveCopyBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "saveCopyOpen": "원본을 새 탭으로 열기",
+  "saveCopyLater": "나중에",
+  "saveCopyDiscard": "복사본 지우기"
 }

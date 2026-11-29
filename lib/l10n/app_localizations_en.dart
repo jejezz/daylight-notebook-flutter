@@ -553,4 +553,50 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionEditSource => 'Back to editing';
+
+  @override
+  String externalModified(String name) {
+    return '\'$name\' changed on disk while this tab has unsaved changes.';
+  }
+
+  @override
+  String externalDeleted(String name) {
+    return '\'$name\' was deleted from disk. Saving creates it again.';
+  }
+
+  @override
+  String get externalReload => 'Reload from disk';
+
+  @override
+  String get externalKeepMine => 'Keep mine';
+
+  @override
+  String get overwriteTitle => 'The file changed on disk';
+
+  @override
+  String get overwriteBody =>
+      'This replaces the changes made by another program with this tab\'s text.';
+
+  @override
+  String get overwriteConfirm => 'Overwrite';
+
+  @override
+  String get menuReopenClosed => 'Reopen Closed Tab';
+
+  @override
+  String get saveCopyTitle => 'A save did not finish';
+
+  @override
+  String saveCopyBody(String path) {
+    return 'The app quit while saving $path. A copy of the original from before the save was kept.';
+  }
+
+  @override
+  String get saveCopyOpen => 'Open the original in a new tab';
+
+  @override
+  String get saveCopyLater => 'Later';
+
+  @override
+  String get saveCopyDiscard => 'Delete the copy';
 }

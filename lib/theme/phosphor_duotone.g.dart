@@ -60,6 +60,10 @@ abstract final class AppIcons {
     IconData(0xe23b, fontFamily: _family),
     IconData(0xe23a, fontFamily: _family),
   );
+  static const floppyDisk = DuotoneIcon(
+    IconData(0xe249, fontFamily: _family),
+    IconData(0xe248, fontFamily: _family),
+  );
   static const folderOpen = DuotoneIcon(
     IconData(0xe257, fontFamily: _family),
     IconData(0xe256, fontFamily: _family),

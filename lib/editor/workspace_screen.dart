@@ -3,6 +3,7 @@
 // 파일 끌어다 놓기(O-01)는 창 전체가 받는다 (ui-ux.md §7). 끄는 동안 창 테두리를 강조한다.
 // 주 행동은 "열기" 하나만 FilledButton 이고 나머지 둘은 보조 버튼이다.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
@@ -58,6 +59,8 @@ class WorkspaceScreen extends StatefulWidget {
     this.openRequests,
     this.bringToFront,
     this.menuHub,
+    this.diskCheckInterval = const Duration(seconds: 2),
+    this.pendingSaveCopies = const [],
   });
 
   final Workspace workspace;
@@ -78,6 +81,12 @@ class WorkspaceScreen extends StatefulWidget {
   /// macOS 메뉴 막대에 지금 동작을 올리는 곳 (O-07).
   final EditorMenuHub? menuHub;
 
+  /// 열린 파일이 앱 밖에서 바뀌었는지 보는 간격 (F-06). null 이면 창에 돌아올 때만 본다.
+  final Duration? diskCheckInterval;
+
+  /// 지난 실행에서 저장하다 꺼져 남은 원본 복사본 (safe_write.dart). 시작할 때 하나씩 알린다.
+  final List<PendingSaveCopy> pendingSaveCopies;
+
   @override
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
 }
@@ -97,6 +106,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     _ws.addListener(_publishMenus);
     _ws.recent?.addListener(_publishMenus);
     _publishMenus();
+    // 앱 밖의 변경: 창에 돌아올 때 바로, 그리고 몇 초마다 (stat 만 하므로 가볍다).
+    _lifecycle = AppLifecycleListener(onResume: _ws.checkDisk);
+    if (widget.diskCheckInterval case final interval?) {
+      _diskTimer = Timer.periodic(interval, (_) => _ws.checkDisk());
+    }
+    if (widget.pendingSaveCopies.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _askAboutSaveCopies());
+    }
     final report = widget.restoreReport;
     if (report != null && report.worthTelling) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -119,9 +136,52 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   /// 끌어다 놓은 것을 연다. 폴더는 폴더 사이드바(F-09, M2) 전까지 건너뛰고 알린다.
+  Timer? _diskTimer;
+  late final AppLifecycleListener _lifecycle;
+
+  /// 저장하다 꺼져 남은 복사본을 하나씩 묻는다: 새 탭으로 열기 / 나중에 / 지우기.
+  Future<void> _askAboutSaveCopies() async {
+    for (final copy in widget.pendingSaveCopies) {
+      if (!mounted) return;
+      final choice = await showDialog<String>(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => AlertDialog(
+          title: Text(_l10n.saveCopyTitle),
+          content: Text(_l10n.saveCopyBody(copy.originalPath), style: AppFonts.userContent),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context, 'discard'),
+              style: TextButton.styleFrom(foregroundColor: Theme.of(context).colorScheme.error),
+              child: Text(_l10n.saveCopyDiscard),
+            ),
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, 'later'),
+              child: Text(_l10n.saveCopyLater),
+            ),
+            FilledButton(onPressed: () => Navigator.pop(context, 'open'), child: Text(_l10n.saveCopyOpen)),
+          ],
+        ),
+      );
+      try {
+        if (choice == 'open') {
+          await _ws.openSaveCopy(copy);
+          await _ws.copies.discard(copy); // 글은 이제 탭에 있고, 백업이 지킨다.
+        } else if (choice == 'discard') {
+          await _ws.copies.discard(copy);
+        }
+      } on FileSystemException catch (e) {
+        if (mounted) _error(_l10n.openFailed(_describe(e)), e);
+      }
+    }
+  }
+
   @override
   void dispose() {
     widget.openRequests?.detach();
+    _diskTimer?.cancel();
+    _lifecycle.dispose();
     _ws.removeListener(_publishMenus);
     _ws.recent?.removeListener(_publishMenus);
     super.dispose();
@@ -129,9 +189,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   Future<void> _onDrop(DropDoneDetails details) async {
     setState(() => _dragging = false);
-    await _openAll([
-      for (final item in details.files) (path: item.path, folder: item is DropItemDirectory),
-    ]);
+    await _openAll([for (final item in details.files) (path: item.path, folder: item is DropItemDirectory)]);
   }
 
   /// OS 가 보낸 요청: 끌어다 놓기와 같게 열고, 창을 앞으로 가져온다.
@@ -184,6 +242,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   /// 저장했으면 true.
   Future<bool> _save(EditorDocument doc, {bool saveAs = false}) async {
+    if (!saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) return false;
     var path = doc.path;
     if (path == null || saveAs) {
       path = await widget.pickSave(doc.fileName ?? '${_title(doc)}.txt');
@@ -202,6 +261,34 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     } on SaveException catch (e) {
       _error(_l10n.saveFailed(_describe(e.cause)), e);
       return false;
+    }
+  }
+
+  /// 앱 밖에서 바뀐 파일을 내 글로 덮어쓸지. 기본 포커스는 취소.
+  Future<bool> _confirmOverwrite() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_l10n.overwriteTitle),
+        content: Text(_l10n.overwriteBody),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(_l10n.commonCancel)),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: Theme.of(context).colorScheme.error),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_l10n.overwriteConfirm),
+          ),
+        ],
+      ),
+    );
+    return ok ?? false;
+  }
+
+  Future<void> _reopenClosed() async {
+    try {
+      await _ws.reopenClosed();
+    } on FileSystemException catch (e) {
+      if (mounted) _error(_l10n.openFailed(_describe(e)), e);
     }
   }
 
@@ -271,6 +358,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     return {
       key(LogicalKeyboardKey.keyO): _open,
       key(LogicalKeyboardKey.keyN): _newFile,
+      key(LogicalKeyboardKey.keyT, shift: true): _reopenClosed,
       key(LogicalKeyboardKey.keyV, shift: true): _fromClipboard,
       key(LogicalKeyboardKey.comma): () => showSettingsDialog(context),
       // 편집기 확대·축소 (V-04). `=` 와 Shift+`=`(+), 숫자 키패드도 받는다.
@@ -329,6 +417,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       fromClipboard: _fromClipboard,
       recent: _ws.recent?.paths ?? const [],
       openRecent: _openPath,
+      reopenClosed: _ws.canReopenClosed ? _reopenClosed : null,
       save: doc == null ? null : () => _save(doc),
       saveAs: doc == null ? null : () => _save(doc, saveAs: true),
       closeTab: doc == null ? null : () => _close(doc),
@@ -390,6 +479,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                             icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
                             onPressed: doc.togglePreview,
                           ),
+                        IconButton(
+                          key: const ValueKey('save-button'),
+                          tooltip: _l10n.actionSave,
+                          icon: const AppIcon(AppIcons.floppyDisk),
+                          onPressed: (_ws.active?.dirty ?? false) ? () => _save(_ws.active!) : null,
+                        ),
                         IconButton(
                           tooltip: _l10n.actionFind,
                           icon: const AppIcon(AppIcons.magnifyingGlass),
@@ -569,6 +664,56 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
     );
   }
 
+  /// 앱 밖에서 바뀐 파일 알림 줄 (F-06): 바뀜 → 다시 읽기 / 내 것 유지, 지워짐 → 알림만.
+  Widget _externalBar(EditorDocument doc) {
+    final scheme = Theme.of(context).colorScheme;
+    final name = _title(doc);
+    final deleted = doc.external == ExternalChange.deleted;
+    return Material(
+      key: const ValueKey('external-bar'),
+      color: scheme.tertiaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md, vertical: AppSpacing.xs),
+        child: Row(
+          children: [
+            AppIcon(AppIcons.warning, size: 18, color: scheme.onTertiaryContainer),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                deleted ? _l10n.externalDeleted(name) : _l10n.externalModified(name),
+                style: AppFonts.userContent.copyWith(color: scheme.onTertiaryContainer),
+              ),
+            ),
+            if (!deleted)
+              ...[
+                for (final (label, action) in [
+                  (_l10n.externalReload, () => _reloadFromDisk(doc)),
+                  (_l10n.externalKeepMine, doc.keepMine),
+                ])
+                  TextButton(
+                    // 보라 바탕 위 파란 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.onTertiaryContainer,
+                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    onPressed: action,
+                    child: Text(label),
+                  ),
+              ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _reloadFromDisk(EditorDocument doc) async {
+    try {
+      await _ws.reloadFromDisk(doc);
+    } on FileSystemException catch (e) {
+      if (mounted) _error(_l10n.openFailed(_describe(e)), e);
+    }
+  }
+
   Widget _editorView(BuildContext context) {
     final doc = _ws.active!;
     return Column(
@@ -576,6 +721,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       children: [
         _TabStrip(workspace: _ws, titleOf: _title, closeTooltip: _l10n.actionCloseTab, onClose: _close),
         const Divider(height: 1),
+        if (doc.external != ExternalChange.none) _externalBar(doc),
         Expanded(
           // 미리 보기 동안에도 편집기를 없애지 않고 가린다: 돌아오면 커서·스크롤이 그대로이고,
           // 편집기를 새로 만들며 생기는 컨트롤러 알림이 화면을 그리는 도중에 오지 않는다.
@@ -683,35 +829,43 @@ class _TabStrip extends StatelessWidget {
     final docs = workspace.documents;
     return SizedBox(
       height: 36,
-      child: ListView.builder(
+      // 탭을 끌어 순서를 바꾼다 (F-02). 탭 어디를 잡아도 끌리고, 기본 손잡이(Material 아이콘)는 그리지 않는다.
+      child: ReorderableListView.builder(
         scrollDirection: Axis.horizontal,
+        buildDefaultDragHandles: false,
         itemCount: docs.length,
+        onReorderItem: workspace.move,
+        proxyDecorator: (child, index, animation) => Material(type: MaterialType.transparency, child: child),
         itemBuilder: (context, i) {
           final doc = docs[i];
           final selected = identical(doc, workspace.active);
-          return Material(
-            color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
-            child: InkWell(
-              onTap: () => workspace.activate(i),
-              child: Padding(
-                padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
-                child: Row(
-                  children: [
-                    Text(
-                      doc.dirty ? '● ${titleOf(doc)}' : titleOf(doc),
-                      style: AppFonts.userContent.copyWith(
-                        color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
-                        fontStyle: doc.isUntitled ? FontStyle.italic : FontStyle.normal,
+          return ReorderableDragStartListener(
+            key: ValueKey(doc.id),
+            index: i,
+            child: Material(
+              color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
+              child: InkWell(
+                onTap: () => workspace.activate(i),
+                child: Padding(
+                  padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
+                  child: Row(
+                    children: [
+                      Text(
+                        doc.dirty ? '● ${titleOf(doc)}' : titleOf(doc),
+                        style: AppFonts.userContent.copyWith(
+                          color: selected ? scheme.onSurface : scheme.onSurfaceVariant,
+                          fontStyle: doc.isUntitled ? FontStyle.italic : FontStyle.normal,
+                        ),
                       ),
-                    ),
-                    IconButton(
-                      tooltip: closeTooltip,
-                      iconSize: 14,
-                      visualDensity: VisualDensity.compact,
-                      icon: const AppIcon(AppIcons.x),
-                      onPressed: () => onClose(doc),
-                    ),
-                  ],
+                      IconButton(
+                        tooltip: closeTooltip,
+                        iconSize: 14,
+                        visualDensity: VisualDensity.compact,
+                        icon: const AppIcon(AppIcons.x),
+                        onPressed: () => onClose(doc),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -773,50 +927,53 @@ class _EditorView extends StatelessWidget {
         },
         style: colors.style(language: document.language, highlightOn: normal, zoom: zoom, editorFont: font),
         indicatorBuilder: (context, editing, chunks, notifier) {
-        document.chunks = chunks;
-        // 줄 번호 칸: 편집기보다 조금 밝거나 어두운 배경, 앞뒤 여백, 접기 표시, 오른쪽 경계선. 끝에 들여쓰기 안내선(폭 0).
-        return Row(
-          children: [
-            DecoratedBox(
-              decoration: BoxDecoration(
-                color: colors.gutterBackground,
-                border: Border(right: BorderSide(color: colors.gutterBorder)),
-              ),
-              child: Row(
-                children: [
-                  SizedBox(width: _gutterStart * zoom),
-                  DefaultCodeLineNumber(
-                    controller: editing,
-                    notifier: notifier,
-                    minNumberCount: 3,
-                    textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
-                    focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
-                  ),
-                  SizedBox(width: _gutterGap * zoom),
-                  if (normal)
-                    DefaultCodeChunkIndicator(
-                      width: 14 * zoom,
-                      controller: chunks,
+          document.chunks = chunks;
+          // 줄 번호 칸: 편집기보다 조금 밝거나 어두운 배경, 앞뒤 여백, 접기 표시, 오른쪽 경계선. 끝에 들여쓰기 안내선(폭 0).
+          return Row(
+            children: [
+              DecoratedBox(
+                decoration: BoxDecoration(
+                  color: colors.gutterBackground,
+                  border: Border(right: BorderSide(color: colors.gutterBorder)),
+                ),
+                child: Row(
+                  children: [
+                    SizedBox(width: _gutterStart * zoom),
+                    DefaultCodeLineNumber(
+                      controller: editing,
                       notifier: notifier,
-                      painter: DefaultCodeChunkIndicatorPainter(color: colors.lineNumber, size: Size.square(8 * zoom)),
-                    )
-                  else
-                    SizedBox(width: 14 * zoom),
-                  SizedBox(width: _gutterEnd * zoom),
-                ],
+                      minNumberCount: 3,
+                      textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
+                      focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
+                    ),
+                    SizedBox(width: _gutterGap * zoom),
+                    if (normal)
+                      DefaultCodeChunkIndicator(
+                        width: 14 * zoom,
+                        controller: chunks,
+                        notifier: notifier,
+                        painter: DefaultCodeChunkIndicatorPainter(
+                          color: colors.lineNumber,
+                          size: Size.square(8 * zoom),
+                        ),
+                      )
+                    else
+                      SizedBox(width: 14 * zoom),
+                    SizedBox(width: _gutterEnd * zoom),
+                  ],
+                ),
               ),
-            ),
-            IndentGuides(
-              editing: editing,
-              indicator: notifier,
-              horizontal: document.scroll.horizontalScroller,
-              charWidth: EditorColors.charWidthOf(editorTextStyle(zoom, font)),
-              textInset: _textInset,
-              colors: colors.guideColors,
-            ),
-          ],
-        );
-      },
+              IndentGuides(
+                editing: editing,
+                indicator: notifier,
+                horizontal: document.scroll.horizontalScroller,
+                charWidth: EditorColors.charWidthOf(editorTextStyle(zoom, font)),
+                textInset: _textInset,
+                colors: colors.guideColors,
+              ),
+            ],
+          );
+        },
       ),
     );
   }

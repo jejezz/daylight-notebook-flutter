@@ -247,8 +247,14 @@ class _Attachment {
     if (doc.dirty) scheduler.changed(doc.id, () => snapshot(doc));
   }
 
+  /// 글을 고치지 않고도 수정됨이 될 수 있다: 인코딩·줄끝 변경, 디스크에서 파일이 지워짐(글이 앱에만 남는다).
+  /// 그때도 백업을 예약한다.
   void _onState() {
-    if (!doc.dirty) unawaited(scheduler.clean(doc.id));
+    if (doc.dirty) {
+      scheduler.changed(doc.id, () => snapshot(doc));
+    } else {
+      unawaited(scheduler.clean(doc.id));
+    }
   }
 
   void detach() {
