@@ -12,6 +12,7 @@ import '../theme/app_theme.dart';
 import 'editor_document.dart';
 import 'file_language.dart';
 import 'folding.dart';
+import '../theme/app_icons.dart';
 
 /// 인코딩 메뉴에서 고른 것.
 sealed class EncodingAction {
@@ -166,7 +167,7 @@ class StatusBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (!doc.encodingConfident) ...[
-              Icon(Icons.help_outline_rounded, size: 13, color: scheme.tertiary),
+              AppIcon(AppIcons.question, size: 13, color: scheme.tertiary),
               const SizedBox(width: 3),
             ],
             Text(doc.format.encodingLabel),
@@ -192,7 +193,7 @@ class StatusBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (doc.mixedLineEndings) ...[
-              Icon(Icons.warning_amber_rounded, size: 13, color: scheme.tertiary),
+              AppIcon(AppIcons.warning, size: 13, color: scheme.tertiary),
               const SizedBox(width: 3),
             ],
             Text(doc.format.lineEnding.label),
@@ -230,7 +231,7 @@ PopupMenuItem<T> _checkItem<T>(T value, String label, {required bool checked}) =
   padding: _menuPadding,
   child: Row(
     children: [
-      SizedBox(width: 22, child: checked ? const Icon(Icons.check_rounded, size: 16) : null),
+      SizedBox(width: 22, child: checked ? const AppIcon(AppIcons.check, size: 16) : null),
       Text(label, style: const TextStyle(fontSize: 13)),
     ],
   ),

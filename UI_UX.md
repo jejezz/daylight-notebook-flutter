@@ -73,6 +73,13 @@
 - Windows: 이미 실행 중이면 새로 띄우지 않고 그 창에 탭으로 연다.
 - 받은 파일은 끌어다 놓기와 같게 열고(폴더는 건너뜀) 창을 앞으로 가져온다.
 
+## 아이콘
+
+- 앱 안 UI 아이콘은 모두 Phosphor Duotone 이다 (공통 규칙 icons.md 권고). `AppIcon(AppIcons.이름)` 하나로 그리고, 크기·색은 주변 IconTheme 을 따른다.
+- 새 아이콘은 `tool/icons/gen_phosphor.py` 의 `NAMES` 에 더하고 다시 실행한다. release 빌드는 쓰는 글리프만 남긴다 (46개 글리프 8.7 KB).
+- 색 구성·편집기 테마의 색 견본은 아이콘이 아니라 동그라미다.
+- 파일 형식처럼 Phosphor 에 없는 대상이 필요해지면(뷰어, M3) icons.md 의 A(Icons8 Windows 11 Color)를 쓴다.
+
 ## 추가 단축키
 
 | 기능 | macOS | Windows·Linux |

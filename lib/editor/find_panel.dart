@@ -4,9 +4,10 @@ import 'package:re_editor/re_editor.dart';
 
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../theme/app_icons.dart';
 
 // daylight-taskbench lib/editor/find_panel.dart 에서 옮겼다 (FEATURES.md Q-01).
-// [Taskbench에서 달라진 곳] 닫혀 있을 때 높이 0, "찾는 중" 표시(찾기는 isolate 에서 돈다), 결과 없음은 오류색, 상태 칸 폭.
+// [Taskbench에서 달라진 곳] 아이콘은 Phosphor Duotone(AppIcon), 닫혀 있을 때 높이 0, "찾는 중" 표시(찾기는 isolate 에서 돈다), 결과 없음은 오류색, 상태 칸 폭.
 // 정규식 바꾸기의 $1(Q-03)과 단어 단위(Q-02)는 M2.
 
 /// 편집기 위에 뜨는 찾기·바꾸기 줄 (Ctrl/Cmd+F, 바꾸기는 왼쪽 화살표 단추).
@@ -53,7 +54,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
         : l10n.findCount((result?.index ?? 0) + 1, total);
 
     Widget toggle({
-      required IconData icon,
+      required DuotoneIcon icon,
       required String tooltip,
       required bool on,
       required VoidCallback onTap,
@@ -63,7 +64,7 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
         isSelected: on,
         iconSize: 18,
         visualDensity: VisualDensity.compact,
-        icon: Icon(icon),
+        icon: AppIcon(icon),
         onPressed: onTap,
       );
     }
@@ -115,8 +116,8 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                     width: _leadWidth,
                     child: toggle(
                       icon: value.replaceMode
-                          ? Icons.keyboard_arrow_down_rounded
-                          : Icons.keyboard_arrow_right_rounded,
+                          ? AppIcons.caretDown
+                          : AppIcons.caretRight,
                       tooltip: l10n.findToggleReplace,
                       on: false,
                       onTap: controller.toggleMode,
@@ -139,31 +140,31 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                   ),
                 ),
                 toggle(
-                  icon: Icons.text_fields_rounded,
+                  icon: AppIcons.textAa,
                   tooltip: l10n.findMatchCase,
                   on: value.option.caseSensitive,
                   onTap: controller.toggleCaseSensitive,
                 ),
                 toggle(
-                  icon: Icons.code_rounded,
+                  icon: AppIcons.code,
                   tooltip: l10n.findRegex,
                   on: value.option.regex,
                   onTap: controller.toggleRegex,
                 ),
                 toggle(
-                  icon: Icons.arrow_upward_rounded,
+                  icon: AppIcons.arrowUp,
                   tooltip: l10n.findPrevious,
                   on: false,
                   onTap: controller.previousMatch,
                 ),
                 toggle(
-                  icon: Icons.arrow_downward_rounded,
+                  icon: AppIcons.arrowDown,
                   tooltip: l10n.findNext,
                   on: false,
                   onTap: controller.nextMatch,
                 ),
                 toggle(
-                  icon: Icons.close_rounded,
+                  icon: AppIcons.x,
                   tooltip: l10n.findClose,
                   on: false,
                   onTap: controller.close,

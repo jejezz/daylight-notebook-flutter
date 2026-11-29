@@ -4,7 +4,10 @@
 
 릴리스·버전·패키징·정보 창·아이콘·라이선스·UI/UX·글꼴·언어·테마는
 https://github.com/jejezz/application-release-templates/tree/main/conventions
-규약을 따른다. 이 앱에 적용된 규약 버전: conventions-v1 (미적용: README 기능·스크린샷 — 앱 아이콘 소품은 임시)
+규약을 따른다. 이 앱에 적용된 규약 버전: conventions-v1 (미적용: README 기능·스크린샷 — 앱 아이콘 소품은 임시).
+  v1 이후 규약 중 **앱 안 UI 아이콘은 Phosphor Duotone**(icons.md)을 따른다. `phosphor_flutter` 2.1.0 이 Flutter 3.47 에서
+  컴파일되지 않아 그 글꼴을 앱에 두고 `AppIcon` 하나로 그린다 (`lib/theme/app_icons.dart`, `tool/icons/gen_phosphor.py`).
+  `Icons.*`(Material)를 쓰지 않는다 — 시험이 막는다
 
 - 표시 이름 `Daylight Notebook`, 파일 이름 `DaylightNotebook`, 패키지 `daylight_notebook`,
   식별자 `art.zoomon.daylightnotebook` (macOS Debug 빌드는 `.dev`), 저장소 `daylight-notebook-flutter`.

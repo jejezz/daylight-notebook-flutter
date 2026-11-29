@@ -87,6 +87,10 @@ flutter:
         - { asset: assets/fonts/seoul_namsan_regular.ttf, weight: 400 }
         - { asset: assets/fonts/seoul_namsan_bold.ttf, weight: 700 }
         - { asset: assets/fonts/seoul_namsan_extra_bold.ttf, weight: 800 }
+    # 앱 안 UI 아이콘 (Phosphor Duotone, MIT — lib/theme/app_icons.dart, tool/icons/gen_phosphor.py)
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/phosphor_duotone.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

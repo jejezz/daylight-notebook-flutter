@@ -15,14 +15,15 @@ import '../editor/editor_settings.dart';
 import '../editor/editor_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'settings_menus.dart';
+import '../theme/app_icons.dart';
 
 enum SettingsSection {
-  appearance(Icons.palette_outlined),
-  editor(Icons.code_rounded);
+  appearance(AppIcons.palette),
+  editor(AppIcons.code);
 
   const SettingsSection(this.icon);
 
-  final IconData icon;
+  final DuotoneIcon icon;
 
   String label(AppLocalizations l10n) => switch (this) {
         appearance => l10n.settingsSectionAppearance,
@@ -107,7 +108,7 @@ class _SettingsDialogState extends State<SettingsDialog> {
                             child: ChoiceChip(
                               selected: s == _section,
                               showCheckmark: false,
-                              avatar: Icon(s.icon, size: 16),
+                              avatar: AppIcon(s.icon, size: 16),
                               label: Text(s.label(l10n)),
                               onSelected: (_) => setState(() => _section = s),
                             ),
@@ -143,7 +144,7 @@ class _SectionTile extends StatelessWidget {
   const _SectionTile({required this.selected, required this.icon, required this.label, required this.onTap});
 
   final bool selected;
-  final IconData icon;
+  final DuotoneIcon icon;
   final String label;
   final VoidCallback onTap;
 
@@ -161,7 +162,7 @@ class _SectionTile extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(icon, size: 20, color: color),
+            AppIcon(icon, size: 20, color: color),
             const SizedBox(width: 10),
             Expanded(child: Text(label, style: TextStyle(color: selected ? scheme.onSurface : color))),
           ],
@@ -227,7 +228,11 @@ class _EditorSection extends StatelessWidget {
                         borderRadius: BorderRadius.circular(4),
                         border: Border.all(color: scheme.outlineVariant),
                       ),
-                      child: Icon(Icons.circle, size: 7, color: keyword),
+                      child: Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(color: keyword, shape: BoxShape.circle),
+                      ),
                     ),
                     label: Text(theme == EditorColorTheme.app ? l10n.editorThemeApp : theme.label),
                     onSelected: (_) => settings.setColorTheme(theme),

@@ -31,6 +31,7 @@ import 'indent_guides.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'workspace.dart';
+import '../theme/app_icons.dart';
 
 typedef PickOpenPath = Future<String?> Function();
 typedef PickSavePath = Future<String?> Function(String suggestedName);
@@ -365,34 +366,34 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                       if (!_ws.isEmpty) ...[
                         IconButton(
                           tooltip: _l10n.actionOpen,
-                          icon: const Icon(Icons.folder_open_rounded),
+                          icon: const AppIcon(AppIcons.folderOpen),
                           onPressed: _open,
                         ),
                         IconButton(
                           tooltip: _l10n.actionNewFile,
-                          icon: const Icon(Icons.note_add_outlined),
+                          icon: const AppIcon(AppIcons.filePlus),
                           onPressed: _newFile,
                         ),
                         IconButton(
                           tooltip: _l10n.actionFromClipboard,
-                          icon: const Icon(Icons.content_paste_go_rounded),
+                          icon: const AppIcon(AppIcons.clipboardText),
                           onPressed: _fromClipboard,
                         ),
                         IconButton(
                           tooltip: _l10n.actionFind,
-                          icon: const Icon(Icons.search_rounded),
+                          icon: const AppIcon(AppIcons.magnifyingGlass),
                           onPressed: () => _ws.active?.find.findMode(),
                         ),
                         const SizedBox(width: AppSpacing.sm),
                       ],
                       IconButton(
                         tooltip: _l10n.settingsTooltip,
-                        icon: const Icon(Icons.settings_rounded),
+                        icon: const AppIcon(AppIcons.gear),
                         onPressed: () => showSettingsDialog(context),
                       ),
                       IconButton(
                         tooltip: _l10n.aboutTooltip,
-                        icon: const Icon(Icons.info_outline_rounded),
+                        icon: const AppIcon(AppIcons.info),
                         onPressed: widget.onAbout,
                       ),
                       const SizedBox(width: AppSpacing.sm),
@@ -441,8 +442,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.file_download_outlined,
+          AppIcon(
+            AppIcons.downloadSimple,
             size: 48,
             color: _dragging ? scheme.primary : scheme.onSurfaceVariant.withValues(alpha: 0.6),
           ),
@@ -462,17 +463,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
             children: [
               FilledButton.icon(
                 onPressed: _open,
-                icon: const Icon(Icons.folder_open_rounded),
+                icon: const AppIcon(AppIcons.folderOpen),
                 label: Text(_l10n.actionOpen),
               ),
               OutlinedButton.icon(
                 onPressed: _newFile,
-                icon: const Icon(Icons.note_add_outlined),
+                icon: const AppIcon(AppIcons.filePlus),
                 label: Text(_l10n.actionNewFile),
               ),
               OutlinedButton.icon(
                 onPressed: _fromClipboard,
-                icon: const Icon(Icons.content_paste_go_rounded),
+                icon: const AppIcon(AppIcons.clipboardText),
                 label: Text(_l10n.actionFromClipboard),
               ),
             ],
@@ -521,7 +522,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
           padding: const EdgeInsets.only(left: AppSpacing.sm, top: AppSpacing.xs, bottom: AppSpacing.xs),
           child: Row(
             children: [
-              Icon(Icons.description_outlined, size: 18, color: scheme.onSurfaceVariant),
+              AppIcon(AppIcons.fileText, size: 18, color: scheme.onSurfaceVariant),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
@@ -547,7 +548,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 tooltip: _l10n.recentRemove,
                 iconSize: 16,
                 visualDensity: VisualDensity.compact,
-                icon: const Icon(Icons.close_rounded),
+                icon: const AppIcon(AppIcons.x),
                 onPressed: () => _ws.recent!.remove(path),
               ),
             ],
@@ -679,7 +680,7 @@ class _TabStrip extends StatelessWidget {
                       tooltip: closeTooltip,
                       iconSize: 14,
                       visualDensity: VisualDensity.compact,
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(AppIcons.x),
                       onPressed: () => onClose(doc),
                     ),
                   ],
