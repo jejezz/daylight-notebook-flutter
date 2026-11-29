@@ -7,9 +7,26 @@
 
 #include "flutter/generated_plugin_registrant.h"
 
+// Single instance and "open this file" requests (FEATURES.md O-02, O-03).
+// Changed from the Flutter template: the application is unique (no
+// G_APPLICATION_NON_UNIQUE) and handles its command line. The first launch
+// passes its arguments to Dart as entrypoint arguments; a later launch is
+// forwarded by GApplication over D-Bus to this process, which turns its file
+// arguments into absolute paths and sends them on the same channel as macOS
+// (AppDelegate.swift) and Windows (single_instance.h):
+// art.zoomon.daylightnotebook/open, method "open", queued until Dart calls
+// "ready" (lib/core/platform/open_requests.dart). Without a D-Bus session the
+// app simply runs as its own primary instance.
+
+static constexpr char kOpenChannel[] = "art.zoomon.daylightnotebook/open";
+
 struct _MyApplication {
   GtkApplication parent_instance;
   char** dart_entrypoint_arguments;
+  GtkWindow* window;
+  FlMethodChannel* open_channel;
+  gboolean dart_ready;
+  GPtrArray* pending_paths;  // gchar*, owned
 };
 
 G_DEFINE_TYPE(MyApplication, my_application, GTK_TYPE_APPLICATION)
@@ -19,11 +36,50 @@ static void first_frame_cb(MyApplication* self, FlView* view) {
   gtk_widget_show(gtk_widget_get_toplevel(GTK_WIDGET(view)));
 }
 
+// Sends the queued paths to Dart once it is ready.
+static void flush_open_requests(MyApplication* self) {
+  if (!self->dart_ready || self->open_channel == nullptr ||
+      self->pending_paths->len == 0) {
+    return;
+  }
+  g_autoptr(FlValue) paths = fl_value_new_list();
+  for (guint i = 0; i < self->pending_paths->len; i++) {
+    fl_value_append_take(
+        paths, fl_value_new_string(static_cast<const gchar*>(
+                   g_ptr_array_index(self->pending_paths, i))));
+  }
+  g_ptr_array_set_size(self->pending_paths, 0);
+  fl_method_channel_invoke_method(self->open_channel, "open", paths, nullptr,
+                                  nullptr, nullptr);
+}
+
+static void open_method_call_cb(FlMethodChannel* channel,
+                                FlMethodCall* method_call,
+                                gpointer user_data) {
+  MyApplication* self = MY_APPLICATION(user_data);
+  if (g_strcmp0(fl_method_call_get_name(method_call), "ready") == 0) {
+    self->dart_ready = TRUE;
+    fl_method_call_respond_success(method_call, nullptr, nullptr);
+    flush_open_requests(self);
+  } else {
+    fl_method_call_respond_not_implemented(method_call, nullptr);
+  }
+}
+
 // Implements GApplication::activate.
 static void my_application_activate(GApplication* application) {
   MyApplication* self = MY_APPLICATION(application);
+  if (self->window != nullptr) {
+    // Launched again (from the desktop, or a second launch without files).
+    gtk_window_present(self->window);
+    return;
+  }
   GtkWindow* window =
       GTK_WINDOW(gtk_application_window_new(GTK_APPLICATION(application)));
+  self->window = window;
+  // Cleared when the window goes away, so a late forwarded launch ignores it.
+  g_signal_connect(window, "destroy", G_CALLBACK(gtk_widget_destroyed),
+                   &self->window);
 
   // Use a header bar when running in GNOME as this is the common style used
   // by applications and is the setup most users will be using (e.g. Ubuntu
@@ -75,28 +131,44 @@ static void my_application_activate(GApplication* application) {
 
   fl_register_plugins(FL_PLUGIN_REGISTRY(view));
 
+  g_autoptr(FlStandardMethodCodec) codec = fl_standard_method_codec_new();
+  self->open_channel = fl_method_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)), kOpenChannel,
+      FL_METHOD_CODEC(codec));
+  fl_method_channel_set_method_call_handler(self->open_channel,
+                                            open_method_call_cb, self, nullptr);
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
-// Implements GApplication::local_command_line.
-static gboolean my_application_local_command_line(GApplication* application,
-                                                  gchar*** arguments,
-                                                  int* exit_status) {
+// Implements GApplication::command_line. Runs in the primary instance, for its
+// own launch and for every later launch forwarded to it.
+static gint my_application_command_line(GApplication* application,
+                                        GApplicationCommandLine* command_line) {
   MyApplication* self = MY_APPLICATION(application);
-  // Strip out the first argument as it is the binary name.
-  self->dart_entrypoint_arguments = g_strdupv(*arguments + 1);
-
-  g_autoptr(GError) error = nullptr;
-  if (!g_application_register(application, nullptr, &error)) {
-    g_warning("Failed to register: %s", error->message);
-    *exit_status = 1;
-    return TRUE;
+  gint argc = 0;
+  gchar** argv = g_application_command_line_get_arguments(command_line, &argc);
+  if (self->window == nullptr) {
+    // First launch: Dart reads the files from its entrypoint arguments.
+    // Strip out the first argument as it is the binary name.
+    g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+    self->dart_entrypoint_arguments = g_strdupv(argc > 0 ? argv + 1 : argv);
+    g_application_activate(application);
+  } else {
+    for (gint i = 1; i < argc; i++) {
+      // Options (flutter run adds some) are not files, as in pathsFromArgs.
+      if (argv[i][0] == '\0' || argv[i][0] == '-') continue;
+      // Relative to the directory of the launch that sent them.
+      g_autoptr(GFile) file =
+          g_application_command_line_create_file_for_arg(command_line, argv[i]);
+      gchar* path = g_file_get_path(file);
+      if (path != nullptr) g_ptr_array_add(self->pending_paths, path);
+    }
+    flush_open_requests(self);
+    gtk_window_present(self->window);
   }
-
-  g_application_activate(application);
-  *exit_status = 0;
-
-  return TRUE;
+  g_strfreev(argv);
+  return 0;
 }
 
 // Implements GApplication::startup.
@@ -121,19 +193,22 @@ static void my_application_shutdown(GApplication* application) {
 static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
+  g_clear_object(&self->open_channel);
+  g_clear_pointer(&self->pending_paths, g_ptr_array_unref);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }
 
 static void my_application_class_init(MyApplicationClass* klass) {
   G_APPLICATION_CLASS(klass)->activate = my_application_activate;
-  G_APPLICATION_CLASS(klass)->local_command_line =
-      my_application_local_command_line;
+  G_APPLICATION_CLASS(klass)->command_line = my_application_command_line;
   G_APPLICATION_CLASS(klass)->startup = my_application_startup;
   G_APPLICATION_CLASS(klass)->shutdown = my_application_shutdown;
   G_OBJECT_CLASS(klass)->dispose = my_application_dispose;
 }
 
-static void my_application_init(MyApplication* self) {}
+static void my_application_init(MyApplication* self) {
+  self->pending_paths = g_ptr_array_new_with_free_func(g_free);
+}
 
 MyApplication* my_application_new() {
   // Set the program name to the application ID, which helps various systems
@@ -144,5 +219,6 @@ MyApplication* my_application_new() {
 
   return MY_APPLICATION(g_object_new(my_application_get_type(),
                                      "application-id", APPLICATION_ID, "flags",
-                                     G_APPLICATION_NON_UNIQUE, nullptr));
+                                     G_APPLICATION_HANDLES_COMMAND_LINE,
+                                     nullptr));
 }

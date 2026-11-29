@@ -2,7 +2,8 @@
 //
 // - Windows: 첫 실행의 명령줄 인자, 그리고 이미 실행 중일 때 둘째 실행이 러너(windows/runner/single_instance.h)로 넘긴 경로.
 // - macOS: Finder 의 "다음으로 열기"·더블 클릭·Dock 아이콘에 놓기 (macos/Runner/AppDelegate.swift). 단일 인스턴스는 OS 가 한다.
-// - Linux: 첫 실행의 명령줄 인자. 단일 인스턴스(GApplication)는 아직 없다.
+// - Linux: 첫 실행의 명령줄 인자, 그리고 이미 실행 중일 때 둘째 실행이 D-Bus 로 넘긴 경로 (linux/runner/my_application.cc,
+//   GApplication 단일 인스턴스).
 //
 // 네이티브 쪽은 Dart 가 'ready' 를 보낼 때까지 요청을 쌓아 두었다가 'open' 으로 넘긴다. 이쪽도 화면이 붙기 전에 온 요청은
 // 쌓아 두었다가 [attach] 할 때 넘긴다 — Finder 에서 파일을 열어 앱이 켜지면 요청이 화면보다 먼저 온다.
@@ -29,7 +30,7 @@ class OpenRequests {
     try {
       await _channel.invokeMethod<void>('ready');
     } on MissingPluginException {
-      // 네이티브 쪽이 없는 플랫폼(Linux, 시험): 명령줄 인자만 쓴다.
+      // 네이티브 쪽이 없는 경우(시험): 명령줄 인자만 쓴다.
     } on PlatformException {
       // 마찬가지.
     }
