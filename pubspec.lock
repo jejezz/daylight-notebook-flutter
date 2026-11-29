@@ -498,8 +498,8 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: e6e37abd1c186c102a827c582e1f271284892b0f
-      resolved-ref: e6e37abd1c186c102a827c582e1f271284892b0f
+      ref: "v0.10.0+6"
+      resolved-ref: d5464f8ff9cd53be198edc47e164b613d4852238
       url: "https://github.com/jejezz/daylight-editor-flutter"
     source: git
     version: "0.10.0+6"
