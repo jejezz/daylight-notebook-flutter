@@ -347,7 +347,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get statusLargeFile => '큰 파일';
 
   @override
-  String get statusLargeFileTooltip => '빠르게 편집하도록 구문 강조를 껐습니다';
+  String get statusLargeFileTooltip =>
+      '빠르게 편집하도록 접기·짝 괄호·자동 완성을 껐습니다. 구문 강조는 보이는 부분 둘레만 합니다';
 
   @override
   String get statusLanguageTooltip => '구문 강조 언어 바꾸기';

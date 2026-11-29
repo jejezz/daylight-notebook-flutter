@@ -670,7 +670,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusLargeFileTooltip.
   ///
   /// In ko, this message translates to:
-  /// **'빠르게 편집하도록 구문 강조를 껐습니다'**
+  /// **'빠르게 편집하도록 접기·짝 괄호·자동 완성을 껐습니다. 구문 강조는 보이는 부분 둘레만 합니다'**
   String get statusLargeFileTooltip;
 
   /// No description provided for @statusLanguageTooltip.

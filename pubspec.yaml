@@ -49,7 +49,7 @@ dependencies:
   re_editor:
     git:
       url: https://github.com/jejezz/daylight-editor-flutter
-      ref: v0.10.0+6
+      ref: v0.10.0+7
   re_highlight: ^0.0.3
   file_selector: ^1.1.0
   path_provider: ^2.1.5

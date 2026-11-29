@@ -358,7 +358,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get statusLargeFileTooltip =>
-      'Syntax highlighting is off to keep editing fast';
+      'Folding, bracket matching and word completion are off so editing stays fast. Syntax highlighting covers the visible part';
 
   @override
   String get statusLanguageTooltip => 'Change the highlighting language';

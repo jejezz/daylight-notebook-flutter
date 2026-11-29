@@ -142,8 +142,12 @@ class EditorColors {
     );
   }
 
-  /// 판별된 언어로 편집기 모양을 만든다. [highlightOn] 이 false 면(큰 파일) 강조하지 않는다 —
+  /// 판별된 언어로 편집기 모양을 만든다. [highlightOn] 이 false 면(아주 긴 줄) 강조하지 않는다 —
   /// 강조 규칙을 넘기지 않으면 편집기는 글 전체를 만들지도 않는다 (PLAN.md §3.2 P2).
+  /// [highlightWindowAbove] 줄이 넘는 문서는 보이는 줄 앞뒤 [highlightWindowLines] 줄만 강조한다 (포크 0.10.0+7).
+  static const highlightWindowAbove = 20000;
+  static const highlightWindowLines = 1500;
+
   CodeEditorStyle style({
     required FileLanguage language,
     required bool highlightOn,
@@ -167,7 +171,12 @@ class EditorColors {
       chunkIndicatorColor: lineNumber,
       codeTheme: mode == null
           ? null
-          : CodeHighlightTheme(languages: {language.id: CodeHighlightThemeMode(mode: mode)}, theme: highlight),
+          : CodeHighlightTheme(
+              languages: {language.id: CodeHighlightThemeMode(mode: mode)},
+              theme: highlight,
+              windowAbove: highlightWindowAbove,
+              windowLines: highlightWindowLines,
+            ),
     );
   }
 

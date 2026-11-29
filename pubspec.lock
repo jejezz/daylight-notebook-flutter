@@ -522,11 +522,11 @@ packages:
     dependency: "direct main"
     description:
       path: "."
-      ref: "v0.10.0+6"
-      resolved-ref: d5464f8ff9cd53be198edc47e164b613d4852238
+      ref: "v0.10.0+7"
+      resolved-ref: "001c76a19d9eecec44516d6e55c92e861c2baac7"
       url: "https://github.com/jejezz/daylight-editor-flutter"
     source: git
-    version: "0.10.0+6"
+    version: "0.10.0+7"
   re_highlight:
     dependency: "direct main"
     description:

@@ -283,7 +283,7 @@
   },
   "statusReadOnly": "읽기 전용",
   "statusLargeFile": "큰 파일",
-  "statusLargeFileTooltip": "빠르게 편집하도록 구문 강조를 껐습니다",
+  "statusLargeFileTooltip": "빠르게 편집하도록 접기·짝 괄호·자동 완성을 껐습니다. 구문 강조는 보이는 부분 둘레만 합니다",
   "statusLanguageTooltip": "구문 강조 언어 바꾸기",
   "languagePlain": "일반 텍스트",
   "statusEncodingTooltip": "인코딩: 다시 열기 또는 변환",

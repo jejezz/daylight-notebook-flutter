@@ -1524,7 +1524,12 @@ class _EditorView extends StatelessWidget {
         shortcutOverrideActions: {
           CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
         },
-        style: colors.style(language: document.language, highlightOn: normal, zoom: zoom, editorFont: font),
+        style: colors.style(
+          language: document.language,
+          highlightOn: StatusBar.syntaxOn(document),
+          zoom: zoom,
+          editorFont: font,
+        ),
         indicatorBuilder: (context, editing, chunks, notifier) {
           document.chunks = chunks;
           document.indicator = notifier;

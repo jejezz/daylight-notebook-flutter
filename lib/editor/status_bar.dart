@@ -155,8 +155,12 @@ class StatusBar extends StatelessWidget {
   static bool _large(EditorDocument d) =>
       d.longLines || (d.diskLength != null && sizeClassOf(d.diskLength!) != SizeClass.normal);
 
-  /// 큰 파일이면 강조·접기를 끈다 (PLAN.md §4.3). 편집 화면도 같은 판정을 쓴다.
+  /// 큰 파일이면 접기·짝 괄호·자동 완성을 끈다 (PLAN.md §4.3). 편집 화면도 같은 판정을 쓴다.
   static bool highlightOn(EditorDocument d) => !_large(d);
+
+  /// 구문 강조. 큰 파일(2–50 MB)도 한다 — 2만 줄 넘는 문서는 포크가 보이는 부분 둘레만 강조한다 (M4 3단계, P2).
+  /// 아주 긴 줄이 있는 문서만 끈다 (한 줄을 강조하는 데 오래 걸린다).
+  static bool syntaxOn(EditorDocument d) => !d.longLines;
 
   String _position(AppLocalizations l10n, CodeLineEditingController c) {
     final s = c.selection;
