@@ -68,6 +68,12 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
         ]),
       ],
       [CommandIds.formatDocument, CommandIds.compactJson],
+      [
+        _Sub((l) => l.menuBookmarks, [
+          [CommandIds.toggleBookmark, CommandIds.nextBookmark, CommandIds.previousBookmark],
+          [CommandIds.copyBookmarkedLines, CommandIds.deleteBookmarkedLines, CommandIds.clearBookmarks],
+        ]),
+      ],
     ],
   ),
   (

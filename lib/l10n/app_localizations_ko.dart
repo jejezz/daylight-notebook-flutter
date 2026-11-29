@@ -900,4 +900,30 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get paletteOpenTab => '열린 탭';
+
+  @override
+  String get menuBookmarks => '북마크';
+
+  @override
+  String get menuToggleBookmark => '북마크 켜기·끄기';
+
+  @override
+  String get menuNextBookmark => '다음 북마크';
+
+  @override
+  String get menuPreviousBookmark => '이전 북마크';
+
+  @override
+  String get menuClearBookmarks => '북마크 모두 지우기';
+
+  @override
+  String get menuCopyBookmarkedLines => '북마크한 줄 복사';
+
+  @override
+  String get menuDeleteBookmarkedLines => '북마크한 줄 지우기';
+
+  @override
+  String bookmarksCopied(int count) {
+    return '북마크한 줄 $count개를 복사했습니다';
+  }
 }

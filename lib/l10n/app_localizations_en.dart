@@ -916,4 +916,30 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get paletteOpenTab => 'Open tab';
+
+  @override
+  String get menuBookmarks => 'Bookmarks';
+
+  @override
+  String get menuToggleBookmark => 'Toggle Bookmark';
+
+  @override
+  String get menuNextBookmark => 'Next Bookmark';
+
+  @override
+  String get menuPreviousBookmark => 'Previous Bookmark';
+
+  @override
+  String get menuClearBookmarks => 'Clear All Bookmarks';
+
+  @override
+  String get menuCopyBookmarkedLines => 'Copy Bookmarked Lines';
+
+  @override
+  String get menuDeleteBookmarkedLines => 'Delete Bookmarked Lines';
+
+  @override
+  String bookmarksCopied(int count) {
+    return 'Copied $count bookmarked lines';
+  }
 }

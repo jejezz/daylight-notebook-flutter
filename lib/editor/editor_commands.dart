@@ -42,6 +42,12 @@ abstract final class CommandIds {
   static const kebabCase = 'edit.kebabCase';
   static const constantCase = 'edit.constantCase';
   static const formatDocument = 'edit.formatDocument';
+  static const toggleBookmark = 'edit.toggleBookmark';
+  static const nextBookmark = 'edit.nextBookmark';
+  static const previousBookmark = 'edit.previousBookmark';
+  static const clearBookmarks = 'edit.clearBookmarks';
+  static const copyBookmarkedLines = 'edit.copyBookmarkedLines';
+  static const deleteBookmarkedLines = 'edit.deleteBookmarkedLines';
   static const compactJson = 'edit.compactJson';
   static const zoomIn = 'view.zoomIn';
   static const zoomOut = 'view.zoomOut';
@@ -79,6 +85,9 @@ abstract interface class EditorCommandHost {
 
   /// 빠른 파일 전환(S-08): 열린 탭과 최근 파일.
   void quickOpen();
+
+  /// 북마크한 줄을 클립보드에 (S-06).
+  void copyBookmarkedLines(EditorDocument doc);
 }
 
 typedef _K = LogicalKeyboardKey;
@@ -272,6 +281,48 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuConstantCase,
       enabled: editable,
       run: () => withDoc((d) => changeCaseIn(d, TextCase.constant)),
+    ),
+    // 북마크 (S-06): Notepad++ 와 같은 키. 북마크가 없으면 아무것도 하지 않는다 (북마크가 바뀔 때마다 단축키 표를
+    // 다시 만들지 않으려고, 문서가 있으면 늘 켜 둔다).
+    Command(
+      id: CommandIds.toggleBookmark,
+      label: (l) => l.menuToggleBookmark,
+      keys: const [CommandKey(_K.f2, mod: true)],
+      enabled: hasDoc,
+      run: () =>
+          withDoc((d) => d.toggleBookmark(realLineOf(d.controller.codeLines, d.controller.selection.extentIndex))),
+    ),
+    Command(
+      id: CommandIds.nextBookmark,
+      label: (l) => l.menuNextBookmark,
+      keys: const [CommandKey(_K.f2)],
+      enabled: hasDoc,
+      run: () => withDoc((d) => goToBookmark(d)),
+    ),
+    Command(
+      id: CommandIds.previousBookmark,
+      label: (l) => l.menuPreviousBookmark,
+      keys: const [CommandKey(_K.f2, shift: true)],
+      enabled: hasDoc,
+      run: () => withDoc((d) => goToBookmark(d, backwards: true)),
+    ),
+    Command(
+      id: CommandIds.clearBookmarks,
+      label: (l) => l.menuClearBookmarks,
+      enabled: hasDoc,
+      run: () => withDoc((d) => d.clearBookmarks()),
+    ),
+    Command(
+      id: CommandIds.copyBookmarkedLines,
+      label: (l) => l.menuCopyBookmarkedLines,
+      enabled: hasDoc,
+      run: () => withDoc(h.copyBookmarkedLines),
+    ),
+    Command(
+      id: CommandIds.deleteBookmarkedLines,
+      label: (l) => l.menuDeleteBookmarkedLines,
+      enabled: editable,
+      run: () => withDoc(deleteBookmarkedLines),
     ),
     // 정렬: VS Code 와 같은 ⇧⌥F.
     Command(

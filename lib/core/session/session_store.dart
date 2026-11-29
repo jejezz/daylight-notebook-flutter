@@ -17,6 +17,7 @@ class SessionTab {
     this.language,
     this.topLine,
     this.folds = const [],
+    this.bookmarks = const [],
   });
 
   /// 백업 id 와 같다.
@@ -41,6 +42,9 @@ class SessionTab {
   /// 접혀 있던 구간의 첫 줄들 (실제 줄 번호). 접힌 구간 안에 또 접힌 것은 남기지 않는다.
   final List<int> folds;
 
+  /// 북마크한 줄 (실제 줄 번호, S-06).
+  final List<int> bookmarks;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -52,6 +56,7 @@ class SessionTab {
     if (language != null) 'language': language,
     if (topLine != null) 'top': topLine,
     if (folds.isNotEmpty) 'folds': folds,
+    if (bookmarks.isNotEmpty) 'bookmarks': bookmarks,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -71,6 +76,12 @@ class SessionTab {
           ? [
               for (final f in j['folds'] as List)
                 if (f is int) f,
+            ]
+          : const [],
+      bookmarks: j['bookmarks'] is List
+          ? [
+              for (final b in j['bookmarks'] as List)
+                if (b is int) b,
             ]
           : const [],
     );

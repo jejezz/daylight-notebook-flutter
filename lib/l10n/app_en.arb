@@ -476,5 +476,13 @@
   "paletteCommandHint": "Command name",
   "paletteFileHint": "File name — start with > for commands",
   "paletteNothing": "No matches",
-  "paletteOpenTab": "Open tab"
+  "paletteOpenTab": "Open tab",
+  "menuBookmarks": "Bookmarks",
+  "menuToggleBookmark": "Toggle Bookmark",
+  "menuNextBookmark": "Next Bookmark",
+  "menuPreviousBookmark": "Previous Bookmark",
+  "menuClearBookmarks": "Clear All Bookmarks",
+  "menuCopyBookmarkedLines": "Copy Bookmarked Lines",
+  "menuDeleteBookmarkedLines": "Delete Bookmarked Lines",
+  "bookmarksCopied": "Copied {count} bookmarked lines"
 }

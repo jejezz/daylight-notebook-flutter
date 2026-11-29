@@ -508,5 +508,14 @@
   "paletteCommandHint": "명령 이름 (한글 초성도 된다)",
   "paletteFileHint": "파일 이름 — 명령은 > 로 시작",
   "paletteNothing": "맞는 것이 없습니다",
-  "paletteOpenTab": "열린 탭"
+  "paletteOpenTab": "열린 탭",
+  "menuBookmarks": "북마크",
+  "menuToggleBookmark": "북마크 켜기·끄기",
+  "menuNextBookmark": "다음 북마크",
+  "menuPreviousBookmark": "이전 북마크",
+  "menuClearBookmarks": "북마크 모두 지우기",
+  "menuCopyBookmarkedLines": "북마크한 줄 복사",
+  "menuDeleteBookmarkedLines": "북마크한 줄 지우기",
+  "bookmarksCopied": "북마크한 줄 {count}개를 복사했습니다",
+  "@bookmarksCopied": {"placeholders": {"count": {"type": "int"}}}
 }

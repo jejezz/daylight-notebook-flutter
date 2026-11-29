@@ -1541,6 +1541,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'열린 탭'**
   String get paletteOpenTab;
+
+  /// No description provided for @menuBookmarks.
+  ///
+  /// In ko, this message translates to:
+  /// **'북마크'**
+  String get menuBookmarks;
+
+  /// No description provided for @menuToggleBookmark.
+  ///
+  /// In ko, this message translates to:
+  /// **'북마크 켜기·끄기'**
+  String get menuToggleBookmark;
+
+  /// No description provided for @menuNextBookmark.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 북마크'**
+  String get menuNextBookmark;
+
+  /// No description provided for @menuPreviousBookmark.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 북마크'**
+  String get menuPreviousBookmark;
+
+  /// No description provided for @menuClearBookmarks.
+  ///
+  /// In ko, this message translates to:
+  /// **'북마크 모두 지우기'**
+  String get menuClearBookmarks;
+
+  /// No description provided for @menuCopyBookmarkedLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'북마크한 줄 복사'**
+  String get menuCopyBookmarkedLines;
+
+  /// No description provided for @menuDeleteBookmarkedLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'북마크한 줄 지우기'**
+  String get menuDeleteBookmarkedLines;
+
+  /// No description provided for @bookmarksCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'북마크한 줄 {count}개를 복사했습니다'**
+  String bookmarksCopied(int count);
 }
 
 class _AppLocalizationsDelegate

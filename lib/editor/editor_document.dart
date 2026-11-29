@@ -17,6 +17,7 @@ import '../core/search/search_query.dart';
 import '../core/text/indent.dart';
 import '../core/text/word_index.dart';
 import 'file_language.dart';
+import 'folding.dart';
 
 /// 디스크의 파일이 앱 밖에서 어떻게 달라졌는가 (F-06).
 enum ExternalChange {
@@ -135,6 +136,106 @@ class EditorDocument extends ChangeNotifier {
 
   CodeLineOptions _optionsFor(IndentStyle s) =>
       controller.options.copyWith(indentSize: s.useTabs ? controller.options.indentSize : s.size, useTabs: s.useTabs);
+
+  // ── 북마크 (S-06) ────────────────────────────────────
+
+  /// 북마크한 줄 (실제 줄 번호, 0부터, 오름차순). 접기와 상관없다.
+  List<int> get bookmarks => _bookmarks.keys.toList()..sort();
+
+  /// 실제 줄 → 그 줄의 편집기 줄 객체 (편집 뒤 그 줄을 다시 찾는 데 쓴다. 접혀 있으면 null).
+  final Map<int, CodeLine?> _bookmarks = {};
+
+  /// 북마크가 바뀌면 알린다 (줄 번호 칸이 다시 그린다).
+  Listenable get bookmarkChanges => _bookmarkChanges;
+  final _bookmarkChanges = _Edits();
+
+  bool isBookmarked(int realLine) => _bookmarks.containsKey(realLine);
+
+  void toggleBookmark(int realLine) {
+    if (_bookmarks.remove(realLine) == null) _bookmarks[realLine] = _lineObject(controller.codeLines, realLine);
+    _bookmarkChanges.fire();
+  }
+
+  void clearBookmarks() {
+    if (_bookmarks.isEmpty) return;
+    _bookmarks.clear();
+    _bookmarkChanges.fire();
+  }
+
+  /// 세션에서 되살린 북마크. 없는 줄은 뺀다.
+  void restoreBookmarks(Iterable<int> lines) {
+    final count = controller.codeLines.lineCount;
+    _bookmarks
+      ..clear()
+      ..addAll({
+        for (final l in lines)
+          if (l >= 0 && l < count) l: _lineObject(controller.codeLines, l),
+      });
+    _bookmarkChanges.fire();
+  }
+
+  /// [fromReal] 다음(또는 [backwards] 면 앞)의 북마크. 끝에 닿으면 처음으로 돈다. 없으면 null.
+  int? nextBookmark(int fromReal, {bool backwards = false}) {
+    final all = bookmarks;
+    if (all.isEmpty) return null;
+    if (backwards) {
+      for (final b in all.reversed) {
+        if (b < fromReal) return b;
+      }
+      return all.last;
+    }
+    for (final b in all) {
+      if (b > fromReal) return b;
+    }
+    return all.first;
+  }
+
+  /// 접혀 있지 않으면 실제 줄의 줄 객체.
+  static CodeLine? _lineObject(CodeLines lines, int real) =>
+      lines.lineCount == lines.length && real < lines.length ? lines[real] : null;
+
+  /// 편집 뒤 북마크를 옮긴다 (편집기에 줄 표시 기능이 없어 여기서 맞춘다).
+  /// 1. 그 줄을 고치지 않았으면 같은 줄 객체를 편집 둘레에서 찾아 따라간다.
+  /// 2. 못 찾으면 줄 수로: 편집한 줄 뒤는 늘거나 준 줄 수만큼 옮기고, 지운 줄의 북마크는 없앤다.
+  ///    줄 맨 앞에서 Enter 를 쳤으면(그 줄 글이 아래로 내려가면) 그 줄의 북마크도 내려간다.
+  void _followEdit(CodeLines before, CodeLines after) {
+    final pre = controller.preValue;
+    final oldCount = before.lineCount, newCount = after.lineCount;
+    final delta = newCount - oldCount;
+    final unfolded = after.lineCount == after.length && before.lineCount == before.length;
+    final preSel = pre?.selection ?? controller.selection;
+    final at = preSel.startIndex < controller.selection.startIndex
+        ? preSel.startIndex
+        : controller.selection.startIndex;
+    final editLine = unfolded ? at : realLineOf(after, at);
+    final atLineStart = preSel.isCollapsed && preSel.startOffset == 0 && preSel.startIndex == editLine;
+    final moved = <int, CodeLine?>{};
+    for (final MapEntry(key: b, value: object) in _bookmarks.entries) {
+      int? next;
+      if (unfolded && object != null) {
+        for (final j in {b + delta, b, b - 1, b + 1}) {
+          if (j >= 0 && j < after.length && identical(after[j], object)) {
+            next = j;
+            break;
+          }
+        }
+      }
+      if (next == null) {
+        if (b < editLine || (b == editLine && !(delta > 0 && atLineStart))) {
+          next = b;
+        } else if (delta >= 0) {
+          next = b + delta;
+        } else {
+          next = b <= editLine - delta ? null : b + delta;
+        }
+      }
+      if (next != null && next >= 0 && next < newCount) moved[next] = _lineObject(after, next);
+    }
+    _bookmarks
+      ..clear()
+      ..addAll(moved);
+    _bookmarkChanges.fire();
+  }
 
   /// 단어 자동 완성(E-08)의 후보: 문서 안 낱말. 처음 물을 때 만들기 시작하고(그동안은 비어 있다), 그 뒤로는 입력이
   /// 멈추면 다시 만든다 — 자동 완성을 쓰지 않는 문서는 비용이 없다. 큰 글은 다른 isolate 에서. 큰 파일은 비어 있다.
@@ -317,6 +418,7 @@ class EditorDocument extends ChangeNotifier {
     if (identical(lines, _seen)) return;
     final previous = _seen;
     _seen = lines;
+    if (_bookmarks.isNotEmpty) _followEdit(previous, lines);
     if (_onlyFolded(previous, lines)) {
       // 접기·펴기는 글을 바꾸지 않는다: 수정됨도, 백업도 아니다. 깨끗했으면 새 모양을 기준으로 삼는다.
       if (identical(previous, _saved)) _saved = lines;

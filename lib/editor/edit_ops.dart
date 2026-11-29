@@ -11,6 +11,7 @@ import '../core/document/text_codec.dart';
 import '../core/text/formatters.dart';
 import '../core/text/line_ops.dart';
 import 'editor_document.dart';
+import 'folding.dart';
 
 /// [doc] 에서 [op] 를 한다. 바뀐 것이 없으면 false.
 bool applyLineOpTo(EditorDocument doc, LineOp op) {
@@ -83,6 +84,50 @@ bool changeCaseIn(EditorDocument doc, TextCase kind) {
     extentOffset: endOffset,
   );
   return true;
+}
+
+/// 다음(또는 앞) 북마크로 커서를 옮긴다 (S-06). 접혀 있으면 편다. 북마크가 없으면 false.
+bool goToBookmark(EditorDocument doc, {bool backwards = false}) {
+  final c = doc.controller;
+  final here = realLineOf(c.codeLines, c.selection.extentIndex);
+  final target = doc.nextBookmark(here, backwards: backwards);
+  if (target == null) return false;
+  final line = revealLine(c, doc.chunks, target).clamp(0, c.codeLines.length - 1);
+  c.selection = CodeLineSelection.collapsed(index: line, offset: 0);
+  c.makeCursorCenterIfInvisible();
+  return true;
+}
+
+/// 북마크한 줄의 글 (줄바꿈으로 잇는다).
+String bookmarkedText(EditorDocument doc) {
+  final lines = doc.controller.text.split('\n');
+  return [
+    for (final b in doc.bookmarks)
+      if (b < lines.length) lines[b],
+  ].join('\n');
+}
+
+/// 북마크한 줄을 지운다 (실행 취소 한 번). 지운 줄 수.
+int deleteBookmarkedLines(EditorDocument doc) {
+  final c = doc.controller;
+  final marks = doc.bookmarks.toSet();
+  if (marks.isEmpty) return 0;
+  _selectionUnfolded(c);
+  final lines = c.text.split('\n');
+  final kept = [
+    for (final (i, l) in lines.indexed)
+      if (!marks.contains(i)) l,
+  ];
+  final all = c.codeLines;
+  c.runRevocableOp(
+    () => c.replaceSelection(
+      kept.join('\n'),
+      CodeLineSelection(baseIndex: 0, baseOffset: 0, extentIndex: all.length - 1, extentOffset: all.last.length),
+    ),
+  );
+  doc.clearBookmarks();
+  c.selection = const CodeLineSelection.collapsed(index: 0, offset: 0);
+  return lines.length - kept.length;
 }
 
 /// 정렬(E-09)에 실패한 곳: 문서 안 실제 줄·열 (0부터)과 이유.

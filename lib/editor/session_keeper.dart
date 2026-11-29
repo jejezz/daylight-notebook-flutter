@@ -202,6 +202,7 @@ class SessionKeeper {
       anchorColumn: collapsed ? null : s.baseOffset,
       topLine: d.restoreTopLine ?? realLineOf(lines, d.topIndex.clamp(0, lines.length - 1)),
       folds: d.restoreFolds ?? foldedLines(lines),
+      bookmarks: d.bookmarks,
     );
   }
 
@@ -230,6 +231,7 @@ class SessionKeeper {
       extentIndex: extentLine,
       extentOffset: extentColumn,
     );
+    if (tab.bookmarks.isNotEmpty) doc.restoreBookmarks(tab.bookmarks);
     final folds = [
       for (final f in tab.folds)
         if (f >= 0 && f < count) f,

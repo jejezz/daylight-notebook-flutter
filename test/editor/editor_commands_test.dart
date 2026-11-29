@@ -50,6 +50,8 @@ class FakeHost implements EditorCommandHost {
   void openCommandPalette() => calls.add('palette');
   @override
   void quickOpen() => calls.add('quickOpen');
+  @override
+  void copyBookmarkedLines(EditorDocument doc) => calls.add('copyBookmarks');
 }
 
 void main() {

@@ -179,6 +179,19 @@ void main() {
     c.kill();
   });
 
+  test('bookmarks come back after a quit', () async {
+    File(p('b.txt')).writeAsStringSync('one\ntwo\nthree\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    (await a.workspace.open(p('b.txt'))).toggleBookmark(2);
+    await a.quit();
+    expect(File(p('session.json')).readAsStringSync(), contains('"bookmarks":[2]'));
+    final b = Run(root);
+    await b.keeper.restore();
+    expect(b.workspace.documents.single.bookmarks, [2]);
+    b.kill();
+  });
+
   test('a session without a top line centres the cursor as before; a top line past the end is clamped', () async {
     File(p('s.txt')).writeAsStringSync('a\nb\nc');
     File(p('session.json'))

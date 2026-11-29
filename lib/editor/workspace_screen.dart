@@ -28,6 +28,7 @@ import 'editor_theme.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
+import 'bookmark_margin.dart';
 import 'command_palette.dart';
 import '../l10n/app_localizations_en.dart';
 import 'edit_ops.dart';
@@ -513,6 +514,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
         ];
       },
     );
+  }
+
+  @override
+  void copyBookmarkedLines(EditorDocument doc) {
+    if (doc.bookmarks.isEmpty) return;
+    final text = bookmarkedText(doc);
+    unawaited(Clipboard.setData(ClipboardData(text: text)));
+    _snack(_l10n.bookmarksCopied(doc.bookmarks.length));
   }
 
   void _closeFolderSearch() {
@@ -1120,7 +1129,13 @@ class _EditorView extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    SizedBox(width: _gutterStart * zoom),
+                    // 앞 여백 자리에 북마크 점 (S-06): 줄 번호 칸 폭은 그대로.
+                    BookmarkMargin(
+                      width: _gutterStart * zoom,
+                      document: document,
+                      indicator: notifier,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
                     DefaultCodeLineNumber(
                       controller: editing,
                       notifier: notifier,
