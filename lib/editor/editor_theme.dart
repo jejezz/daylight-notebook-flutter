@@ -87,10 +87,10 @@ class EditorColors {
   final Map<String, TextStyle> highlight;
 
   /// 줄 번호 칸 배경: 편집기 배경을 글자색 쪽으로 조금 옮긴 색 — 어두운 테마에서는 조금 밝게, 밝은 테마에서는 조금 어둡게.
-  Color get gutterBackground => Color.lerp(background, text, 0.045)!;
+  Color get gutterBackground => Color.lerp(background, text, 0.07)!;
 
   /// 줄 번호 칸과 글 사이의 가는 경계선.
-  Color get gutterBorder => text.withValues(alpha: 0.10);
+  Color get gutterBorder => text.withValues(alpha: 0.16);
 
   /// 들여쓰기 안내선의 깊이별 색: 지금 테마의 강조 색들 (V-08).
   List<Color> get guideColors {
