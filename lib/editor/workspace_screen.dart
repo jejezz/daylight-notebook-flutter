@@ -28,6 +28,7 @@ import 'editor_theme.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
+import '../core/search/folder_search.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
 import 'indent_guides.dart';
@@ -114,6 +115,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   void initState() {
     super.initState();
     widget.openRequests?.attach(_onOpenRequest);
+    _folderSearch.attach(_ws, _title);
     _ws.addListener(_publishMenus);
     _ws.recent?.addListener(_publishMenus);
     _publishMenus();
@@ -400,17 +402,64 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     WidgetsBinding.instance.addPostFrameCallback((_) => _folderSearch.queryFocus.requestFocus());
   }
 
+  /// 모두 바꾸기: 열린 문서와 디스크 파일이 각각 어떻게 되는지 알리고 확인을 받는다. 끝나면 다시 찾아 남은 것을 보인다.
+  Future<void> _replaceAllInFolder() async {
+    final files = _folderSearch.files;
+    final open = files.where((f) => _folderSearch.documentOf(f) != null).length;
+    final disk = files.length - open;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_l10n.folderReplaceConfirmTitle),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(_l10n.folderReplaceConfirmBody(files.length, _folderSearch.matchCount)),
+            if (open > 0) ...[const SizedBox(height: AppSpacing.sm), Text(_l10n.folderReplaceConfirmOpen(open))],
+            if (disk > 0) ...[const SizedBox(height: AppSpacing.sm), Text(_l10n.folderReplaceConfirmDisk(disk))],
+          ],
+        ),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(_l10n.commonCancel)),
+          FilledButton(
+            key: const ValueKey('folder-replace-confirm'),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(_l10n.folderReplaceConfirmAction),
+          ),
+        ],
+      ),
+    );
+    if (ok != true || !mounted) return;
+    final summary = await _folderSearch.replaceAll();
+    if (!mounted) return;
+    _snack(
+      [
+        _l10n.folderReplaceDone(summary.count, summary.files),
+        if (summary.anySkipped) _l10n.folderReplaceSkipped(summary.changed, summary.unencodable, summary.failed),
+      ].join('  ·  '),
+    );
+    await _folderSearch.start();
+  }
+
   void _closeFolderSearch() {
     setState(() => _folderSearchOpen = false);
     _ws.active?.focusNode.requestFocus();
   }
 
   /// 결과 줄을 눌렀다: 파일을 열고(열려 있으면 그 탭으로) 일치를 선택해 보인다.
-  Future<void> _openAt(String path, int line, int column, int length) async {
-    await _openPath(path);
+  Future<void> _openAt(FileHits file, int line, int column, int length) async {
+    final open = _folderSearch.documentOf(file);
+    if (open != null) {
+      _ws.activate(_ws.documents.indexOf(open));
+    } else if (file.path.isNotEmpty) {
+      await _openPath(file.path);
+    } else {
+      return; // 찾은 뒤 닫힌 이름 없는 문서
+    }
     if (!mounted) return;
     final doc = _ws.active;
-    if (doc == null || doc.path != path) return;
+    if (doc == null || (open != null ? doc != open : doc.path != file.path)) return;
     final c = doc.controller;
     final l = revealLine(c, doc.chunks, line.clamp(0, c.codeLines.lineCount - 1)).clamp(0, c.codeLines.length - 1);
     final start = column.clamp(0, c.codeLines[l].length);
@@ -523,7 +572,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                         if (_folderSearchOpen)
                           FolderSearchPanel(
                             controller: _folderSearch,
-                            onOpen: (path, line, column, length) => unawaited(_openAt(path, line, column, length)),
+                            onOpen: (file, line, column, length) => unawaited(_openAt(file, line, column, length)),
+                            onReplaceAll: () => unawaited(_replaceAllInFolder()),
                             onClose: _closeFolderSearch,
                             onPickFolder: () =>
                                 widget.pickFolder(_folderSearch.folder.text.isEmpty ? null : _folderSearch.folder.text),

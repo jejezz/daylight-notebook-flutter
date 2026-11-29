@@ -133,4 +133,89 @@ void main() {
     final start = tester.widget<IconButton>(find.byKey(const ValueKey('folder-search-start')));
     expect(start.onPressed, isNull);
   });
+
+  testWidgets('an open file is searched from the editor, unsaved edits included, and not twice', (tester) async {
+    await pump(tester);
+    final main = await tester.runAsync(() => ws.open('${project.path}/main.dart'));
+    main!.controller.text = 'void main() {\n  print(needle);\n  // needle added, not saved\n}\n';
+    await settle(tester);
+    await shortcut(tester);
+    await tester.enterText(find.byKey(const ValueKey('folder-search-query')), 'needle');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await waitForSearch(tester);
+    final controller = tester.widget<FolderSearchPanel>(find.byType(FolderSearchPanel)).controller;
+    expect(
+      [for (final f in controller.files) (f.relative, f.matches, f.documentId != null)],
+      [('main.dart', 2, true), ('lib/util.dart', 2, false)],
+    );
+  });
+
+  testWidgets('replace all: open files change in the editor (undoable), others on disk; removed files stay', (
+    tester,
+  ) async {
+    File('${project.path}/notes.md').writeAsStringSync('a needle in notes\n');
+    await pump(tester);
+    final main = await tester.runAsync(() => ws.open('${project.path}/main.dart'));
+    await settle(tester);
+    await shortcut(tester);
+    await tester.tap(find.byKey(const ValueKey('folder-search-toggle-replace')));
+    await settle(tester);
+    await tester.enterText(find.byKey(const ValueKey('folder-search-query')), 'needle');
+    await tester.enterText(find.byKey(const ValueKey('folder-search-replace')), 'pin');
+    await tester.tap(find.byKey(const ValueKey('folder-search-start')));
+    await waitForSearch(tester);
+    final controller = tester.widget<FolderSearchPanel>(find.byType(FolderSearchPanel)).controller;
+    expect(controller.files.length, 3);
+    // 미리보기: 바뀔 글이 보인다.
+    expect(find.textContaining('pin'), findsWidgets);
+
+    // notes.md 는 결과에서 빼서 그대로 둔다. 목록이 패널보다 길어 먼저 모두 접는다.
+    await tester.tap(find.byTooltip('모두 접기'));
+    await settle(tester);
+    await tester.tap(find.byKey(ValueKey('folder-search-remove-${project.path}/notes.md')));
+    await settle(tester);
+    await tester.tap(find.byKey(const ValueKey('folder-search-replace-all')));
+    await settle(tester);
+    expect(find.textContaining('파일 2개에서 일치 3개'), findsOneWidget);
+    expect(find.textContaining('열린 문서 1개'), findsOneWidget);
+    expect(find.textContaining('디스크의 파일 1개'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('folder-replace-confirm')));
+    for (var i = 0; i < 50 && File('${project.path}/lib/util.dart').readAsStringSync().contains('needle'); i++) {
+      await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+      await tester.pump();
+    }
+    await waitForSearch(tester);
+
+    expect(File('${project.path}/lib/util.dart').readAsStringSync(), '// pin here\nfinal x = 1; // and pin again\n');
+    expect(File('${project.path}/notes.md').readAsStringSync(), 'a needle in notes\n', reason: 'removed from results');
+    expect(File('${project.path}/main.dart').readAsStringSync(), contains('needle'), reason: 'open: not saved');
+    expect(main!.controller.text, contains('print(pin)'));
+    expect(main.dirty, isTrue);
+    expect(find.textContaining('3개를 바꿨습니다'), findsOneWidget);
+    // 다시 찾으면 남은 것은 결과에서 뺐던 notes.md 뿐이다.
+    expect([for (final f in controller.files) f.relative], ['notes.md']);
+    main.controller.undo();
+    expect(main.controller.text, contains('print(needle)'));
+  });
+
+  testWidgets('open documents scope finds text in untitled tabs; a result switches to that tab', (tester) async {
+    await pump(tester);
+    ws.newFile().controller.text = 'first needle\n';
+    await tester.runAsync(() => ws.open('${project.path}/notes.md'));
+    await settle(tester);
+    await shortcut(tester);
+    await tester.tap(find.text('열린 문서'));
+    await settle(tester);
+    expect(find.byKey(const ValueKey('folder-search-folder')), findsNothing);
+    await tester.enterText(find.byKey(const ValueKey('folder-search-query')), 'needle');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await waitForSearch(tester);
+    expect(find.text('새 문서 1'), findsWidgets);
+    await tester.tap(find.textContaining('first needle'));
+    await settle(tester);
+    expect(ws.active!.isUntitled, isTrue);
+    expect(ws.active!.controller.selectedText, 'needle');
+    // 시험 환경(Android 로 친다)에서 편집기 커서 깜빡임이 100 ms 타이머를 건다.
+    await tester.pump(const Duration(milliseconds: 200));
+  });
 }

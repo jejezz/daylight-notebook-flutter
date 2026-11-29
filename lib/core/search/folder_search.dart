@@ -24,6 +24,7 @@ class FolderSearchOptions {
     this.exclude = defaultExcludes,
     this.maxFileBytes = DocumentLimits.hugeBytes,
     this.maxMatches = 100000,
+    this.skipPaths = const {},
   });
 
   final String root;
@@ -34,7 +35,17 @@ class FolderSearchOptions {
   final int maxFileBytes;
   final int maxMatches;
 
-  Map<String, Object> toJson() => {'r': root, 'i': include, 'e': exclude, 'b': maxFileBytes, 'm': maxMatches};
+  /// 디스크에서 읽지 않을 파일 (열려 있어 편집기의 글로 따로 찾는 것). 절대 경로.
+  final Set<String> skipPaths;
+
+  Map<String, Object> toJson() => {
+    'r': root,
+    'i': include,
+    'e': exclude,
+    'b': maxFileBytes,
+    'm': maxMatches,
+    'k': [...skipPaths],
+  };
 
   static FolderSearchOptions fromJson(Map<Object?, Object?> j) => FolderSearchOptions(
     root: j['r']! as String,
@@ -42,6 +53,7 @@ class FolderSearchOptions {
     exclude: j['e']! as String,
     maxFileBytes: j['b']! as int,
     maxMatches: j['m']! as int,
+    skipPaths: {...(j['k']! as List).cast<String>()},
   );
 }
 
@@ -57,8 +69,10 @@ final class FileHits extends FolderSearchEvent {
     required this.matches,
     required this.modified,
     required this.length,
+    this.documentId,
   });
 
+  /// 디스크의 파일. 이름 없는 열린 문서면 빈 글.
   final String path;
 
   /// 검색 폴더 기준, 구분자 `/`.
@@ -70,6 +84,12 @@ final class FileHits extends FolderSearchEvent {
   /// 찾을 때의 디스크 상태. 바꾸기 전에 그 사이 바뀌었는지 본다.
   final DateTime modified;
   final int length;
+
+  /// 열린 문서의 글에서 찾았으면 그 문서 id (Q-05, 저장하지 않은 편집). 바꾸기도 편집기에서 한다.
+  final String? documentId;
+
+  /// 목록에서 이 결과를 가리키는 이름.
+  String get key => documentId ?? path;
 }
 
 final class SearchProgress extends FolderSearchEvent {
@@ -312,6 +332,7 @@ void _entry((SendPort, Map<String, Object>, Map<String, Object>) args) {
         walk(e);
       } else if (e is File) {
         if (!include.isEmpty && !include.matches(name, relative)) continue;
+        if (options.skipPaths.isNotEmpty && options.skipPaths.contains(e.absolute.path)) continue;
         searchFile(e, name, relative);
         if (progress.elapsedMilliseconds >= 100) {
           progress.reset();

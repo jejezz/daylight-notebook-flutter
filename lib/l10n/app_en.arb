@@ -423,5 +423,15 @@
   "folderSearchCancelled": "Stopped",
   "folderSearchClose": "Close Find in Folder",
   "folderSearchCollapseAll": "Collapse all",
-  "folderSearchExpandAll": "Expand all"
+  "folderSearchExpandAll": "Expand all",
+  "folderSearchScopeFolder": "Folder",
+  "folderSearchScopeOpen": "Open documents",
+  "folderSearchRemoveFile": "Remove from results (leave unchanged)",
+  "folderReplaceConfirmTitle": "Replace all?",
+  "folderReplaceConfirmBody": "{matches} matches in {files} files will be replaced.",
+  "folderReplaceConfirmOpen": "{count} open documents change in the editor: you can undo, and you save them yourself.",
+  "folderReplaceConfirmDisk": "{count} files on disk are saved right away and cannot be undone.",
+  "folderReplaceConfirmAction": "Replace",
+  "folderReplaceDone": "Replaced {count} in {files} files",
+  "folderReplaceSkipped": "Skipped: {changed} changed meanwhile · {unencodable} cannot hold the text in their encoding · {failed} failed"
 }

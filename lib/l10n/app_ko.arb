@@ -444,5 +444,20 @@
   "@folderSearchSearching": {"placeholders": {"scanned": {"type": "int", "format": "decimalPattern"}}},
   "@folderSearchSummary": {"placeholders": {"matches": {"type": "int", "format": "decimalPattern"}, "matchedFiles": {"type": "int", "format": "decimalPattern"}, "scanned": {"type": "int", "format": "decimalPattern"}, "seconds": {"type": "String"}}},
   "@folderSearchSkipped": {"placeholders": {"binary": {"type": "int", "format": "decimalPattern"}, "large": {"type": "int", "format": "decimalPattern"}, "unreadable": {"type": "int", "format": "decimalPattern"}}},
-  "@folderSearchLimit": {"placeholders": {"limit": {"type": "int", "format": "decimalPattern"}}}
+  "@folderSearchLimit": {"placeholders": {"limit": {"type": "int", "format": "decimalPattern"}}},
+  "folderSearchScopeFolder": "폴더",
+  "folderSearchScopeOpen": "열린 문서",
+  "folderSearchRemoveFile": "결과에서 빼기 (바꾸지 않음)",
+  "folderReplaceConfirmTitle": "모두 바꿀까요?",
+  "folderReplaceConfirmBody": "파일 {files}개에서 일치 {matches}개를 바꿉니다.",
+  "@folderReplaceConfirmBody": {"placeholders": {"files": {"type": "int", "format": "decimalPattern"}, "matches": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceConfirmOpen": "열린 문서 {count}개는 편집기에서 바뀝니다. 실행 취소할 수 있고, 저장은 직접 합니다.",
+  "@folderReplaceConfirmOpen": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceConfirmDisk": "디스크의 파일 {count}개는 바로 저장되며 되돌릴 수 없습니다.",
+  "@folderReplaceConfirmDisk": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceConfirmAction": "바꾸기",
+  "folderReplaceDone": "파일 {files}개에서 {count}개를 바꿨습니다",
+  "@folderReplaceDone": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "files": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceSkipped": "건너뜀: 그 사이 바뀐 파일 {changed} · 인코딩으로 쓸 수 없음 {unencodable} · 실패 {failed}",
+  "@folderReplaceSkipped": {"placeholders": {"changed": {"type": "int", "format": "decimalPattern"}, "unencodable": {"type": "int", "format": "decimalPattern"}, "failed": {"type": "int", "format": "decimalPattern"}}}
 }

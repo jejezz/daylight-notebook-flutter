@@ -1223,6 +1223,66 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'모두 펴기'**
   String get folderSearchExpandAll;
+
+  /// No description provided for @folderSearchScopeFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더'**
+  String get folderSearchScopeFolder;
+
+  /// No description provided for @folderSearchScopeOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'열린 문서'**
+  String get folderSearchScopeOpen;
+
+  /// No description provided for @folderSearchRemoveFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'결과에서 빼기 (바꾸지 않음)'**
+  String get folderSearchRemoveFile;
+
+  /// No description provided for @folderReplaceConfirmTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 바꿀까요?'**
+  String get folderReplaceConfirmTitle;
+
+  /// No description provided for @folderReplaceConfirmBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 {files}개에서 일치 {matches}개를 바꿉니다.'**
+  String folderReplaceConfirmBody(int files, int matches);
+
+  /// No description provided for @folderReplaceConfirmOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'열린 문서 {count}개는 편집기에서 바뀝니다. 실행 취소할 수 있고, 저장은 직접 합니다.'**
+  String folderReplaceConfirmOpen(int count);
+
+  /// No description provided for @folderReplaceConfirmDisk.
+  ///
+  /// In ko, this message translates to:
+  /// **'디스크의 파일 {count}개는 바로 저장되며 되돌릴 수 없습니다.'**
+  String folderReplaceConfirmDisk(int count);
+
+  /// No description provided for @folderReplaceConfirmAction.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get folderReplaceConfirmAction;
+
+  /// No description provided for @folderReplaceDone.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 {files}개에서 {count}개를 바꿨습니다'**
+  String folderReplaceDone(int count, int files);
+
+  /// No description provided for @folderReplaceSkipped.
+  ///
+  /// In ko, this message translates to:
+  /// **'건너뜀: 그 사이 바뀐 파일 {changed} · 인코딩으로 쓸 수 없음 {unencodable} · 실패 {failed}'**
+  String folderReplaceSkipped(int changed, int unencodable, int failed);
 }
 
 class _AppLocalizationsDelegate

@@ -699,4 +699,78 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get folderSearchExpandAll => 'Expand all';
+
+  @override
+  String get folderSearchScopeFolder => 'Folder';
+
+  @override
+  String get folderSearchScopeOpen => 'Open documents';
+
+  @override
+  String get folderSearchRemoveFile => 'Remove from results (leave unchanged)';
+
+  @override
+  String get folderReplaceConfirmTitle => 'Replace all?';
+
+  @override
+  String folderReplaceConfirmBody(int files, int matches) {
+    final intl.NumberFormat filesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String filesString = filesNumberFormat.format(files);
+    final intl.NumberFormat matchesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String matchesString = matchesNumberFormat.format(matches);
+
+    return '$matchesString matches in $filesString files will be replaced.';
+  }
+
+  @override
+  String folderReplaceConfirmOpen(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString open documents change in the editor: you can undo, and you save them yourself.';
+  }
+
+  @override
+  String folderReplaceConfirmDisk(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString files on disk are saved right away and cannot be undone.';
+  }
+
+  @override
+  String get folderReplaceConfirmAction => 'Replace';
+
+  @override
+  String folderReplaceDone(int count, int files) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat filesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String filesString = filesNumberFormat.format(files);
+
+    return 'Replaced $countString in $filesString files';
+  }
+
+  @override
+  String folderReplaceSkipped(int changed, int unencodable, int failed) {
+    final intl.NumberFormat changedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String changedString = changedNumberFormat.format(changed);
+    final intl.NumberFormat unencodableNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String unencodableString = unencodableNumberFormat.format(
+      unencodable,
+    );
+    final intl.NumberFormat failedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String failedString = failedNumberFormat.format(failed);
+
+    return 'Skipped: $changedString changed meanwhile · $unencodableString cannot hold the text in their encoding · $failedString failed';
+  }
 }

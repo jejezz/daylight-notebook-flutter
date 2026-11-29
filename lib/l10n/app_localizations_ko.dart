@@ -683,4 +683,78 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get folderSearchExpandAll => '모두 펴기';
+
+  @override
+  String get folderSearchScopeFolder => '폴더';
+
+  @override
+  String get folderSearchScopeOpen => '열린 문서';
+
+  @override
+  String get folderSearchRemoveFile => '결과에서 빼기 (바꾸지 않음)';
+
+  @override
+  String get folderReplaceConfirmTitle => '모두 바꿀까요?';
+
+  @override
+  String folderReplaceConfirmBody(int files, int matches) {
+    final intl.NumberFormat filesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String filesString = filesNumberFormat.format(files);
+    final intl.NumberFormat matchesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String matchesString = matchesNumberFormat.format(matches);
+
+    return '파일 $filesString개에서 일치 $matchesString개를 바꿉니다.';
+  }
+
+  @override
+  String folderReplaceConfirmOpen(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '열린 문서 $countString개는 편집기에서 바뀝니다. 실행 취소할 수 있고, 저장은 직접 합니다.';
+  }
+
+  @override
+  String folderReplaceConfirmDisk(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '디스크의 파일 $countString개는 바로 저장되며 되돌릴 수 없습니다.';
+  }
+
+  @override
+  String get folderReplaceConfirmAction => '바꾸기';
+
+  @override
+  String folderReplaceDone(int count, int files) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+    final intl.NumberFormat filesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String filesString = filesNumberFormat.format(files);
+
+    return '파일 $filesString개에서 $countString개를 바꿨습니다';
+  }
+
+  @override
+  String folderReplaceSkipped(int changed, int unencodable, int failed) {
+    final intl.NumberFormat changedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String changedString = changedNumberFormat.format(changed);
+    final intl.NumberFormat unencodableNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String unencodableString = unencodableNumberFormat.format(
+      unencodable,
+    );
+    final intl.NumberFormat failedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String failedString = failedNumberFormat.format(failed);
+
+    return '건너뜀: 그 사이 바뀐 파일 $changedString · 인코딩으로 쓸 수 없음 $unencodableString · 실패 $failedString';
+  }
 }
