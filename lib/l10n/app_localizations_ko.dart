@@ -1144,4 +1144,30 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get csvEmpty => '빈 표입니다.';
+
+  @override
+  String get treeExpandAll => '모두 펴기';
+
+  @override
+  String get treeCollapseAll => '모두 접기';
+
+  @override
+  String get treeCopyPath => '경로 복사';
+
+  @override
+  String get treeReveal => '원문으로';
+
+  @override
+  String get treePathCopied => '경로를 복사했습니다.';
+
+  @override
+  String get treeHint => '마디를 누르면 경로, 두 번 누르면 원문의 그 자리로 갑니다.';
+
+  @override
+  String treeError(int line, int column, String reason) {
+    return '읽지 못했습니다: $line줄 $column열 — $reason';
+  }
+
+  @override
+  String get treeRevealError => '원문의 그 자리로';
 }

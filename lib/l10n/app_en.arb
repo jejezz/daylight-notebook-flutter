@@ -552,5 +552,13 @@
   "csvSize": "{rows} rows × {columns} columns",
   "csvUnclosed": "A quote opened in row {row} never closes — the rest is one cell.",
   "csvCell": "Row {row}, column {column}",
-  "csvEmpty": "Empty table."
+  "csvEmpty": "Empty table.",
+  "treeExpandAll": "Expand All",
+  "treeCollapseAll": "Collapse All",
+  "treeCopyPath": "Copy Path",
+  "treeReveal": "Show in Source",
+  "treePathCopied": "Path copied.",
+  "treeHint": "Click a node for its path; double-click to go to it in the source.",
+  "treeError": "Couldn't read it: line {line}, column {column} — {reason}",
+  "treeRevealError": "Go there in the source"
 }

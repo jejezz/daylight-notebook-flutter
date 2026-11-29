@@ -1997,6 +1997,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'빈 표입니다.'**
   String get csvEmpty;
+
+  /// No description provided for @treeExpandAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 펴기'**
+  String get treeExpandAll;
+
+  /// No description provided for @treeCollapseAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 접기'**
+  String get treeCollapseAll;
+
+  /// No description provided for @treeCopyPath.
+  ///
+  /// In ko, this message translates to:
+  /// **'경로 복사'**
+  String get treeCopyPath;
+
+  /// No description provided for @treeReveal.
+  ///
+  /// In ko, this message translates to:
+  /// **'원문으로'**
+  String get treeReveal;
+
+  /// No description provided for @treePathCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'경로를 복사했습니다.'**
+  String get treePathCopied;
+
+  /// No description provided for @treeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'마디를 누르면 경로, 두 번 누르면 원문의 그 자리로 갑니다.'**
+  String get treeHint;
+
+  /// No description provided for @treeError.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽지 못했습니다: {line}줄 {column}열 — {reason}'**
+  String treeError(int line, int column, String reason);
+
+  /// No description provided for @treeRevealError.
+  ///
+  /// In ko, this message translates to:
+  /// **'원문의 그 자리로'**
+  String get treeRevealError;
 }
 
 class _AppLocalizationsDelegate

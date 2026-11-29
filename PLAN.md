@@ -65,7 +65,8 @@
 | 2. 이미지·SVG (W-02, W-03) | 됨 (화면 확인 전): 그림은 앞 바이트로 알아봐(`core/document/image_kind.dart`) 글 없는 "보기만" 문서로 연다 (`EditorDocument.image`, `ReadOnlyReason.image`) — 따로 된 등록부 대신 같은 탭·세션·분할을 쓰고 뷰어 등록부의 `ImageViewer` 가 그린다. 열기·세션 복원은 `Workspace.loadFile` 하나로. SVG 는 글 뷰어(`flutter_svg` 2.5.1). 확대·이동은 `viewers/zoom_canvas.dart` |
 | 3. Hex (W-04) | 됨 (화면 확인 전): `core/document/hex_source.dart` — 64 KB 쪽을 보일 때 읽고 최근 64쪽만 기억, 찾기는 isolate 에서 4 MB 씩 (돌아서 찾기); 바이너리 판별 `looksBinary`(앞 64 KB, decodeText 와 같은 규칙). Hex 문서(`EditorDocument.hex`, 보기만), 보기 메뉴 Hex 로 보기·글로 보기, 세션 `view: hex`. `viewers/hex_view.dart` — 줄 높이 고정 ListView, 고르기·키·오프셋 가기·찾기. 듬성한 1 GB 파일 시험에서 열기·끝으로 가기 3초 안 |
 | 4. CSV (W-05) | 됨 (화면 확인 전): `core/text/csv.dart` — RFC 4180 나누기(닫히지 않은 따옴표 알림), 구분자 감지(줄마다 같은 수), 칸 비교(숫자·글자·빈칸 뒤). `viewers/csv_view.dart` — 머리글 위·행 번호(와 고정한 첫 열) 왼쪽, 머리글 눌러 정렬, 칸 값 보기, 구분자·머리글 바꾸기, 줄 높이 고정 ListView, 512 KB 넘으면 isolate |
-| 5. JSON/XML 트리 (W-06) | 다음 |
+| 5. JSON/XML 트리 (W-06) | 됨 (화면 확인 전): `core/text/tree.dart` — 정렬기와 같은 방식(값 그대로, 실패는 위치·종류)으로 마디 나무, 원문 위치, JSONPath·XPath. `viewers/structure_view.dart` — 펼친 마디만 줄로, 모두 펴기·접기, 경로 복사, 원문으로(`revealOffset`), 오류 위치로. 다시 읽어도 펼친 모양을 경로로 지킴 |
+| 6. 비교 (W-07) | 다음 |
 
 ### 새 컴퓨터에서 시작
 

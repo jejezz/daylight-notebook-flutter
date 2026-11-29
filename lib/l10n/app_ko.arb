@@ -591,5 +591,14 @@
   "@csvUnclosed": {"placeholders": {"row": {"type": "int"}}},
   "csvCell": "{row}행 {column}열",
   "@csvCell": {"placeholders": {"row": {"type": "int"}, "column": {"type": "int"}}},
-  "csvEmpty": "빈 표입니다."
+  "csvEmpty": "빈 표입니다.",
+  "treeExpandAll": "모두 펴기",
+  "treeCollapseAll": "모두 접기",
+  "treeCopyPath": "경로 복사",
+  "treeReveal": "원문으로",
+  "treePathCopied": "경로를 복사했습니다.",
+  "treeHint": "마디를 누르면 경로, 두 번 누르면 원문의 그 자리로 갑니다.",
+  "treeError": "읽지 못했습니다: {line}줄 {column}열 — {reason}",
+  "@treeError": {"placeholders": {"line": {"type": "int"}, "column": {"type": "int"}, "reason": {"type": "String"}}},
+  "treeRevealError": "원문의 그 자리로"
 }

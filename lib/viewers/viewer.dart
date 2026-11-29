@@ -8,12 +8,15 @@
 import 'dart:io';
 
 import 'package:flutter/widgets.dart';
+import 'package:re_editor/re_editor.dart';
 
 import '../editor/editor_document.dart';
+import '../editor/folding.dart';
 import 'csv_view.dart';
 import 'hex_view.dart';
 import 'image_view.dart';
 import 'markdown_view.dart';
+import 'structure_view.dart';
 import 'svg_view.dart';
 
 enum ViewMode { edit, view, split }
@@ -97,6 +100,53 @@ class CsvViewer implements TextViewer {
       CsvView(key: ValueKey('${doc.id}#csv'), text: text, preferTab: _isTsv(doc.path!.toLowerCase()), scroll: scroll);
 }
 
+/// JSON·XML 트리 (W-06). XML 강조를 쓰는 HTML·Vue 는 닫지 않는 태그가 흔해 빼고, 주석이 있는 `.jsonc` 도 뺀다.
+class StructureViewer implements TextViewer {
+  const StructureViewer();
+
+  @override
+  String get id => 'tree';
+
+  static StructureFormat? formatOf(EditorDocument doc) {
+    if (doc.viewOnly) return null;
+    final p = doc.path?.toLowerCase() ?? '';
+    final ext = p.contains('.') ? p.substring(p.lastIndexOf('.') + 1) : '';
+    return switch (doc.language.id) {
+      'json' when ext != 'jsonc' => StructureFormat.json,
+      'xml' when !const {'html', 'htm', 'xhtml', 'vue', 'svg'}.contains(ext) => StructureFormat.xml,
+      _ => null,
+    };
+  }
+
+  @override
+  bool canView(EditorDocument doc) => formatOf(doc) != null;
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) => StructureView(
+    key: ValueKey('${doc.id}#tree'),
+    text: text,
+    format: formatOf(doc)!,
+    onReveal: (offset) => revealOffset(doc, text, offset),
+  );
+}
+
+/// 편집기의 [offset](그 글 [text] 안의 자리)으로 간다: 보기만 하던 중이면 편집으로, 접혀 있으면 펴고, 가운데에 보인다.
+void revealOffset(EditorDocument doc, String text, int offset) {
+  final before = text.substring(0, offset.clamp(0, text.length));
+  final line = '\n'.allMatches(before).length;
+  final column = before.length - (before.lastIndexOf('\n') + 1);
+  if (doc.viewMode == ViewMode.view) doc.setViewMode(ViewMode.edit);
+  final c = doc.controller;
+  if (c.codeLines.length == 0) return;
+  final l = revealLine(c, doc.chunks, line.clamp(0, c.codeLines.lineCount - 1)).clamp(0, c.codeLines.length - 1);
+  final at = column.clamp(0, c.codeLines[l].length);
+  c.selection = CodeLineSelection.collapsed(index: l, offset: at);
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    c.makeCursorCenterIfInvisible();
+    doc.focusNode.requestFocus();
+  });
+}
+
 /// SVG (W-03): 이름이 `.svg` 인 글 문서.
 class SvgViewer implements TextViewer {
   const SvgViewer();
@@ -113,7 +163,14 @@ class SvgViewer implements TextViewer {
 }
 
 /// 등록된 뷰어. 앞의 것이 먼저.
-const List<TextViewer> textViewers = [HexViewer(), ImageViewer(), CsvViewer(), SvgViewer(), MarkdownViewer()];
+const List<TextViewer> textViewers = [
+  HexViewer(),
+  ImageViewer(),
+  CsvViewer(),
+  SvgViewer(),
+  StructureViewer(),
+  MarkdownViewer(),
+];
 
 /// [doc] 을 보일 뷰어. 없으면 null — 편집만 한다.
 TextViewer? viewerFor(EditorDocument doc) {

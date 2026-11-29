@@ -1161,4 +1161,31 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get csvEmpty => 'Empty table.';
+
+  @override
+  String get treeExpandAll => 'Expand All';
+
+  @override
+  String get treeCollapseAll => 'Collapse All';
+
+  @override
+  String get treeCopyPath => 'Copy Path';
+
+  @override
+  String get treeReveal => 'Show in Source';
+
+  @override
+  String get treePathCopied => 'Path copied.';
+
+  @override
+  String get treeHint =>
+      'Click a node for its path; double-click to go to it in the source.';
+
+  @override
+  String treeError(int line, int column, String reason) {
+    return 'Couldn\'t read it: line $line, column $column — $reason';
+  }
+
+  @override
+  String get treeRevealError => 'Go there in the source';
 }
