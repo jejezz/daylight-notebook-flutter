@@ -67,8 +67,9 @@ ArchitecturesInstallIn64BitMode=x64compatible
 [Languages]
 ; Installer text comes from Inno Setup's own translations — don't hardcode
 ; Korean (or English) strings below (conventions/packaging.md §3).
-Name: "english"; MessagesFile: "compiler:Default.isl"
-Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl"
+; The app's own installer strings (Explorer menu labels) are in messages_*.isl next to this file.
+Name: "english"; MessagesFile: "compiler:Default.isl,messages_en.isl"
+Name: "korean"; MessagesFile: "compiler:Languages\Korean.isl,messages_ko.isl"
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -79,6 +80,8 @@ Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExeName}"; Tasks: de
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+; Explorer right-click menu (FEATURES.md O-05), on by default like Notepad++'s "Edit with".
+Name: "contextmenu"; Description: "{cm:ContextMenuTask,{#MyAppName}}"
 
 [Registry]
 ; File associations (FEATURES.md O-03). Like macOS's LSHandlerRank=Alternate (Info.plist): the app is
@@ -203,6 +206,24 @@ Root: HKA; Subkey: "Software\Classes\.diff\OpenWithProgids"; ValueType: string; 
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".diff"; ValueData: ""
 Root: HKA; Subkey: "Software\Classes\.patch\OpenWithProgids"; ValueType: string; ValueName: "{#MyFileName}.Document"; ValueData: ""; Flags: uninsdeletevalue
 Root: HKA; Subkey: "Software\Classes\Applications\{#MyAppExeName}\SupportedTypes"; ValueType: string; ValueName: ".patch"; ValueData: ""
+
+; Explorer right-click menu (FEATURES.md O-05): "Open with Daylight Notebook" on every file, and on folders and
+; folder backgrounds (the folder opens in the sidebar, F-09). Classic verbs: Windows 11 shows them under
+; "Show more options" (the new menu needs a packaged IExplorerCommand). Several selected files start one launch
+; each; the first window takes them all (single_instance.h). Removed on uninstall, or when the task is unticked
+; on a later install.
+Root: HKA; Subkey: "Software\Classes\*\shell\{#MyFileName}"; ValueType: string; ValueName: ""; ValueData: "{cm:OpenWithApp,{#MyAppName}}"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\*\shell\{#MyFileName}"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName},0"; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\*\shell\{#MyFileName}\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\{#MyFileName}"; ValueType: string; ValueName: ""; ValueData: "{cm:OpenFolderWithApp,{#MyAppName}}"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\{#MyFileName}"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName},0"; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\{#MyFileName}\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%1"""; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\{#MyFileName}"; ValueType: string; ValueName: ""; ValueData: "{cm:OpenFolderWithApp,{#MyAppName}}"; Flags: uninsdeletekey; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\{#MyFileName}"; ValueType: string; ValueName: "Icon"; ValueData: "{app}\{#MyAppExeName},0"; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\{#MyFileName}\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExeName}"" ""%V"""; Tasks: contextmenu
+Root: HKA; Subkey: "Software\Classes\*\shell\{#MyFileName}"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\shell\{#MyFileName}"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
+Root: HKA; Subkey: "Software\Classes\Directory\Background\shell\{#MyFileName}"; ValueType: none; Flags: deletekey; Tasks: not contextmenu
 
 [Run]
 Filename: "{app}\{#MyAppExeName}"; Description: "{cm:LaunchProgram,{#StringChange(MyAppName, '&', '&&')}}"; Flags: nowait postinstall skipifsilent
