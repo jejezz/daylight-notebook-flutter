@@ -22,6 +22,24 @@ void main() {
       expect(all(const SearchQuery('a|b', regex: true, wholeWord: true), 'a ab b'), ['a', 'b']);
     });
 
+    test(r'regex \w, \W, \b and \B count Korean as word characters (like Notepad++)', () {
+      expect(all(const SearchQuery(r'\w+', regex: true), '이름=홍길동, name_1'), ['이름', '홍길동', 'name_1']);
+      expect(all(const SearchQuery(r'\W+', regex: true), '한글, 글'), [', ']);
+      expect(all(const SearchQuery(r'\b함수\b', regex: true), '함수 함수를 (함수)'), ['함수', '함수']);
+      expect(all(const SearchQuery(r'함\B', regex: true), '함수 함'), ['함']);
+      expect(all(const SearchQuery(r'[\w.]+', regex: true), '파일.txt 다음'), ['파일.txt', '다음']);
+      expect(all(const SearchQuery(r'(\w+)=(\w+)', regex: true), 'é=ü 가=나'), ['é=ü', '가=나']);
+    });
+
+    test(r'escaped backslashes, \b in a class and other escapes are left alone', () {
+      expect(widenWordClasses(r'\\w'), r'\\w');
+      expect(widenWordClasses(r'[\b]'), r'[\b]');
+      expect(widenWordClasses(r'\d\s\.\n'), r'\d\s\.\n');
+      expect(widenWordClasses('plain'), 'plain');
+      expect(all(const SearchQuery(r'a\\w', regex: true), r'a\w aw'), [r'a\w']);
+      expect(all(const SearchQuery(r'\d+', regex: true), '12 일 3'), ['12', '3']);
+    });
+
     test('a broken regex reports its error', () {
       expect(const SearchQuery('(', regex: true).error, isNotNull);
       expect(const SearchQuery('(').error, isNull, reason: 'plain text never fails');

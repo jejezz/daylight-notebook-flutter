@@ -4,6 +4,8 @@
 // - 단어 단위: 앞뒤가 단어 글자(영문·숫자·_, 라틴 확장·그리스·키릴·가나·한자·한글)가 아닐 때만. 정규식의 유니코드 모드는
 //   쓰지 않는다 — 사용자가 흔히 쓰는 `\-` 같은 이스케이프를 막는다.
 // - ^ 와 $ 는 줄마다 (multiLine).
+// - 정규식의 `\w`·`\W`·`\b`·`\B` 는 한글 등도 단어 글자로 본다 (Notepad++ 와 같다, PLAN 결정 20). Dart(JavaScript) 정규식은
+//   영문·숫자·_ 만 보므로 컴파일 전에 같은 단어 글자 묶음으로 바꿔 쓴다 ([widenWordClasses]).
 
 const _wordChars = r'A-Za-z0-9_À-ɏͰ-ϿЀ-ӿᄀ-ᇿ぀-ヿ㄰-㆏㐀-鿿가-힣豈-﫿';
 
@@ -19,7 +21,7 @@ class SearchQuery {
 
   /// 정규식이 틀렸으면 [FormatException].
   RegExp compile() {
-    var source = regex ? pattern : RegExp.escape(pattern);
+    var source = regex ? widenWordClasses(pattern) : RegExp.escape(pattern);
     if (wholeWord) source = '(?<![$_wordChars])(?:$source)(?![$_wordChars])';
     return RegExp(source, caseSensitive: caseSensitive, multiLine: true);
   }
@@ -55,6 +57,48 @@ class SearchQuery {
 
   @override
   int get hashCode => Object.hash(pattern, caseSensitive, regex, wholeWord);
+}
+
+/// 정규식 [pattern] 의 `\w`·`\W`·`\b`·`\B` 를 한글 등을 포함한 단어 글자 묶음으로 바꾼다.
+///
+/// - 묶음(`[...]`) 밖: `\w` → `[단어]`, `\W` → `[^단어]`, `\b`·`\B` → 단어 글자 기준의 앞뒤 보기.
+/// - 묶음 안: `\w` → 단어 글자 범위 (`[\w-]` 도 된다). `\W` 는 묶음 안에서 뒤집을 수 없어 그대로 둔다.
+///   묶음 안의 `\b` 는 백스페이스라 그대로 둔다.
+/// - `\\w` 처럼 이스케이프된 역슬래시 뒤의 글자는 건드리지 않는다.
+String widenWordClasses(String pattern) {
+  if (!pattern.contains(r'\')) return pattern;
+  const word = '[$_wordChars]';
+  const boundary = '(?:(?<=$word)(?!$word)|(?<!$word)(?=$word))';
+  const notBoundary = '(?:(?<=$word)(?=$word)|(?<!$word)(?!$word))';
+  final out = StringBuffer();
+  var inClass = false;
+  for (var i = 0; i < pattern.length; i++) {
+    final c = pattern[i];
+    if (c == r'\' && i + 1 < pattern.length) {
+      final n = pattern[i + 1];
+      i++;
+      if (inClass) {
+        out.write(n == 'w' ? _wordChars : '\\$n');
+      } else {
+        out.write(switch (n) {
+          'w' => word,
+          'W' => '[^$_wordChars]',
+          'b' => boundary,
+          'B' => notBoundary,
+          _ => '\\$n',
+        });
+      }
+      continue;
+    }
+    // 묶음의 시작과 끝은 Dart(JavaScript) 규칙 그대로: `[]` 는 빈 묶음이다.
+    if (!inClass && c == '[') {
+      inClass = true;
+    } else if (inClass && c == ']') {
+      inClass = false;
+    }
+    out.write(c);
+  }
+  return out.toString();
 }
 
 /// 바꿀 글. 정규식이면 [template] 의 `$1`…`$99`, `$&`(`$0`), `$$`, `\n`, `\t`, `\r`, `\\` 를 푼다 (Q-03).

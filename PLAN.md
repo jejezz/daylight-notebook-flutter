@@ -295,10 +295,9 @@ CP949 는 **자체 변환표**로 변환한다 ([docs/spikes/encoding.md](docs/s
 | 17 | 2026-11-29 | 앱 안 UI 아이콘은 Phosphor Duotone (conventions-v1 이후 규약). `phosphor_flutter` 2.1.0 은 Flutter 3.47 에서 컴파일되지 않아(IconData 상속) 그 글꼴(MIT)을 앱에 두고 const IconData 로 쓴다. Material 아이콘은 쓰지 않는다 |
 | 18 | 2026-11-29 | 짧은 CP949 글이 올바른 UTF-8 이기도 할 때(`홍` = C8 AB): UTF-8 로 읽은 글에 라틴 확장 B·C1 제어 문자가 있으면 CP949, 아니면 2바이트 글자가 16개 이하일 때 UTF-8 로 두되 확신 없음(상태 줄에서 CP949 로 다시 열기). 표본 측정은 [encoding.md](docs/spikes/encoding.md) |
 | 19 | 2026-11-29 | macOS 도 Impeller 를 끄고 Skia(Metal)를 쓴다 (`Info.plist` 의 `FLTEnableImpeller` = false, Windows 와 같음). Impeller 의 한글 글리프 아틀라스가 빈 창에서 16 MB 를 쥐고 있었다: 빈 창 RSS 147 → 125 MB, footprint 104 → 66 MB. 시작·10 MB 열기·입력·찾기 속도는 같다 ([perf.md](docs/spikes/perf.md) "빈 창 메모리는 어디에 쓰나"). 글자 모양은 눈으로 확인. Flutter 가 macOS 의 Skia 를 없애면 이 설정은 무시된다 — Flutter 를 올릴 때마다 다시 잰다 |
+| 20 | 2026-11-29 | 정규식의 `\w`·`\W`·`\b`·`\B` 는 한글 등도 단어 글자로 본다 (Notepad++ 와 같게, 사용자 결정). Dart(JavaScript) 정규식은 영문·숫자·_ 만 보므로 컴파일 전에 단어 단위와 같은 단어 글자 묶음으로 바꿔 쓴다 (`widenWordClasses`, `lib/core/search/search_query.dart`). 묶음의 시작·끝, `\d`, 이스케이프된 역슬래시는 그대로. 10 MB 에서 `\bvalue\b` 140 → 225 ms. 문서 안 찾기 줄(포크)도 같은 규칙을 쓰게 한다 |
 
 ### 아직 정하지 않은 것
-
-- 정규식의 `\w`·`\b`·`\d` 가 한글을 단어 글자로 보지 않는다 (Dart 정규식, 유니코드 모드에서도 같다). Notepad++(Boost)는 본다. 사용자 정규식을 고쳐 쓸지(`\w` → 단어 글자 묶음), 그대로 두고 알릴지. 지금은 그대로 두고 UI_UX.md 에 적었다
 
 - 공개 / 비공개 (공개로 바꾸는 시점; 앱 안의 업데이트 확인은 공개 릴리스를 전제로 한다)
 - PDF 뷰어 포함 여부 (설치 크기와 함께)
