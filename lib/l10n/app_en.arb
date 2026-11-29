@@ -591,5 +591,13 @@
   "hugeNoMatches": "Not found.",
   "hugeMatches": "{count} matches",
   "hugeTruncated": "(stopped at 100,000)",
-  "hugeBadRegex": "Invalid regular expression: {message}"
+  "hugeBadRegex": "Invalid regular expression: {message}",
+  "hugeFollow": "Follow",
+  "hugeFollowTooltip": "Show the end as the file grows (tail -f)",
+  "hugeFollowing": "following",
+  "hugeLevelColors": "Level colors",
+  "hugeFilterHint": "Filter: only lines with this text (with levels: both)",
+  "hugeFiltering": "{count} lines · filtering…",
+  "hugeFiltered": "{count} lines",
+  "hugeFilterTruncated": "(stopped at 1,000,000 lines)"
 }

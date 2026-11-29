@@ -26,6 +26,9 @@ class LineIndex {
   /// 지금까지 센 줄 (끝났으면 파일의 줄 수).
   int lines = 1;
   int indexedBytes = 0;
+
+  /// 색인이 닿은 파일 위치 (다음에 이어서 색인할 곳, W-08).
+  int endOffset = 0;
   bool done = false;
 
   /// [line] 이 든 쪽을 읽을 수 있는지 (그 색인 위치가 있는지).
@@ -42,24 +45,31 @@ class LineIndex {
   _ => (unit: 1, bigEndian: false),
 };
 
-typedef _IndexMessage = ({List<int> checkpoints, int lines, int bytes, bool done});
+typedef _IndexMessage = ({List<int> checkpoints, int lines, int bytes, int end, bool done});
 
 /// [path] 의 줄을 다른 isolate 에서 색인한다. [onProgress] 는 화면 쪽 isolate 에서 불린다. [start] 는 BOM 뒤.
+/// [resume] 이면 [index] 가 닿은 곳([LineIndex.endOffset])부터 이어서 센다 — 파일이 늘었을 때 (로그 따라가기, W-08).
 /// 돌려준 함수를 부르면 멈춘다.
 Future<void Function()> indexLines(
   String path,
   LineIndex index, {
   required TextEncoding encoding,
   int start = 0,
+  bool resume = false,
   required void Function() onProgress,
 }) async {
+  final from = resume ? index.endOffset : start;
+  final firstLine = resume ? index.lines : 1;
+  final bytesBefore = resume ? index.indexedBytes : 0;
+  index.done = false;
   final port = ReceivePort();
   final shape = newlineShape(encoding);
   final every = index.every;
   final isolate = await Isolate.spawn<_IndexJob>(_indexInIsolate, (
     send: port.sendPort,
     path: path,
-    start: start,
+    start: from,
+    firstLine: firstLine,
     unit: shape.unit,
     bigEndian: shape.bigEndian,
     every: every,
@@ -68,7 +78,8 @@ Future<void Function()> indexLines(
     final m = message as _IndexMessage;
     index.checkpoints.addAll(m.checkpoints);
     index.lines = m.lines;
-    index.indexedBytes = m.bytes;
+    index.indexedBytes = bytesBefore + m.bytes;
+    index.endOffset = m.end;
     index.done = m.done;
     onProgress();
     if (m.done) port.close();
@@ -79,7 +90,7 @@ Future<void Function()> indexLines(
   };
 }
 
-typedef _IndexJob = ({SendPort send, String path, int start, int unit, bool bigEndian, int every});
+typedef _IndexJob = ({SendPort send, String path, int start, int firstLine, int unit, bool bigEndian, int every});
 
 /// 색인 isolate 의 일. 받은 값만 쓴다 (화면 쪽의 포트·객체를 잡지 않게 맨 위 함수로).
 void _indexInIsolate(_IndexJob job) {
@@ -89,7 +100,7 @@ void _indexInIsolate(_IndexJob job) {
   try {
     final length = file.lengthSync();
     var pos = job.start;
-    var lines = 1;
+    var lines = job.firstLine;
     var pending = <int>[];
     var lastSent = DateTime.now();
     const chunk = 4 * 1024 * 1024;
@@ -117,12 +128,12 @@ void _indexInIsolate(_IndexJob job) {
       pos += n;
       final now = DateTime.now();
       if (now.difference(lastSent) > const Duration(milliseconds: 100)) {
-        send.send((checkpoints: pending, lines: lines, bytes: pos - job.start, done: false));
+        send.send((checkpoints: pending, lines: lines, bytes: pos - job.start, end: pos, done: false));
         pending = <int>[];
         lastSent = now;
       }
     }
-    send.send((checkpoints: pending, lines: lines, bytes: pos - job.start, done: true));
+    send.send((checkpoints: pending, lines: lines, bytes: pos - job.start, end: pos, done: true));
   } finally {
     file.closeSync();
   }
@@ -171,6 +182,13 @@ class HugeTextSource {
     }
     _request(p);
     return null;
+  }
+
+  /// [line] 이 든 쪽부터 뒤의 기억을 버린다 (파일 끝이 늘었다: 마지막 줄이 길어졌을 수 있다).
+  void invalidateFrom(int line) {
+    final first = line ~/ pageLines;
+    _pages.removeWhere((p, _) => p >= first);
+    onLoaded?.call();
   }
 
   /// 인코딩을 바꿨다: 다시 읽는다.

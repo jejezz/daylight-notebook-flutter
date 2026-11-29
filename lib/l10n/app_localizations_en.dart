@@ -1306,4 +1306,33 @@ class AppLocalizationsEn extends AppLocalizations {
   String hugeBadRegex(String message) {
     return 'Invalid regular expression: $message';
   }
+
+  @override
+  String get hugeFollow => 'Follow';
+
+  @override
+  String get hugeFollowTooltip => 'Show the end as the file grows (tail -f)';
+
+  @override
+  String get hugeFollowing => 'following';
+
+  @override
+  String get hugeLevelColors => 'Level colors';
+
+  @override
+  String get hugeFilterHint =>
+      'Filter: only lines with this text (with levels: both)';
+
+  @override
+  String hugeFiltering(String count) {
+    return '$count lines · filtering…';
+  }
+
+  @override
+  String hugeFiltered(String count) {
+    return '$count lines';
+  }
+
+  @override
+  String get hugeFilterTruncated => '(stopped at 1,000,000 lines)';
 }

@@ -4,6 +4,9 @@
 // 위 칸: 줄로 가기(⌃G 가 이 칸으로), 인코딩 바꾸기(앞부분만 보고 정했으므로).
 // 찾기(Q-07, ⌘F·Ctrl+F): 다른 isolate 에서 파일을 끝까지 훑으며 찾은 것을 조금씩 받는다 (huge_search.dart).
 // Enter·F3 다음, Shift+Enter·⇧F3 이전 — 고른 줄 다음(앞)의 일치로 가고, 끝에서 돈다. 찾은 곳은 줄 안에서 칠한다.
+// 로그 (W-08): 파일이 늘면 늘어난 끝만 이어서 색인하고(줄면 처음부터), "따라가기"면 1초마다 보고 끝을 보인다.
+// 필터: 레벨(ERROR·WARN·INFO·DEBUG)과 글로 걸린 줄만 보인다 — 찾기와 같은 isolate 훑기, 늘어난 끝도 이어서 거른다.
+// 레벨 색: 줄에서 처음 나오는 레벨 낱말로 글자색 (오류 빨강, 경고 주황, 디버그 옅게).
 
 import 'dart:async';
 import 'dart:io';
@@ -23,12 +26,28 @@ import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
 
 class HugeTextView extends StatefulWidget {
-  const HugeTextView({super.key, required this.path, required this.file, required this.length, this.modified});
+  const HugeTextView({
+    super.key,
+    required this.path,
+    required this.file,
+    required this.length,
+    this.modified,
+    this.log = false,
+  });
 
   final String path;
   final HugeFile file;
   final int length;
   final DateTime? modified;
+
+  /// 로그로 보는 중 (W-08, `.log` 파일): 레벨 색을 처음부터 켠다.
+  final bool log;
+
+  /// 따라가기에서 파일 크기를 보는 간격.
+  static const pollInterval = Duration(seconds: 1);
+
+  /// 필터가 거르는 줄 수의 끝.
+  static const maxFilteredLines = 1000000;
 
   @override
   State<HugeTextView> createState() => _HugeTextViewState();
@@ -65,6 +84,20 @@ class _HugeTextViewState extends State<HugeTextView> {
   String? _findError;
   void Function()? _stopSearch;
 
+  // ── 로그 (W-08)
+  late int _length = widget.length;
+  bool _follow = false;
+  Timer? _poll;
+  late bool _levelColors = widget.log || widget.path.toLowerCase().endsWith('.log');
+  final _filter = TextEditingController();
+  final Set<String> _levels = {};
+  SearchQuery? _filterQuery;
+  List<int>? _filtered;
+  bool _filtering = false;
+  bool _filterTruncated = false;
+  void Function()? _stopFilter;
+  Timer? _filterDebounce;
+
   @override
   void initState() {
     super.initState();
@@ -85,7 +118,7 @@ class _HugeTextViewState extends State<HugeTextView> {
         _index,
         encoding: widget.file.encoding,
         start: widget.file.bomLength,
-        onProgress: _onChange,
+        onProgress: _onIndexed,
       ).then((stop) {
         if (mounted) {
           _stopIndexing = stop;
@@ -100,22 +133,207 @@ class _HugeTextViewState extends State<HugeTextView> {
     if (mounted) setState(() {});
   }
 
+  void _onIndexed() {
+    if (!mounted) return;
+    setState(() {});
+    if (_follow) WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
+  }
+
   void _stop() {
     _stopIndexing?.call();
     _stopIndexing = null;
     _stopSearch?.call();
     _stopSearch = null;
+    _stopFilter?.call();
+    _stopFilter = null;
     unawaited(_source.close());
   }
 
+  /// 처음부터 다시 읽는다 (인코딩을 바꿨다, 파일이 줄었거나 다른 것이 됐다).
   void _restart() {
     _stop();
     setState(() {
+      _length = widget.length;
       _hits.clear();
       _searched = null;
       _current = -1;
       _start();
     });
+    if (_filterQuery != null) unawaited(_runFilter(fromLine: 0));
+  }
+
+  // ── 로그 따라가기 (W-08) ─────────────────────────────
+
+  void _setFollow(bool on) {
+    setState(() => _follow = on);
+    _poll?.cancel();
+    _poll = on ? Timer.periodic(HugeTextView.pollInterval, (_) => unawaited(_checkSize())) : null;
+    if (on) _toEnd();
+  }
+
+  Future<void> _checkSize() async {
+    final FileStat stat;
+    try {
+      stat = await File(widget.path).stat();
+    } on FileSystemException {
+      return;
+    }
+    if (!mounted || stat.type == FileSystemEntityType.notFound) return;
+    if (stat.size > _length) {
+      await _grow(stat.size);
+    } else if (stat.size < _length) {
+      _restart(); // 로그를 비웠거나 돌렸다
+    }
+  }
+
+  /// 파일 끝이 늘었다: 늘어난 곳만 이어서 색인하고 거른다. 처음 색인 중이면 그것이 끝난 뒤 다음 확인에서.
+  Future<void> _grow(int newLength) async {
+    if (!_index.done) return;
+    final oldLast = _index.lines - 1;
+    setState(() => _length = newLength);
+    _source.invalidateFrom(oldLast);
+    _stopIndexing?.call();
+    final stop = await indexLines(
+      widget.path,
+      _index,
+      encoding: widget.file.encoding,
+      resume: true,
+      onProgress: _onIndexed,
+    );
+    if (!mounted) {
+      stop();
+      return;
+    }
+    _stopIndexing = stop;
+    if (_filterQuery != null) unawaited(_runFilter(fromLine: oldLast));
+  }
+
+  void _toEnd() {
+    if (!_scroll.hasClients) return;
+    _scroll.jumpTo(_scroll.position.maxScrollExtent);
+  }
+
+  // ── 필터 (W-08) ─────────────────────────────────────
+
+  static const _levelWords = {
+    'ERROR': r'FATAL|CRITICAL|CRIT|SEVERE|ERROR|ERR',
+    'WARN': r'WARNING|WARN',
+    'INFO': r'INFO|NOTICE',
+    'DEBUG': r'DEBUG|TRACE|VERBOSE',
+  };
+
+  static final _levelPattern = RegExp(
+    r'\b(FATAL|CRITICAL|CRIT|SEVERE|ERROR|ERR|WARNING|WARN|INFO|NOTICE|DEBUG|TRACE|VERBOSE)\b',
+    caseSensitive: false,
+  );
+
+  /// 레벨과 글을 정규식 하나로: 둘 다 있으면 둘 다 든 줄 (앞보기 두 개).
+  SearchQuery? _buildFilter() {
+    final text = _filter.text.trim();
+    final levels = [
+      for (final l in _levelWords.keys)
+        if (_levels.contains(l)) _levelWords[l]!,
+    ];
+    if (text.isEmpty && levels.isEmpty) return null;
+    final level = levels.isEmpty ? null : '\\b(?:${levels.join('|')})\\b';
+    final word = text.isEmpty ? null : RegExp.escape(text);
+    // 앞보기만이면 빈 일치라 찾기가 건너뛴다: 줄을 끝까지 먹는다.
+    final pattern = level != null && word != null ? '^(?=.*$level)(?=.*$word).+' : (level ?? word!);
+    return SearchQuery(pattern, regex: true);
+  }
+
+  void _filterChanged() {
+    _filterDebounce?.cancel();
+    _filterDebounce = Timer(const Duration(milliseconds: 300), () => unawaited(_runFilter(fromLine: 0)));
+  }
+
+  /// [fromLine] 부터 거른다 (0 이면 처음부터, 아니면 늘어난 끝: 그 줄이 든 색인 위치부터 다시).
+  Future<void> _runFilter({required int fromLine}) async {
+    final query = _buildFilter();
+    _stopFilter?.call();
+    _stopFilter = null;
+    if (query == null) {
+      setState(() {
+        _filterQuery = null;
+        _filtered = null;
+        _filtering = false;
+      });
+      return;
+    }
+    final every = _index.every;
+    final startLine = fromLine <= 0 ? 0 : (fromLine ~/ every) * every;
+    final startByte = startLine == 0 ? widget.file.bomLength : _index.checkpointFor(startLine);
+    if (startByte == null) return;
+    setState(() {
+      if (_filterQuery != query || startLine == 0) {
+        _filtered = [];
+        _filterTruncated = false;
+      } else {
+        _filtered!.removeWhere((l) => l >= startLine);
+      }
+      _filterQuery = query;
+      _filtering = true;
+    });
+    final stop = await searchHugeFile(
+      widget.path,
+      encoding: widget.file.encoding,
+      start: startByte,
+      startLine: startLine,
+      query: query,
+      maxHits: HugeTextView.maxFilteredLines,
+      onProgress: (p) {
+        if (!mounted || _filterQuery != query) return;
+        final list = _filtered!;
+        setState(() {
+          for (final h in p.hits) {
+            if (list.isEmpty || list.last < h.line) list.add(h.line);
+          }
+          _filtering = !p.done;
+          _filterTruncated = _filterTruncated || p.truncated;
+        });
+        if (_follow) WidgetsBinding.instance.addPostFrameCallback((_) => _toEnd());
+      },
+    );
+    if (!mounted || _filterQuery != query) {
+      stop();
+      return;
+    }
+    _stopFilter = stop;
+  }
+
+  /// 보이는 줄 수 (거르면 걸린 줄 수).
+  int get _rowCount => _filtered?.length ?? _index.lines;
+
+  /// 보이는 [row] 번째의 실제 줄.
+  int _lineAt(int row) => _filtered?[row] ?? row;
+
+  /// 실제 [line] 이 보이는 자리 (거르면 그 줄 또는 그 다음 걸린 줄).
+  int _rowOf(int line) {
+    final f = _filtered;
+    if (f == null) return line;
+    var lo = 0, hi = f.length;
+    while (lo < hi) {
+      final mid = (lo + hi) >> 1;
+      if (f[mid] < line) {
+        lo = mid + 1;
+      } else {
+        hi = mid;
+      }
+    }
+    return lo.clamp(0, f.isEmpty ? 0 : f.length - 1);
+  }
+
+  /// 줄 글자색: 처음 나오는 레벨 낱말.
+  Color? _levelColor(String text, ColorScheme scheme) {
+    if (!_levelColors) return null;
+    final m = _levelPattern.firstMatch(text.length > 300 ? text.substring(0, 300) : text);
+    if (m == null) return null;
+    return switch (m[1]!.toUpperCase()) {
+      'FATAL' || 'CRITICAL' || 'CRIT' || 'SEVERE' || 'ERROR' || 'ERR' => scheme.error,
+      'WARNING' || 'WARN' => Colors.orange.shade700,
+      'DEBUG' || 'TRACE' || 'VERBOSE' => scheme.onSurfaceVariant,
+      _ => null,
+    };
   }
 
   SearchQuery get _query =>
@@ -236,13 +454,22 @@ class _HugeTextViewState extends State<HugeTextView> {
       old.file.removeListener(_restart);
       widget.file.addListener(_restart);
     }
-    if (old.path != widget.path || old.modified != widget.modified || old.length != widget.length) _restart();
+    if (old.path != widget.path) {
+      _restart();
+    } else if (widget.length > _length) {
+      unawaited(_grow(widget.length)); // 디스크 확인(2초)이 늘어난 것을 알렸다
+    } else if (widget.length < _length || (old.modified != widget.modified && widget.length == old.length)) {
+      _restart();
+    }
   }
 
   @override
   void dispose() {
     widget.file.removeListener(_restart);
+    _poll?.cancel();
+    _filterDebounce?.cancel();
     _stop();
+    _filter.dispose();
     _scroll.dispose();
     _horizontal.dispose();
     _focus.dispose();
@@ -256,7 +483,7 @@ class _HugeTextViewState extends State<HugeTextView> {
   void _reveal(int line) {
     if (!_scroll.hasClients) return;
     final p = _scroll.position;
-    final top = line * _rowHeight;
+    final top = _rowOf(line) * _rowHeight;
     if (top < p.pixels || top + _rowHeight > p.pixels + p.viewportDimension) {
       _scroll.jumpTo((top - p.viewportDimension / 3).clamp(0, p.maxScrollExtent));
     }
@@ -300,18 +527,19 @@ class _HugeTextViewState extends State<HugeTextView> {
       return KeyEventResult.handled;
     }
     final page = _scroll.hasClients ? (_scroll.position.viewportDimension / _rowHeight).floor() : 20;
-    final current = _selected ?? 0;
+    // 보이는 줄 단위로 움직인다 (거르면 걸린 줄 사이로).
+    final current = _rowOf(_selected ?? 0);
     final next = switch (k) {
       LogicalKeyboardKey.arrowUp => current - 1,
       LogicalKeyboardKey.arrowDown => current + 1,
       LogicalKeyboardKey.pageUp => current - page,
       LogicalKeyboardKey.pageDown => current + page,
       LogicalKeyboardKey.home when mod => 0,
-      LogicalKeyboardKey.end when mod => _index.lines - 1,
+      LogicalKeyboardKey.end when mod => _rowCount - 1,
       _ => null,
     };
-    if (next == null) return KeyEventResult.ignored;
-    final line = next.clamp(0, _index.lines - 1);
+    if (next == null || _rowCount == 0) return KeyEventResult.ignored;
+    final line = _lineAt(next.clamp(0, _rowCount - 1));
     setState(() {
       _selected = line;
       if (!keys.isShiftPressed) _anchor = line;
@@ -326,7 +554,15 @@ class _HugeTextViewState extends State<HugeTextView> {
     if (a == null || b == null) return;
     final from = a < b ? a : b, to = a < b ? b : a;
     final last = to - from >= 10000 ? from + 9999 : to;
-    final lines = [for (var i = from; i <= last; i++) ?_source.line(i)];
+    // 거르는 중이면 고른 범위 안의 걸린 줄만.
+    final f = _filtered;
+    final wanted = f == null
+        ? [for (var i = from; i <= last; i++) i]
+        : [
+            for (final l in f)
+              if (l >= from && l <= to) l,
+          ].take(10000);
+    final lines = [for (final i in wanted) ?_source.line(i)];
     await Clipboard.setData(ClipboardData(text: lines.join('\n')));
     if (!mounted) return;
     final l10n = AppLocalizations.of(context);
@@ -462,6 +698,64 @@ class _HugeTextViewState extends State<HugeTextView> {
     );
   }
 
+  Widget _filterBar(AppLocalizations l10n, ThemeData theme) {
+    final f = _filtered;
+    final String? status = _filterQuery == null || f == null
+        ? null
+        : [
+            _filtering ? l10n.hugeFiltering(_thousands(f.length)) : l10n.hugeFiltered(_thousands(f.length)),
+            if (_filterTruncated) l10n.hugeFilterTruncated,
+          ].join('  ');
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.sm, 0, AppSpacing.sm, AppSpacing.sm),
+      child: Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const ValueKey('huge-filter'),
+              controller: _filter,
+              style: theme.textTheme.bodySmall,
+              decoration: InputDecoration(
+                hintText: l10n.hugeFilterHint,
+                isDense: true,
+                border: const OutlineInputBorder(),
+                contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm, vertical: AppSpacing.sm),
+              ),
+              onChanged: (_) => _filterChanged(),
+            ),
+          ),
+          const SizedBox(width: AppSpacing.sm),
+          for (final level in _levelWords.keys)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.xs),
+              child: FilterChip(
+                key: ValueKey('huge-level-$level'),
+                label: Text(level),
+                selected: _levels.contains(level),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                onSelected: (v) {
+                  setState(() => v ? _levels.add(level) : _levels.remove(level));
+                  unawaited(_runFilter(fromLine: 0));
+                },
+              ),
+            ),
+          if (status != null)
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 220),
+              child: Text(
+                status,
+                key: const ValueKey('huge-filter-status'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.bodySmall,
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
   static String _size(int bytes) => bytes < 1024 * 1024 * 1024
       ? '${(bytes / 1024 / 1024).toStringAsFixed(1)} MB'
       : '${(bytes / 1024 / 1024 / 1024).toStringAsFixed(2)} GB';
@@ -486,6 +780,7 @@ class _HugeTextViewState extends State<HugeTextView> {
     _rowHeight = measure.height.ceilToDouble() + 2;
     measure.dispose();
     final lines = _index.lines;
+    final rows = _rowCount;
     final numberWidth = charWidth * (_thousands(lines).length + 1) + AppSpacing.md;
     final muted = style.copyWith(color: scheme.onSurfaceVariant);
     final mark = scheme.tertiary.withValues(alpha: 0.3);
@@ -494,8 +789,10 @@ class _HugeTextViewState extends State<HugeTextView> {
     final from = a == null || b == null ? -1 : (a < b ? a : b);
     final to = a == null || b == null ? -2 : (a < b ? b : a);
 
-    Widget row(BuildContext context, int i) {
+    Widget row(BuildContext context, int r) {
+      final i = _lineAt(r);
       final text = _source.line(i);
+      final color = text == null ? null : _levelColor(text, scheme);
       if (text != null && text.length > _longest) {
         // 보인 줄 가운데 가장 긴 것만큼 옆으로 밀 수 있게 (2천 자까지).
         final grow = text.length.clamp(0, 2000);
@@ -523,7 +820,7 @@ class _HugeTextViewState extends State<HugeTextView> {
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Text.rich(
-                  _spans(text ?? '', i, style, mark, markCurrent),
+                  _spans(text ?? '', i, color == null ? style : style.copyWith(color: color), mark, markCurrent),
                   maxLines: 1,
                   softWrap: false,
                   overflow: TextOverflow.clip,
@@ -539,8 +836,9 @@ class _HugeTextViewState extends State<HugeTextView> {
       if (_index.done)
         l10n.hugeLines(_thousands(lines))
       else
-        l10n.hugeIndexing((_index.indexedBytes * 100 / (widget.length == 0 ? 1 : widget.length)).floor()),
-      _size(widget.length),
+        l10n.hugeIndexing((_index.indexedBytes * 100 / (_length == 0 ? 1 : _length)).floor()),
+      _size(_length),
+      if (_follow) l10n.hugeFollowing,
       widget.file.encoding.label,
       l10n.readOnlyTooLargeShort,
     ].join('  ·  ');
@@ -590,6 +888,25 @@ class _HugeTextViewState extends State<HugeTextView> {
                       ),
                     ),
                   ),
+                  const SizedBox(width: AppSpacing.sm),
+                  FilterChip(
+                    key: const ValueKey('huge-follow'),
+                    label: Text(l10n.hugeFollow),
+                    tooltip: l10n.hugeFollowTooltip,
+                    selected: _follow,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: _setFollow,
+                  ),
+                  const SizedBox(width: AppSpacing.xs),
+                  FilterChip(
+                    key: const ValueKey('huge-level-colors'),
+                    label: Text(l10n.hugeLevelColors),
+                    selected: _levelColors,
+                    showCheckmark: false,
+                    visualDensity: VisualDensity.compact,
+                    onSelected: (v) => setState(() => _levelColors = v),
+                  ),
                   const Spacer(),
                   if (_message case final m?)
                     Text(
@@ -601,6 +918,7 @@ class _HugeTextViewState extends State<HugeTextView> {
               ),
             ),
             _findBar(l10n, theme),
+            _filterBar(l10n, theme),
             const Divider(height: 1),
             Expanded(
               child: LayoutBuilder(
@@ -621,7 +939,7 @@ class _HugeTextViewState extends State<HugeTextView> {
                             key: const ValueKey('huge-rows'),
                             controller: _scroll,
                             itemExtent: _rowHeight,
-                            itemCount: lines,
+                            itemCount: rows,
                             padding: const EdgeInsets.only(right: AppSpacing.md),
                             itemBuilder: row,
                           ),

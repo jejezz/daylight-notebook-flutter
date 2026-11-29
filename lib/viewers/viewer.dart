@@ -12,6 +12,8 @@ import 'package:re_editor/re_editor.dart';
 
 import '../editor/editor_document.dart';
 import '../editor/folding.dart';
+import '../editor/huge_file.dart';
+import '../core/document/text_format.dart';
 import 'compare_view.dart';
 import 'csv_view.dart';
 import 'hex_view.dart';
@@ -117,6 +119,42 @@ class HugeTextViewer implements TextViewer {
   );
 }
 
+/// 로그 (W-08): `.log`·`.out` 글 문서를 👁 로 초대형 보기와 같은 화면에 — 따라가기·필터·레벨 색.
+/// 디스크의 파일을 읽으므로 저장하지 않은 고침은 보이지 않는다.
+class LogViewer implements TextViewer {
+  const LogViewer();
+
+  @override
+  String get id => 'log';
+
+  static final _files = Expando<HugeFile>('log-file');
+
+  @override
+  bool canView(EditorDocument doc) {
+    final p = doc.path?.toLowerCase();
+    return !doc.viewOnly && p != null && (p.endsWith('.log') || p.endsWith('.out'));
+  }
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) {
+    final format = doc.format;
+    final bom = !format.bom
+        ? 0
+        : format.encoding == TextEncoding.utf8
+        ? 3
+        : 2;
+    final file = _files[doc] ??= HugeFile(format.encoding, bomLength: bom);
+    return HugeTextView(
+      key: ValueKey('${doc.id}#log'),
+      path: doc.path!,
+      file: file,
+      length: doc.diskLength ?? File(doc.path!).lengthSync(),
+      modified: doc.diskModified,
+      log: true,
+    );
+  }
+}
+
 /// CSV·TSV (W-05): 이름이 `.csv`·`.tsv`·`.tab` 인 글 문서.
 class CsvViewer implements TextViewer {
   const CsvViewer();
@@ -206,6 +244,7 @@ const List<TextViewer> textViewers = [
   HexViewer(),
   ImageViewer(),
   CsvViewer(),
+  LogViewer(),
   SvgViewer(),
   StructureViewer(),
   MarkdownViewer(),

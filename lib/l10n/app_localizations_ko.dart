@@ -1285,4 +1285,32 @@ class AppLocalizationsKo extends AppLocalizations {
   String hugeBadRegex(String message) {
     return '정규식이 틀렸습니다: $message';
   }
+
+  @override
+  String get hugeFollow => '따라가기';
+
+  @override
+  String get hugeFollowTooltip => '파일이 늘면 끝을 보인다 (tail -f)';
+
+  @override
+  String get hugeFollowing => '따라가는 중';
+
+  @override
+  String get hugeLevelColors => '레벨 색';
+
+  @override
+  String get hugeFilterHint => '필터: 이 글이 든 줄만 (레벨과 함께 쓰면 둘 다)';
+
+  @override
+  String hugeFiltering(String count) {
+    return '$count줄 걸림 · 거르는 중…';
+  }
+
+  @override
+  String hugeFiltered(String count) {
+    return '$count줄 걸림';
+  }
+
+  @override
+  String get hugeFilterTruncated => '(100만 줄에서 멈춤)';
 }

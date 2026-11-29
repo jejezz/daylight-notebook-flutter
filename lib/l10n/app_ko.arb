@@ -642,5 +642,15 @@
   "@hugeMatches": {"placeholders": {"count": {"type": "int"}}},
   "hugeTruncated": "(10만 개에서 멈춤)",
   "hugeBadRegex": "정규식이 틀렸습니다: {message}",
-  "@hugeBadRegex": {"placeholders": {"message": {"type": "String"}}}
+  "@hugeBadRegex": {"placeholders": {"message": {"type": "String"}}},
+  "hugeFollow": "따라가기",
+  "hugeFollowTooltip": "파일이 늘면 끝을 보인다 (tail -f)",
+  "hugeFollowing": "따라가는 중",
+  "hugeLevelColors": "레벨 색",
+  "hugeFilterHint": "필터: 이 글이 든 줄만 (레벨과 함께 쓰면 둘 다)",
+  "hugeFiltering": "{count}줄 걸림 · 거르는 중…",
+  "@hugeFiltering": {"placeholders": {"count": {"type": "String"}}},
+  "hugeFiltered": "{count}줄 걸림",
+  "@hugeFiltered": {"placeholders": {"count": {"type": "String"}}},
+  "hugeFilterTruncated": "(100만 줄에서 멈춤)"
 }

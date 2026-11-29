@@ -34,13 +34,23 @@ class HugeHit {
 /// 찾기 진행. [hits] 는 지난번 뒤로 새로 찾은 것만.
 typedef HugeSearchProgress = ({List<HugeHit> hits, int scannedBytes, bool done, bool truncated});
 
-typedef _Job = ({SendPort send, String path, int start, String encoding, Map<String, Object> query, int maxHits});
+typedef _Job = ({
+  SendPort send,
+  String path,
+  int start,
+  int startLine,
+  String encoding,
+  Map<String, Object> query,
+  int maxHits,
+});
 
-/// [path] 에서 [query] 를 찾기 시작한다. [onProgress] 는 화면 쪽에서 불린다. 돌려준 함수를 부르면 멈춘다.
+/// [path] 에서 [query] 를 찾기 시작한다. [start] 바이트가 [startLine] 번째 줄의 시작이다 (늘어난 끝만 찾을 때).
+/// [onProgress] 는 화면 쪽에서 불린다. 돌려준 함수를 부르면 멈춘다.
 Future<void Function()> searchHugeFile(
   String path, {
   required TextEncoding encoding,
   int start = 0,
+  int startLine = 0,
   required SearchQuery query,
   int maxHits = 100000,
   required void Function(HugeSearchProgress progress) onProgress,
@@ -50,6 +60,7 @@ Future<void Function()> searchHugeFile(
     send: port.sendPort,
     path: path,
     start: start,
+    startLine: startLine,
     encoding: encoding.name,
     query: query.toJson(),
     maxHits: maxHits,
@@ -75,7 +86,7 @@ void _search(_Job job) {
   var total = 0;
   var lastSent = DateTime.now();
   var truncated = false;
-  var lineBase = 0;
+  var lineBase = job.startLine;
   var scanned = 0;
   void flush({required bool done}) {
     job.send.send((hits: pending, scanned: scanned, done: done, truncated: truncated));

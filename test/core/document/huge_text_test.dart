@@ -79,4 +79,30 @@ void main() {
     expect(detectHugeEncoding(cut).encoding, TextEncoding.utf8);
     expect(detectHugeEncoding(Uint8List.fromList([0xEF, 0xBB, 0xBF, 0x41, 0x0A])).bomLength, 3);
   });
+
+  test('resume: lines appended to a growing file are counted on, and the last line may grow', () async {
+    final f = File('${root.path}/grow.log')..writeAsStringSync([for (var i = 0; i < 100; i++) 'a $i'].join('\n'));
+    final i = await index(f.path, TextEncoding.utf8);
+    expect(i.lines, 100);
+    final s = HugeTextSource(f.path, index: i, encoding: TextEncoding.utf8, pageLines: 32);
+    expect((await lines(s, [99])).single, 'a 99');
+    // 마지막 줄이 이어지고 새 줄이 붙는다.
+    f.writeAsStringSync(' more\n${[for (var k = 100; k < 150; k++) 'a $k'].join('\n')}\n', mode: FileMode.append);
+    final done = Completer<void>();
+    await indexLines(
+      f.path,
+      i,
+      encoding: TextEncoding.utf8,
+      resume: true,
+      onProgress: () {
+        if (i.done && !done.isCompleted) done.complete();
+      },
+    );
+    await done.future;
+    expect(i.lines, 151, reason: '150 lines and the empty one after the final newline');
+    expect(i.checkpoints, hasLength(5)); // 0, 32, 64, 96, 128
+    s.invalidateFrom(99);
+    expect(await lines(s, [99, 100, 149]), ['a 99 more', 'a 100', 'a 149']);
+    await s.close();
+  });
 }

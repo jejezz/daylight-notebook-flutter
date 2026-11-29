@@ -2231,6 +2231,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'정규식이 틀렸습니다: {message}'**
   String hugeBadRegex(String message);
+
+  /// No description provided for @hugeFollow.
+  ///
+  /// In ko, this message translates to:
+  /// **'따라가기'**
+  String get hugeFollow;
+
+  /// No description provided for @hugeFollowTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일이 늘면 끝을 보인다 (tail -f)'**
+  String get hugeFollowTooltip;
+
+  /// No description provided for @hugeFollowing.
+  ///
+  /// In ko, this message translates to:
+  /// **'따라가는 중'**
+  String get hugeFollowing;
+
+  /// No description provided for @hugeLevelColors.
+  ///
+  /// In ko, this message translates to:
+  /// **'레벨 색'**
+  String get hugeLevelColors;
+
+  /// No description provided for @hugeFilterHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'필터: 이 글이 든 줄만 (레벨과 함께 쓰면 둘 다)'**
+  String get hugeFilterHint;
+
+  /// No description provided for @hugeFiltering.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}줄 걸림 · 거르는 중…'**
+  String hugeFiltering(String count);
+
+  /// No description provided for @hugeFiltered.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}줄 걸림'**
+  String hugeFiltered(String count);
+
+  /// No description provided for @hugeFilterTruncated.
+  ///
+  /// In ko, this message translates to:
+  /// **'(100만 줄에서 멈춤)'**
+  String get hugeFilterTruncated;
 }
 
 class _AppLocalizationsDelegate
