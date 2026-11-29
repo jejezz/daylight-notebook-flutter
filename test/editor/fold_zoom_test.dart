@@ -55,6 +55,21 @@ void main() {
       expect(realLineOf(c.codeLines, 2), 4);
     });
 
+    test('folded lines and the line shown for a real line, without unfolding', () {
+      final c = folded();
+      expect(foldedLines(c.codeLines), [0]);
+      expect(
+        [
+          for (final r in [0, 1, 2, 3, 4]) displayIndexOf(c.codeLines, r),
+        ],
+        [0, 0, 0, 1, 2],
+      );
+      expect(c.codeLines.length, 3, reason: 'still folded');
+      final open = CodeLineEditingController.fromText('a\nb');
+      expect(foldedLines(open.codeLines), isEmpty);
+      expect(displayIndexOf(open.codeLines, 9), 1);
+    });
+
     test('going to a hidden line unfolds it; going past a fold does not', () {
       final c = folded();
       moveCursorTo(c, 4, 0);

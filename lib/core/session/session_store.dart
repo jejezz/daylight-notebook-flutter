@@ -1,4 +1,4 @@
-// 세션: 열려 있던 탭과 순서, 지금 탭, 커서, 스크롤 위치 (FEATURES.md F-04).
+// 세션: 열려 있던 탭과 순서, 지금 탭, 커서, 스크롤 위치, 접힌 곳 (FEATURES.md F-04, V-02).
 // 글은 여기에 없다. 저장하지 않은 글은 같은 id 의 백업(backup.dart)에 있고, 저장된 파일은 디스크에서 다시 읽는다.
 
 import 'dart:io';
@@ -16,6 +16,7 @@ class SessionTab {
     this.anchorColumn,
     this.language,
     this.topLine,
+    this.folds = const [],
   });
 
   /// 백업 id 와 같다.
@@ -37,6 +38,9 @@ class SessionTab {
   /// 맨 위에 보이던 줄 (0부터, 실제 줄 번호). 줄 단위라 배율·글꼴이 바뀌어도 같은 곳이 보인다. 예전 세션에는 없다.
   final int? topLine;
 
+  /// 접혀 있던 구간의 첫 줄들 (실제 줄 번호). 접힌 구간 안에 또 접힌 것은 남기지 않는다.
+  final List<int> folds;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -47,6 +51,7 @@ class SessionTab {
     if (anchorColumn != null) 'anchorColumn': anchorColumn,
     if (language != null) 'language': language,
     if (topLine != null) 'top': topLine,
+    if (folds.isNotEmpty) 'folds': folds,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -62,6 +67,12 @@ class SessionTab {
       anchorColumn: n('anchorColumn'),
       language: j['language'] is String ? j['language'] as String : null,
       topLine: n('top'),
+      folds: j['folds'] is List
+          ? [
+              for (final f in j['folds'] as List)
+                if (f is int) f,
+            ]
+          : const [],
     );
   }
 }

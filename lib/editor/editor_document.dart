@@ -93,7 +93,41 @@ class EditorDocument extends ChangeNotifier {
   final CodeScrollController scroll = CodeScrollController();
 
   /// 접기 제어 (V-02). 편집기가 화면에 올라온 뒤에 채워진다.
-  CodeChunkController? chunks;
+  CodeChunkController? get chunks => _chunks;
+  CodeChunkController? _chunks;
+  set chunks(CodeChunkController? value) {
+    if (identical(value, _chunks)) return;
+    _chunks?.removeListener(_applyRestoredFolds);
+    _chunks = value;
+    if (restoreFolds != null) value?.addListener(_applyRestoredFolds);
+  }
+
+  /// 세션에서 되살린 접힌 줄 (실제 줄 번호). 편집기의 접기 분석이 처음 구간을 내면 접고 지운다.
+  /// 그 전에 앱을 닫으면 그대로 다시 세션에 남는다.
+  List<int>? restoreFolds;
+
+  void _applyRestoredFolds() {
+    final c = _chunks;
+    final folds = restoreFolds;
+    if (c == null || folds == null || c.value.isEmpty) return;
+    c.removeListener(_applyRestoredFolds);
+    // 분석이 끝난 알림 안에서 바로 접지 않는다 (그리는 중일 수 있다). 접은 뒤에야 restoreFolds 를 지운다:
+    // 스크롤 복원이 그것을 보고 기다린다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      // 그 사이 편집기가 접기 제어를 바꿨으면 새 것에 이미 걸려 있다 (setter). 거기서 한다.
+      if (!identical(c, _chunks)) return;
+      restoreFolds = null;
+      final starts = {
+        for (final chunk in c.value)
+          if (chunk.canCollapse) chunk.index,
+      };
+      // 뒤에서부터 접어야 앞 구간의 줄 번호가 밀리지 않는다. 그 사이 파일이 바뀌어 없는 구간은 건너뛴다.
+      for (final line in folds.reversed) {
+        if (starts.contains(line)) c.collapse(line);
+      }
+    });
+    SchedulerBinding.instance.scheduleFrame();
+  }
 
   /// 디스크의 파일. 이름 없는 새 문서면 null.
   String? path;
@@ -317,6 +351,11 @@ class EditorDocument extends ChangeNotifier {
   @override
   void dispose() {
     controller.removeListener(_onEdit);
+    try {
+      _chunks?.removeListener(_applyRestoredFolds);
+    } on Object {
+      // 편집기가 먼저 버렸다.
+    }
     // 탭을 닫으면 편집기 위젯은 다음 프레임에야 사라진다. 그때까지 위젯이 쥔 포커스·컨트롤러를 버리지 않는다.
     if (focusNode.context != null) {
       SchedulerBinding.instance.addPostFrameCallback((_) => _release());

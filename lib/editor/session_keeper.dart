@@ -200,7 +200,8 @@ class SessionKeeper {
       language: d.chosenLanguageId,
       anchorLine: collapsed ? null : realLineOf(lines, s.baseIndex),
       anchorColumn: collapsed ? null : s.baseOffset,
-      topLine: realLineOf(lines, d.topIndex.clamp(0, lines.length - 1)),
+      topLine: d.restoreTopLine ?? realLineOf(lines, d.topIndex.clamp(0, lines.length - 1)),
+      folds: d.restoreFolds ?? foldedLines(lines),
     );
   }
 
@@ -229,6 +230,11 @@ class SessionKeeper {
       extentIndex: extentLine,
       extentOffset: extentColumn,
     );
+    final folds = [
+      for (final f in tab.folds)
+        if (f >= 0 && f < count) f,
+    ];
+    if (folds.isNotEmpty) doc.restoreFolds = folds;
     if (tab.topLine case final top?) {
       doc.restoreTopLine = top.clamp(0, count - 1);
     } else {

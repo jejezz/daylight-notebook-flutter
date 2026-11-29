@@ -152,6 +152,31 @@ int realLineOf(CodeLines lines, int index) {
   return real;
 }
 
+/// 실제 줄 [real] 이 보이는 줄 번호. 접힌 구간 안이면 그 구간의 첫 줄이다 (펴지 않는다).
+int displayIndexOf(CodeLines lines, int real) {
+  if (lines.lineCount == lines.length) return real.clamp(0, lines.length - 1);
+  var start = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final count = lines[i].lineCount;
+    if (real < start + count) return i;
+    start += count;
+  }
+  return lines.length - 1;
+}
+
+/// 접혀 있는 구간의 첫 줄들 (실제 줄 번호, 오름차순). 접힌 구간 안에 또 접힌 구간은 세지 않는다.
+List<int> foldedLines(CodeLines lines) {
+  if (lines.lineCount == lines.length) return const [];
+  final out = <int>[];
+  var real = 0;
+  for (var i = 0; i < lines.length; i++) {
+    final line = lines[i];
+    if (line.chunkParent) out.add(real);
+    real += line.lineCount;
+  }
+  return out;
+}
+
 /// 실제 줄 [real] 을 보이게 하고 그 보이는 줄 번호를 돌려준다. 접힌 구간 안이면 그 구간을 편다.
 int revealLine(CodeLineEditingController editing, CodeChunkController? chunks, int real) {
   for (var guard = 0; guard < 2000; guard++) {

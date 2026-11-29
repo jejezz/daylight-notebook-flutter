@@ -157,6 +157,28 @@ void main() {
     c.kill();
   });
 
+  test('folded sections come back; ones not applied yet are kept for the next quit', () async {
+    File(p('f.py')).writeAsStringSync('def a():\n    x = 1\n    y = 2\n\ndef b():\n    pass\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    final doc = await a.workspace.open(p('f.py'));
+    doc.controller.collapseChunk(4, 6); // def b 를 접었다
+    await a.quit();
+    expect(File(p('session.json')).readAsStringSync(), contains('"folds":[4]'));
+
+    final b = Run(root);
+    await b.keeper.restore();
+    final restored = b.workspace.documents.single;
+    expect(restored.restoreFolds, [4]);
+    expect(restored.dirty, isFalse);
+    await b.quit(); // 한 번도 그리지 않음
+
+    final c = Run(root);
+    await c.keeper.restore();
+    expect(c.workspace.documents.single.restoreFolds, [4]);
+    c.kill();
+  });
+
   test('a session without a top line centres the cursor as before; a top line past the end is clamped', () async {
     File(p('s.txt')).writeAsStringSync('a\nb\nc');
     File(p('session.json'))

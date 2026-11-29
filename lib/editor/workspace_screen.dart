@@ -854,20 +854,23 @@ class _EditorView extends StatelessWidget {
   final EditorDocument document;
   final VoidCallback onSave;
 
-  /// 세션에서 되살린 맨 위 줄로 스크롤한다. 줄 높이는 처음 배치한 줄에서 얻으므로 배치가 끝날 때까지 몇 프레임 기다린다.
-  /// 줄을 접지 않고 줄 바꿈이 없으므로 줄 n 의 위치는 n × 줄 높이다.
-  static void _scrollToRestoredTop(EditorDocument document, [int tries = 5]) {
+  /// 세션에서 되살린 맨 위 줄로 스크롤한다. 줄 높이는 처음 배치한 줄에서 얻고, 되살릴 접힌 곳이 있으면 접은 뒤에 한다
+  /// (접으면 아래 줄이 올라온다). 둘 다 비동기라 잠깐씩 기다린다 — 접기 분석이 1초 안에 끝나지 않으면 그냥 스크롤한다.
+  /// 줄 바꿈이 없으므로 보이는 줄 n 의 위치는 n × 줄 높이다.
+  static void _scrollToRestoredTop(EditorDocument document, [int tries = 60]) {
     final line = document.restoreTopLine;
     if (line == null) return;
     final paragraphs = document.indicator?.value?.paragraphs;
     final vertical = document.scroll.verticalScroller;
-    if (paragraphs == null || paragraphs.isEmpty || !vertical.hasClients) {
-      if (tries > 0) WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRestoredTop(document, tries - 1));
+    final waiting = paragraphs == null || paragraphs.isEmpty || !vertical.hasClients || document.restoreFolds != null;
+    if (waiting && tries > 0) {
+      Future<void>.delayed(const Duration(milliseconds: 16), () => _scrollToRestoredTop(document, tries - 1));
       return;
     }
+    if (paragraphs == null || paragraphs.isEmpty || !vertical.hasClients) return;
     document.restoreTopLine = null;
-    final position = vertical.position;
-    vertical.jumpTo((line * paragraphs.first.preferredLineHeight).clamp(0, position.maxScrollExtent));
+    final index = displayIndexOf(document.controller.codeLines, line);
+    vertical.jumpTo((index * paragraphs.first.preferredLineHeight).clamp(0, vertical.position.maxScrollExtent));
   }
 
   @override
