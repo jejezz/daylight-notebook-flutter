@@ -459,5 +459,6 @@
   "folderReplaceDone": "파일 {files}개에서 {count}개를 바꿨습니다",
   "@folderReplaceDone": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "files": {"type": "int", "format": "decimalPattern"}}},
   "folderReplaceSkipped": "건너뜀: 그 사이 바뀐 파일 {changed} · 인코딩으로 쓸 수 없음 {unencodable} · 실패 {failed}",
-  "@folderReplaceSkipped": {"placeholders": {"changed": {"type": "int", "format": "decimalPattern"}, "unencodable": {"type": "int", "format": "decimalPattern"}, "failed": {"type": "int", "format": "decimalPattern"}}}
+  "@folderReplaceSkipped": {"placeholders": {"changed": {"type": "int", "format": "decimalPattern"}, "unencodable": {"type": "int", "format": "decimalPattern"}, "failed": {"type": "int", "format": "decimalPattern"}}},
+  "findInSelection": "선택 영역에서 찾기 (여러 글자를 선택하고 켠다)"
 }

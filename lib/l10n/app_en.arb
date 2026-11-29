@@ -433,5 +433,6 @@
   "folderReplaceConfirmDisk": "{count} files on disk are saved right away and cannot be undone.",
   "folderReplaceConfirmAction": "Replace",
   "folderReplaceDone": "Replaced {count} in {files} files",
-  "folderReplaceSkipped": "Skipped: {changed} changed meanwhile · {unencodable} cannot hold the text in their encoding · {failed} failed"
+  "folderReplaceSkipped": "Skipped: {changed} changed meanwhile · {unencodable} cannot hold the text in their encoding · {failed} failed",
+  "findInSelection": "Find in selection (select some text first)"
 }

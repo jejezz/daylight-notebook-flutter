@@ -1283,6 +1283,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'건너뜀: 그 사이 바뀐 파일 {changed} · 인코딩으로 쓸 수 없음 {unencodable} · 실패 {failed}'**
   String folderReplaceSkipped(int changed, int unencodable, int failed);
+
+  /// No description provided for @findInSelection.
+  ///
+  /// In ko, this message translates to:
+  /// **'선택 영역에서 찾기 (여러 글자를 선택하고 켠다)'**
+  String get findInSelection;
 }
 
 class _AppLocalizationsDelegate

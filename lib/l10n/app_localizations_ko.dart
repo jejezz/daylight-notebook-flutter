@@ -757,4 +757,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
     return '건너뜀: 그 사이 바뀐 파일 $changedString · 인코딩으로 쓸 수 없음 $unencodableString · 실패 $failedString';
   }
+
+  @override
+  String get findInSelection => '선택 영역에서 찾기 (여러 글자를 선택하고 켠다)';
 }

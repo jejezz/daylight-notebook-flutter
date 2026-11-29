@@ -7,7 +7,7 @@ import '../theme/app_theme.dart';
 import '../theme/app_icons.dart';
 
 // daylight-taskbench lib/editor/find_panel.dart 에서 옮겼다 (FEATURES.md Q-01).
-// [Taskbench에서 달라진 곳] 단어 단위 단추(포크 0.10.0+4, 단어 글자는 한글 포함 — editor_document.dart findRegExp), 아이콘은 Phosphor Duotone(AppIcon), 닫혀 있을 때 높이 0, "찾는 중" 표시(찾기는 isolate 에서 돈다), 결과 없음은 오류색, 상태 칸 폭.
+// [Taskbench에서 달라진 곳] 선택 영역에서 찾기 단추(포크 0.10.0+5), 단어 단위 단추(포크 0.10.0+4, 단어 글자는 한글 포함 — editor_document.dart findRegExp), 아이콘은 Phosphor Duotone(AppIcon), 닫혀 있을 때 높이 0, "찾는 중" 표시(찾기는 isolate 에서 돈다), 결과 없음은 오류색, 상태 칸 폭.
 // 정규식 바꾸기의 $1(Q-03)과 단어 단위(Q-02)는 M2.
 
 /// 편집기 위에 뜨는 찾기·바꾸기 줄 (Ctrl/Cmd+F, 바꾸기는 왼쪽 화살표 단추).
@@ -150,6 +150,12 @@ class FindPanel extends StatelessWidget implements PreferredSizeWidget {
                   tooltip: l10n.folderSearchWholeWord,
                   on: value.option.wholeWord,
                   onTap: controller.toggleWholeWord,
+                ),
+                toggle(
+                  icon: AppIcons.selection,
+                  tooltip: l10n.findInSelection,
+                  on: value.option.inSelection,
+                  onTap: controller.toggleInSelection,
                 ),
                 toggle(
                   icon: AppIcons.code,

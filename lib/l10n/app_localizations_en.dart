@@ -773,4 +773,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
     return 'Skipped: $changedString changed meanwhile · $unencodableString cannot hold the text in their encoding · $failedString failed';
   }
+
+  @override
+  String get findInSelection => 'Find in selection (select some text first)';
 }

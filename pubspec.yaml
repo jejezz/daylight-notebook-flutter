@@ -49,7 +49,8 @@ dependencies:
   re_editor:
     git:
       url: https://github.com/jejezz/daylight-editor-flutter
-      ref: v0.10.0+4
+      # 0.10.0+5 (선택 영역 안에서 찾기, M2 1단계) — 포크 staging 의 커밋. 포크 main 에 병합되고 태그 v0.10.0+5 가 달리면 태그로 바꾼다.
+      ref: 4d017366ee0022efaa8ecbaa2755afcc3de23952
   re_highlight: ^0.0.3
   file_selector: ^1.1.0
   path_provider: ^2.1.5

@@ -104,6 +104,10 @@ abstract final class AppIcons {
     IconData(0xe3eb, fontFamily: _family),
     IconData(0xe3e8, fontFamily: _family),
   );
+  static const selection = DuotoneIcon(
+    IconData(0xe69b, fontFamily: _family),
+    IconData(0xe69a, fontFamily: _family),
+  );
   static const square = DuotoneIcon(
     IconData(0xe45f, fontFamily: _family),
     IconData(0xe45e, fontFamily: _family),
