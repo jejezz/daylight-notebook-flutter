@@ -12,6 +12,7 @@ import 'package:re_editor/re_editor.dart';
 
 import '../core/document/document_io.dart';
 import '../core/document/text_format.dart';
+import '../core/search/search_query.dart';
 import 'file_language.dart';
 
 /// 디스크의 파일이 앱 밖에서 어떻게 달라졌는가 (F-06).
@@ -84,7 +85,9 @@ class EditorDocument extends ChangeNotifier {
   final CodeLineEditingController controller;
 
   /// 이 문서의 찾기·바꾸기 (Q-01). 탭이 들고 있어 단축키가 포커스와 상관없이 찾기 줄을 열 수 있다.
-  late final CodeFindController find = CodeFindController(controller);
+  late final CodeFindController find = CodeFindController(controller)
+    ..regExpBuilder = findRegExp
+    ..replacementBuilder = findReplacement;
 
   /// 편집기의 포커스. 줄 이동·찾기를 닫은 뒤 편집기로 돌아갈 때 쓴다.
   final FocusNode focusNode = FocusNode(debugLabel: 'editor');
@@ -379,3 +382,12 @@ class EditorDocument extends ChangeNotifier {
 class _Edits extends ChangeNotifier {
   void fire() => notifyListeners();
 }
+
+/// 문서 안 찾기 줄(Q-01·Q-02·Q-03)도 폴더 찾기와 같은 규칙: 단어 단위·`\w` 는 한글 포함(결정 20), `^`·`$` 는 줄마다.
+/// 찾기 isolate 로 보내므로 최상위 함수다. 틀린 정규식은 [FormatException] — 포크가 "결과 없음"으로 받는다.
+RegExp? findRegExp(CodeFindOption o) =>
+    SearchQuery(o.pattern, caseSensitive: o.caseSensitive, regex: o.regex, wholeWord: o.wholeWord).compile();
+
+/// 바꿀 글의 `$1`·`$&`·`\n` 등 (정규식일 때만).
+String findReplacement(Match match, String replacement, CodeFindOption o) =>
+    expandReplacement(replacement, match, regex: o.regex);
