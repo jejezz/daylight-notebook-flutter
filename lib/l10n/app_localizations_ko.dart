@@ -882,4 +882,22 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settingsWordCompletionHelp =>
       '두 글자 이상 쓰면 문서 안 낱말을 제안한다 (↑↓ 로 고르고 Enter). 2 MB 가 넘는 파일에서는 꺼진다.';
+
+  @override
+  String get menuCommandPalette => '명령 팔레트…';
+
+  @override
+  String get menuQuickOpen => '빠른 파일 전환…';
+
+  @override
+  String get paletteCommandHint => '명령 이름 (한글 초성도 된다)';
+
+  @override
+  String get paletteFileHint => '파일 이름 — 명령은 > 로 시작';
+
+  @override
+  String get paletteNothing => '맞는 것이 없습니다';
+
+  @override
+  String get paletteOpenTab => '열린 탭';
 }

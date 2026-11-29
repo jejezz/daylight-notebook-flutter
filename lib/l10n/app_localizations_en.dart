@@ -898,4 +898,22 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsWordCompletionHelp =>
       'After two characters, suggest words from the document (↑↓ to choose, Enter to insert). Off for files over 2 MB.';
+
+  @override
+  String get menuCommandPalette => 'Command Palette…';
+
+  @override
+  String get menuQuickOpen => 'Go to File…';
+
+  @override
+  String get paletteCommandHint => 'Command name';
+
+  @override
+  String get paletteFileHint => 'File name — start with > for commands';
+
+  @override
+  String get paletteNothing => 'No matches';
+
+  @override
+  String get paletteOpenTab => 'Open tab';
 }

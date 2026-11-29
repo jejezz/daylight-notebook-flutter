@@ -46,6 +46,10 @@ class FakeHost implements EditorCommandHost {
   void zoomReset() => calls.add('zoomReset');
   @override
   void openSettings() => calls.add('settings');
+  @override
+  void openCommandPalette() => calls.add('palette');
+  @override
+  void quickOpen() => calls.add('quickOpen');
 }
 
 void main() {

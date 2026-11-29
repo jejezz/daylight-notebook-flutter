@@ -1505,6 +1505,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'두 글자 이상 쓰면 문서 안 낱말을 제안한다 (↑↓ 로 고르고 Enter). 2 MB 가 넘는 파일에서는 꺼진다.'**
   String get settingsWordCompletionHelp;
+
+  /// No description provided for @menuCommandPalette.
+  ///
+  /// In ko, this message translates to:
+  /// **'명령 팔레트…'**
+  String get menuCommandPalette;
+
+  /// No description provided for @menuQuickOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'빠른 파일 전환…'**
+  String get menuQuickOpen;
+
+  /// No description provided for @paletteCommandHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'명령 이름 (한글 초성도 된다)'**
+  String get paletteCommandHint;
+
+  /// No description provided for @paletteFileHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 이름 — 명령은 > 로 시작'**
+  String get paletteFileHint;
+
+  /// No description provided for @paletteNothing.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 것이 없습니다'**
+  String get paletteNothing;
+
+  /// No description provided for @paletteOpenTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'열린 탭'**
+  String get paletteOpenTab;
 }
 
 class _AppLocalizationsDelegate

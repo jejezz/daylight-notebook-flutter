@@ -28,6 +28,8 @@ import 'editor_theme.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
+import 'command_palette.dart';
+import '../l10n/app_localizations_en.dart';
 import 'edit_ops.dart';
 import '../core/text/formatters.dart';
 import '../core/search/folder_search.dart';
@@ -457,6 +459,60 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       FormatErrorKind.mismatchedTag => _l10n.formatMismatchedTag(e.found, e.expected),
     };
     _snack(_l10n.formatFailed(failure.line + 1, failure.column + 1, why));
+  }
+
+  @override
+  void openCommandPalette() => unawaited(_palette(commandMode: true));
+
+  @override
+  void quickOpen() => unawaited(_palette(commandMode: false));
+
+  Future<void> _palette({required bool commandMode}) async {
+    final l10n = _l10n;
+    final english = AppLocalizationsEn();
+    await showCommandPalette(
+      context,
+      commandMode: commandMode,
+      commands: () => [
+        for (final c in editorCommands(this).all)
+          if (c.enabled && c.id != CommandIds.commandPalette && c.id != CommandIds.quickOpen)
+            PaletteItem(
+              id: c.id,
+              title: c.label(l10n),
+              shortcut: c.primaryKey(mac: _mac)?.label(mac: _mac),
+              alsoMatch: [c.label(english), c.id],
+              run: c.run,
+            ),
+      ],
+      files: () {
+        final open = _ws.documents;
+        final openPaths = {for (final d in open) d.path};
+        String folderOf(String p) => File(p).parent.path;
+        return [
+          for (final d in open)
+            PaletteItem(
+              id: d.path ?? d.id,
+              title: _title(d),
+              detail: d.path == null ? l10n.paletteOpenTab : '${l10n.paletteOpenTab} · ${folderOf(d.path!)}',
+              alsoMatch: [?d.path],
+              run: () {
+                final i = _ws.documents.indexOf(d);
+                if (i >= 0) _ws.activate(i);
+                d.focusNode.requestFocus();
+              },
+            ),
+          for (final p in _ws.recent?.paths ?? const <String>[])
+            if (!openPaths.contains(p))
+              PaletteItem(
+                id: p,
+                title: File(p).uri.pathSegments.last,
+                detail: folderOf(p),
+                alsoMatch: [p],
+                run: () => unawaited(_openPath(p)),
+              ),
+        ];
+      },
+    );
   }
 
   void _closeFolderSearch() {

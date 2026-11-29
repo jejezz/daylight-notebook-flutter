@@ -51,6 +51,8 @@ abstract final class CommandIds {
   static const toggleFold = 'view.toggleFold';
   static const markdownPreview = 'view.markdownPreview';
   static const settings = 'app.settings';
+  static const commandPalette = 'app.commandPalette';
+  static const quickOpen = 'file.quickOpen';
 }
 
 /// 명령이 부르는 화면의 동작. 편집 화면(WorkspaceScreen)이 채운다. 시험은 가짜로 채운다.
@@ -71,6 +73,12 @@ abstract interface class EditorCommandHost {
   void zoomOut();
   void zoomReset();
   void openSettings();
+
+  /// 명령 팔레트(S-08).
+  void openCommandPalette();
+
+  /// 빠른 파일 전환(S-08): 열린 탭과 최근 파일.
+  void quickOpen();
 }
 
 typedef _K = LogicalKeyboardKey;
@@ -338,6 +346,19 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       run: () => withDoc((d) => d.togglePreview()),
     ),
     // ── 앱
+    // 명령 팔레트·빠른 파일 전환 (VS Code 와 같은 키).
+    Command(
+      id: CommandIds.commandPalette,
+      label: (l) => l.menuCommandPalette,
+      keys: const [CommandKey(_K.keyP, mod: true, shift: true)],
+      run: h.openCommandPalette,
+    ),
+    Command(
+      id: CommandIds.quickOpen,
+      label: (l) => l.menuQuickOpen,
+      keys: const [CommandKey(_K.keyP, mod: true)],
+      run: h.quickOpen,
+    ),
     Command(
       id: CommandIds.settings,
       label: (l) => l.settingsTitle,
