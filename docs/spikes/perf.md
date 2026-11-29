@@ -55,7 +55,33 @@ tool/perf/open_request_macos.sh "build/macos/Build/Products/Release/Daylight Not
 | 10 MB | 422–477 ms |
 
 - 시작 0.23 s(콜드 0.52 s), 실행 중 1 MB 열기 0.09 s 로 예산(1 s, 0.2 s) 안이다.
-- **빈 창 메모리 147 MB 는 예산 150 MB 에 바짝 붙었다** (Windows M0 87 MB). macOS 의 Flutter 엔진·Metal 몫이 크다. 기능을 더할 때마다 다시 재고, 넘으면 원인(글꼴 12 MB 등)을 먼저 본다.
+- **빈 창 메모리 147 MB 는 예산 150 MB 에 바짝 붙었다** (Windows M0 87 MB). 아래에서 원인을 봤다.
+
+#### 빈 창 메모리는 어디에 쓰나 (2026-11-29)
+
+RSS 는 공유되는 읽기 전용 쪽(코드 `__TEXT` 16 MB, 글꼴 등 매핑 파일 18 MB)까지 센다. macOS 가 앱에 매기는 메모리(활동 모니터의 "메모리", `footprint`)는 104 MB 다. 5초 뒤, `footprint`·`vmmap`:
+
+| | RSS | footprint | 그리기 버퍼 (IOSurface) | Malloc Large | Malloc Small | Untagged (Dart 힙 등) |
+|---|---|---|---|---|---|---|
+| 빈 Flutter 앱 (`flutter create`, 창 800×632) | 121 MB | 65 MB | 15 MB | 4 MB | 20 MB | 5 MB |
+| Daylight Notebook (Impeller, 기본, 창 1200×720) | 147 MB | 104 MB | 25 MB | **20 MB (모두 비어 있음)** | 17 MB | 12 MB |
+| Daylight Notebook (**Skia**, `FLTEnableImpeller=false`) | **127 MB** | **67 MB** | 13 MB | 0 | 16 MB | 12 MB |
+
+- macOS 의 Flutter 는 빈 앱도 RSS 121 MB 다. Windows 에서 정한 예산 150 MB 는 macOS 에서 처음부터 여유가 적다.
+- 그리기 버퍼 +10 MB 는 창이 커서다 (넓이 1.7배).
+- **Malloc Large 20 MB 는 Impeller 의 글리프 아틀라스다.** `MallocStackLogging` 으로 보면 엔진의 그리기 쪽이 16,809,984 바이트를 `calloc` 했다 — 4096×4096 한 채널(16,777,216) 크기. 빈 앱은 4 MB(2048² 단계). 여러 크기의 한글과 아이콘 글꼴 때문에 아틀라스가 한 단계 커졌고, GPU 로 올린 뒤 풀어도 macOS 할당기가 페이지를 쥐고 있어 그대로 센다. 앱 코드로 줄일 수 없다.
+- Dart 힙 +7 MB 는 코드·번역·편집기가 커서다. 시작 화면에서 강조 언어표를 미리 만들지는 않는다.
+- Skia 로 바꾸면 그 아틀라스가 없어져 footprint 104 → 67 MB, RSS 147 → 127 MB. 시작 시간(중앙 229 ms 대 234 ms), 10 MB 열기·입력·커서·찾기는 같다:
+
+  | 10 MB (성능 도구, 같은 때) | Impeller | Skia |
+  |---|---|---|
+  | 열기 → 첫 프레임 | 176 ms | 161 ms |
+  | 입력 프레임 p95 / 최대 멈춤 | 14.3 / 10.3 ms | 14.8 / 9.5 ms |
+  | 커서 이동 프레임 p95 | 14.3 ms | 15.1 ms |
+  | 찾기 (흔한 말) | 179 ms | 163 ms |
+  | RSS 빈 창 / 연 뒤 / 끝 | 154 / 212 / 249 MB | 142 / 206 / 246 MB |
+
+  Windows 는 이미 Skia 다 (시작 1.8 s → 0.5 s). 걱정거리: 글자를 그리는 엔진이 달라 모양이 조금 다를 수 있고(눈으로 확인 필요), Flutter 가 macOS 의 Skia 를 없애면 이 설정은 무시되고 Impeller 로 돌아간다 (그때 다시 잰다).
 
 ### 시작 때 세션 복원 (M1 2단계)
 
