@@ -495,6 +495,12 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                             icon: const AppIcon(AppIcons.magnifyingGlass),
                             onPressed: () => _ws.active?.find.findMode(),
                           ),
+                          IconButton(
+                            key: const ValueKey('folder-search-button'),
+                            tooltip: tip(CommandIds.findInFolder),
+                            icon: const AppIcon(AppIcons.listMagnifyingGlass),
+                            onPressed: findInFolder,
+                          ),
                           const SizedBox(width: AppSpacing.sm),
                         ],
                         IconButton(

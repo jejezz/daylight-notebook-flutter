@@ -106,7 +106,9 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('folder-search-close')));
     await settle(tester);
     expect(find.byType(FolderSearchPanel), findsNothing);
-    await shortcut(tester);
+    // 앱 바 단추로 다시 연다.
+    await tester.tap(find.byKey(const ValueKey('folder-search-button')));
+    await settle(tester);
     expect(find.textContaining('final x = 1'), findsOneWidget);
   });
 
