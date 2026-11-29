@@ -1011,4 +1011,61 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuShowLineEnds => 'Show Line Endings';
+
+  @override
+  String get menuRevealInFolder => 'Show in Folder';
+
+  @override
+  String get menuCopyPath => 'Copy Path';
+
+  @override
+  String get menuOpenTerminal => 'Open Terminal Here';
+
+  @override
+  String get pathCopied => 'Path copied.';
+
+  @override
+  String launchFailed(String program) {
+    return 'Couldn\'t start $program.';
+  }
+
+  @override
+  String get shortcutsTitle => 'Keyboard Shortcuts';
+
+  @override
+  String get shortcutsSearch => 'Search by name or key';
+
+  @override
+  String get shortcutsSectionApp => 'App';
+
+  @override
+  String get shortcutsSectionEditor => 'Editor';
+
+  @override
+  String get shortcutsNone => 'No matching shortcuts.';
+
+  @override
+  String get shortcutsHint =>
+      'Commands without a shortcut are in the command palette (⌘⇧P / Ctrl+Shift+P). Changing shortcuts comes later.';
+
+  @override
+  String get shortcutsUndoRedo => 'Undo · Redo';
+
+  @override
+  String get shortcutsWordMove => 'Move · select by word';
+
+  @override
+  String get shortcutsLineEdges => 'Line start/end · document start/end';
+
+  @override
+  String get shortcutsMoveLines => 'Move lines up/down';
+
+  @override
+  String get shortcutsDeleteLine => 'Delete line';
+
+  @override
+  String get shortcutsSelectLine => 'Select line';
+
+  @override
+  String get shortcutsFindNext => 'Find next/previous (in the find box)';
 }

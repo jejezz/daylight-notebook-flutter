@@ -16,6 +16,7 @@ import '../app_identity.dart';
 import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
 import '../core/platform/open_requests.dart';
+import '../core/platform/shell_actions.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
@@ -44,6 +45,7 @@ import 'markdown_view.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'word_complete.dart';
+import 'shortcut_list.dart';
 import 'whitespace_marks.dart';
 import 'workspace.dart';
 import '../theme/app_icons.dart';
@@ -78,6 +80,7 @@ class WorkspaceScreen extends StatefulWidget {
     this.menuHub,
     this.diskCheckInterval = const Duration(seconds: 2),
     this.pendingSaveCopies = const [],
+    this.launch = launchFirst,
   });
 
   final Workspace workspace;
@@ -104,6 +107,9 @@ class WorkspaceScreen extends StatefulWidget {
 
   /// 지난 실행에서 저장하다 꺼져 남은 원본 복사본 (safe_write.dart). 시작할 때 하나씩 알린다.
   final List<PendingSaveCopy> pendingSaveCopies;
+
+  /// 파일 관리자·터미널 띄우기 (O-06). 시험은 가짜로.
+  final Launcher launch;
 
   @override
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
@@ -557,6 +563,67 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   }
 
   @override
+  void revealInFolder(EditorDocument doc) {
+    final path = doc.path;
+    if (path != null) unawaited(_launch(revealSpecs(path, HostOs.current)));
+  }
+
+  @override
+  void copyPath(EditorDocument doc) {
+    final path = doc.path;
+    if (path == null) return;
+    unawaited(Clipboard.setData(ClipboardData(text: path)));
+    _snack(_l10n.pathCopied);
+  }
+
+  @override
+  void openTerminal() {
+    final path = _ws.active?.path;
+    final dir = path != null ? File(path).parent.path : _ws.sidebar.folder;
+    if (dir != null) unawaited(_launch(terminalSpecs(dir, HostOs.current)));
+  }
+
+  Future<void> _launch(List<LaunchSpec> candidates) async {
+    final ok = await widget.launch(candidates);
+    if (!ok && mounted) _snack(_l10n.launchFailed(candidates.first.executable));
+  }
+
+  @override
+  void showShortcuts() => unawaited(showShortcutList(context, editorCommands(this), mac: _mac));
+
+  /// 탭을 오른쪽 단추로 눌렀다: 그 탭을 보이고 탭 메뉴 (Notepad++ 의 탭 메뉴처럼).
+  Future<void> _tabMenu(EditorDocument doc, Offset globalPosition) async {
+    _ws.activateDocument(doc);
+    final commands = editorCommands(this);
+    final ids = [
+      CommandIds.copyPath,
+      CommandIds.revealInFolder,
+      CommandIds.openTerminal,
+      CommandIds.moveToOtherPane,
+      CommandIds.closeTab,
+    ];
+    final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
+    final chosen = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(globalPosition & const Size(1, 1), Offset.zero & overlay.size),
+      items: [
+        for (final id in ids)
+          PopupMenuItem(
+            key: ValueKey('tab-menu-$id'),
+            value: id,
+            enabled: commands[id].enabled,
+            height: 36,
+            child: Text(commands[id].label(_l10n)),
+          ),
+      ],
+    );
+    if (chosen == null || !mounted) return;
+    // 메뉴가 떠 있는 동안 상태가 바뀌었을 수 있다: 다시 만든 명령으로.
+    final command = editorCommands(this)[chosen];
+    if (command.enabled) command.run();
+  }
+
+  @override
   void moveToOtherPane() {
     final doc = _ws.active;
     if (doc == null || !_ws.canMoveToOtherPane) return;
@@ -996,7 +1063,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TabStrip(workspace: _ws, pane: pane, titleOf: _title, closeTooltip: _l10n.actionCloseTab, onClose: _close),
+        _TabStrip(
+          workspace: _ws,
+          pane: pane,
+          titleOf: _title,
+          closeTooltip: _l10n.actionCloseTab,
+          onClose: _close,
+          onMenu: (doc, at) => unawaited(_tabMenu(doc, at)),
+        ),
         const Divider(height: 1),
         if (doc.external != ExternalChange.none) _externalBar(doc),
         Expanded(
@@ -1168,10 +1242,14 @@ class _TabStrip extends StatelessWidget {
     required this.titleOf,
     required this.closeTooltip,
     required this.onClose,
+    required this.onMenu,
   });
 
   final Workspace workspace;
   final int pane;
+
+  /// 오른쪽 단추: 탭 메뉴.
+  final void Function(EditorDocument doc, Offset globalPosition) onMenu;
   final String Function(EditorDocument) titleOf;
   final String closeTooltip;
   final void Function(EditorDocument) onClose;
@@ -1207,6 +1285,7 @@ class _TabStrip extends StatelessWidget {
                   workspace.activateDocument(doc);
                   doc.focusNode.requestFocus();
                 },
+                onSecondaryTapUp: (d) => onMenu(doc, d.globalPosition),
                 child: Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
                   child: Row(

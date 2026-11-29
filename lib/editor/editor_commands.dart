@@ -74,6 +74,10 @@ abstract final class CommandIds {
   static const unsplit = 'view.unsplit';
   static const showWhitespace = 'view.showWhitespace';
   static const showLineEnds = 'view.showLineEnds';
+  static const revealInFolder = 'file.revealInFolder';
+  static const copyPath = 'file.copyPath';
+  static const openTerminal = 'file.openTerminal';
+  static const shortcutList = 'app.shortcutList';
 }
 
 /// 명령이 부르는 화면의 동작. 편집 화면(WorkspaceScreen)이 채운다. 시험은 가짜로 채운다.
@@ -118,6 +122,18 @@ abstract interface class EditorCommandHost {
 
   /// 줄끝 보기를 켜고 끈다 (V-09).
   void toggleLineEnds();
+
+  /// 지금 파일을 파일 관리자에서 보인다 (O-06).
+  void revealInFolder(EditorDocument doc);
+
+  /// 지금 파일의 전체 경로를 클립보드에 (O-06).
+  void copyPath(EditorDocument doc);
+
+  /// 지금 파일의 폴더(없으면 사이드바의 폴더)에서 터미널을 연다 (O-06).
+  void openTerminal();
+
+  /// 단축키 목록 (A-03).
+  void showShortcuts();
 
   /// 북마크한 줄을 클립보드에 (S-06).
   void copyBookmarkedLines(EditorDocument doc);
@@ -511,6 +527,26 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyE, mod: true, shift: true)],
       run: h.toggleSidebar,
     ),
+    // 파일 위치 (O-06): 저장된 파일에서만. 터미널은 사이드바의 폴더로도 연다.
+    Command(
+      id: CommandIds.revealInFolder,
+      label: (l) => l.menuRevealInFolder,
+      enabled: doc?.path != null,
+      run: () => withDoc((d) => d.path == null ? null : h.revealInFolder(d)),
+    ),
+    Command(
+      id: CommandIds.copyPath,
+      label: (l) => l.menuCopyPath,
+      enabled: doc?.path != null,
+      run: () => withDoc((d) => d.path == null ? null : h.copyPath(d)),
+    ),
+    Command(
+      id: CommandIds.openTerminal,
+      label: (l) => l.menuOpenTerminal,
+      enabled: doc?.path != null || ws.sidebar.folder != null,
+      run: h.openTerminal,
+    ),
+    Command(id: CommandIds.shortcutList, label: (l) => l.shortcutsTitle, run: h.showShortcuts),
     // 공백 문자 보기 (V-09): 설정이라 문서가 없어도 켜고 끈다.
     Command(id: CommandIds.showWhitespace, label: (l) => l.menuShowWhitespace, run: h.toggleWhitespace),
     Command(id: CommandIds.showLineEnds, label: (l) => l.menuShowLineEnds, run: h.toggleLineEnds),

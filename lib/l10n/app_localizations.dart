@@ -1721,6 +1721,114 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'줄끝 보기'**
   String get menuShowLineEnds;
+
+  /// No description provided for @menuRevealInFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 위치 열기'**
+  String get menuRevealInFolder;
+
+  /// No description provided for @menuCopyPath.
+  ///
+  /// In ko, this message translates to:
+  /// **'경로 복사'**
+  String get menuCopyPath;
+
+  /// No description provided for @menuOpenTerminal.
+  ///
+  /// In ko, this message translates to:
+  /// **'여기서 터미널 열기'**
+  String get menuOpenTerminal;
+
+  /// No description provided for @pathCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'경로를 복사했습니다.'**
+  String get pathCopied;
+
+  /// No description provided for @launchFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'{program} 을(를) 띄우지 못했습니다.'**
+  String launchFailed(String program);
+
+  /// No description provided for @shortcutsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'단축키 목록'**
+  String get shortcutsTitle;
+
+  /// No description provided for @shortcutsSearch.
+  ///
+  /// In ko, this message translates to:
+  /// **'이름이나 키로 찾기'**
+  String get shortcutsSearch;
+
+  /// No description provided for @shortcutsSectionApp.
+  ///
+  /// In ko, this message translates to:
+  /// **'앱'**
+  String get shortcutsSectionApp;
+
+  /// No description provided for @shortcutsSectionEditor.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집기'**
+  String get shortcutsSectionEditor;
+
+  /// No description provided for @shortcutsNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 단축키가 없습니다.'**
+  String get shortcutsNone;
+
+  /// No description provided for @shortcutsHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'단축키가 없는 명령은 명령 팔레트(⌘⇧P / Ctrl+Shift+P)에서 이름으로 찾습니다. 단축키 바꾸기는 나중에 됩니다.'**
+  String get shortcutsHint;
+
+  /// No description provided for @shortcutsUndoRedo.
+  ///
+  /// In ko, this message translates to:
+  /// **'실행 취소 · 다시 실행'**
+  String get shortcutsUndoRedo;
+
+  /// No description provided for @shortcutsWordMove.
+  ///
+  /// In ko, this message translates to:
+  /// **'낱말 단위 이동 · 선택'**
+  String get shortcutsWordMove;
+
+  /// No description provided for @shortcutsLineEdges.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 처음·끝 · 문서 처음·끝'**
+  String get shortcutsLineEdges;
+
+  /// No description provided for @shortcutsMoveLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 위·아래로 옮기기'**
+  String get shortcutsMoveLines;
+
+  /// No description provided for @shortcutsDeleteLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 지우기'**
+  String get shortcutsDeleteLine;
+
+  /// No description provided for @shortcutsSelectLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 선택'**
+  String get shortcutsSelectLine;
+
+  /// No description provided for @shortcutsFindNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음·이전 찾기 (찾기 칸에서)'**
+  String get shortcutsFindNext;
 }
 
 class _AppLocalizationsDelegate

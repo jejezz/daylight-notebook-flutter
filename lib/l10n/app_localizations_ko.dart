@@ -995,4 +995,61 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuShowLineEnds => '줄끝 보기';
+
+  @override
+  String get menuRevealInFolder => '파일 위치 열기';
+
+  @override
+  String get menuCopyPath => '경로 복사';
+
+  @override
+  String get menuOpenTerminal => '여기서 터미널 열기';
+
+  @override
+  String get pathCopied => '경로를 복사했습니다.';
+
+  @override
+  String launchFailed(String program) {
+    return '$program 을(를) 띄우지 못했습니다.';
+  }
+
+  @override
+  String get shortcutsTitle => '단축키 목록';
+
+  @override
+  String get shortcutsSearch => '이름이나 키로 찾기';
+
+  @override
+  String get shortcutsSectionApp => '앱';
+
+  @override
+  String get shortcutsSectionEditor => '편집기';
+
+  @override
+  String get shortcutsNone => '맞는 단축키가 없습니다.';
+
+  @override
+  String get shortcutsHint =>
+      '단축키가 없는 명령은 명령 팔레트(⌘⇧P / Ctrl+Shift+P)에서 이름으로 찾습니다. 단축키 바꾸기는 나중에 됩니다.';
+
+  @override
+  String get shortcutsUndoRedo => '실행 취소 · 다시 실행';
+
+  @override
+  String get shortcutsWordMove => '낱말 단위 이동 · 선택';
+
+  @override
+  String get shortcutsLineEdges => '줄 처음·끝 · 문서 처음·끝';
+
+  @override
+  String get shortcutsMoveLines => '줄 위·아래로 옮기기';
+
+  @override
+  String get shortcutsDeleteLine => '줄 지우기';
+
+  @override
+  String get shortcutsSelectLine => '줄 선택';
+
+  @override
+  String get shortcutsFindNext => '다음·이전 찾기 (찾기 칸에서)';
 }

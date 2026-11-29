@@ -41,6 +41,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
     [
       [CommandIds.newFile, CommandIds.open, CommandIds.importClipboard, _recentMenu],
       [CommandIds.quickOpen, CommandIds.openFolder],
+      [CommandIds.revealInFolder, CommandIds.copyPath, CommandIds.openTerminal],
       [CommandIds.save, CommandIds.saveAs, CommandIds.toggleReadOnly],
       [CommandIds.closeTab, CommandIds.reopenClosed],
     ],
@@ -94,7 +95,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
           [CommandIds.toggleSplitAxis, CommandIds.unsplit],
         ]),
       ],
-      [CommandIds.commandPalette, CommandIds.toggleSidebar],
+      [CommandIds.commandPalette, CommandIds.shortcutList, CommandIds.toggleSidebar],
     ],
   ),
 ];

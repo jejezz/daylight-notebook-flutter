@@ -63,6 +63,14 @@ class FakeHost implements EditorCommandHost {
   @override
   void toggleLineEnds() => calls.add('lineEnds');
   @override
+  void revealInFolder(EditorDocument doc) => calls.add('reveal');
+  @override
+  void copyPath(EditorDocument doc) => calls.add('copyPath');
+  @override
+  void openTerminal() => calls.add('terminal');
+  @override
+  void showShortcuts() => calls.add('shortcuts');
+  @override
   void copyBookmarkedLines(EditorDocument doc) => calls.add('copyBookmarks');
 }
 
