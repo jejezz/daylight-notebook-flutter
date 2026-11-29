@@ -28,6 +28,8 @@ import 'editor_theme.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
+import 'edit_ops.dart';
+import '../core/text/formatters.dart';
 import '../core/search/folder_search.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
@@ -440,6 +442,20 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       ].join('  ·  '),
     );
     await _folderSearch.start();
+  }
+
+  @override
+  void formatDocument(EditorDocument doc, {bool compact = false}) {
+    final failure = formatIn(doc, compact: compact);
+    doc.focusNode.requestFocus();
+    if (failure == null) return;
+    final e = failure.error;
+    final why = switch (e.kind) {
+      FormatErrorKind.unexpected => _l10n.formatUnexpected(e.found),
+      FormatErrorKind.unexpectedEnd => _l10n.formatUnexpectedEnd,
+      FormatErrorKind.mismatchedTag => _l10n.formatMismatchedTag(e.found, e.expected),
+    };
+    _snack(_l10n.formatFailed(failure.line + 1, failure.column + 1, why));
   }
 
   void _closeFolderSearch() {

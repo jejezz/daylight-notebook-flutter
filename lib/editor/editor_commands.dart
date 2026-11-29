@@ -41,6 +41,8 @@ abstract final class CommandIds {
   static const snakeCase = 'edit.snakeCase';
   static const kebabCase = 'edit.kebabCase';
   static const constantCase = 'edit.constantCase';
+  static const formatDocument = 'edit.formatDocument';
+  static const compactJson = 'edit.compactJson';
   static const zoomIn = 'view.zoomIn';
   static const zoomOut = 'view.zoomOut';
   static const zoomReset = 'view.zoomReset';
@@ -62,6 +64,9 @@ abstract interface class EditorCommandHost {
   void close(EditorDocument doc);
   void goToLine(EditorDocument doc);
   void findInFolder();
+
+  /// 정렬(E-09). 실패하면 화면이 알린다.
+  void formatDocument(EditorDocument doc, {bool compact = false});
   void zoomIn();
   void zoomOut();
   void zoomReset();
@@ -77,6 +82,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
   final hasDoc = doc != null;
   // 줄 작업·대소문자: 고칠 수 있는 문서에서만 (E-06, E-07).
   final editable = hasDoc && doc.readOnly == null;
+  final language = doc?.language.id;
   void withDoc(void Function(EditorDocument d) f) {
     final d = ws.active;
     if (d != null) f(d);
@@ -258,6 +264,20 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuConstantCase,
       enabled: editable,
       run: () => withDoc((d) => changeCaseIn(d, TextCase.constant)),
+    ),
+    // 정렬: VS Code 와 같은 ⇧⌥F.
+    Command(
+      id: CommandIds.formatDocument,
+      label: (l) => l.menuFormatDocument,
+      keys: const [CommandKey(_K.keyF, shift: true, alt: true)],
+      enabled: editable && (language == 'json' || language == 'xml'),
+      run: () => withDoc(h.formatDocument),
+    ),
+    Command(
+      id: CommandIds.compactJson,
+      label: (l) => l.menuCompactJson,
+      enabled: editable && language == 'json',
+      run: () => withDoc((d) => h.formatDocument(d, compact: true)),
     ),
     // ── 보기
     Command(

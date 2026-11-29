@@ -37,6 +37,8 @@ class FakeHost implements EditorCommandHost {
   @override
   void findInFolder() => calls.add('findInFolder');
   @override
+  void formatDocument(EditorDocument doc, {bool compact = false}) => calls.add(compact ? 'compact' : 'format');
+  @override
   void zoomIn() => calls.add('zoomIn');
   @override
   void zoomOut() => calls.add('zoomOut');

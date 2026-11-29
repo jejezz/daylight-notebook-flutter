@@ -478,5 +478,14 @@
   "menuPascalCase": "PascalCase",
   "menuSnakeCase": "snake_case",
   "menuKebabCase": "kebab-case",
-  "menuConstantCase": "CONSTANT_CASE"
+  "menuConstantCase": "CONSTANT_CASE",
+  "menuFormatDocument": "문서 정렬 (JSON·XML)",
+  "menuCompactJson": "JSON 한 줄로",
+  "formatFailed": "정렬하지 못했습니다: {line}줄 {column}열 — {reason}",
+  "@formatFailed": {"placeholders": {"line": {"type": "int"}, "column": {"type": "int"}, "reason": {"type": "String"}}},
+  "formatUnexpected": "예상하지 못한 ‘{found}’",
+  "@formatUnexpected": {"placeholders": {"found": {"type": "String"}}},
+  "formatUnexpectedEnd": "글이 도중에 끝났습니다",
+  "formatMismatchedTag": "</{expected}> 가 와야 하는데 </{found}> 입니다",
+  "@formatMismatchedTag": {"placeholders": {"found": {"type": "String"}, "expected": {"type": "String"}}}
 }

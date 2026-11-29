@@ -1397,6 +1397,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'CONSTANT_CASE'**
   String get menuConstantCase;
+
+  /// No description provided for @menuFormatDocument.
+  ///
+  /// In ko, this message translates to:
+  /// **'문서 정렬 (JSON·XML)'**
+  String get menuFormatDocument;
+
+  /// No description provided for @menuCompactJson.
+  ///
+  /// In ko, this message translates to:
+  /// **'JSON 한 줄로'**
+  String get menuCompactJson;
+
+  /// No description provided for @formatFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'정렬하지 못했습니다: {line}줄 {column}열 — {reason}'**
+  String formatFailed(int line, int column, String reason);
+
+  /// No description provided for @formatUnexpected.
+  ///
+  /// In ko, this message translates to:
+  /// **'예상하지 못한 ‘{found}’'**
+  String formatUnexpected(String found);
+
+  /// No description provided for @formatUnexpectedEnd.
+  ///
+  /// In ko, this message translates to:
+  /// **'글이 도중에 끝났습니다'**
+  String get formatUnexpectedEnd;
+
+  /// No description provided for @formatMismatchedTag.
+  ///
+  /// In ko, this message translates to:
+  /// **'</{expected}> 가 와야 하는데 </{found}> 입니다'**
+  String formatMismatchedTag(String found, String expected);
 }
 
 class _AppLocalizationsDelegate

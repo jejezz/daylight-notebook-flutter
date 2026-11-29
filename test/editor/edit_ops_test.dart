@@ -2,6 +2,7 @@ import 'package:daylight_notebook/core/document/text_format.dart';
 import 'package:daylight_notebook/core/text/line_ops.dart';
 import 'package:daylight_notebook/editor/edit_ops.dart';
 import 'package:daylight_notebook/editor/editor_document.dart';
+import 'package:daylight_notebook/editor/file_language.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -79,5 +80,41 @@ void main() {
     expect(applyLineOpTo(d, LineOp.trimTrailing), isFalse);
     expect(applyLineOpTo(d, LineOp.sortAscending), isTrue);
     expect(d.controller.text, '  y\n  z\na{\nb\nc\n}');
+  });
+
+  group('format', () {
+    EditorDocument typed(String text, String language) => doc(text)..chooseLanguage(FileLanguage.byId(language)!);
+
+    test('the whole document, with the indentation the document already uses; one undo reverts it', () {
+      final d = typed('{\n\t"keep": 1,\n\t"list": [1,2]}\n', 'json');
+      expect(formatIn(d), isNull);
+      expect(d.controller.text, '{\n\t"keep": 1,\n\t"list": [\n\t\t1,\n\t\t2\n\t]\n}\n');
+      d.controller.undo();
+      expect(d.controller.text, '{\n\t"keep": 1,\n\t"list": [1,2]}\n');
+    });
+
+    test('only the selection when there is one; compact JSON', () {
+      final d = typed('x = {"a":[1,2]};', 'json');
+      d.controller.selection = sel(0, 4, 0, 15);
+      expect(formatIn(d), isNull);
+      expect(d.controller.text, 'x = {\n  "a": [\n    1,\n    2\n  ]\n};');
+      final c = typed('{\n  "a": 1\n}', 'json');
+      formatIn(c, compact: true);
+      expect(c.controller.text, '{"a":1}');
+    });
+
+    test('XML documents use the XML formatter', () {
+      final d = typed('<a><b>t</b></a>', 'xml');
+      expect(formatIn(d), isNull);
+      expect(d.controller.text, '<a>\n  <b>t</b>\n</a>');
+    });
+
+    test('an error leaves the text alone and puts the cursor on it (document line and column)', () {
+      final d = typed('{\n  "a": 1,\n  "b": ?\n}', 'json');
+      final failure = formatIn(d)!;
+      expect((failure.line, failure.column, failure.error.found), (2, 7, '?'));
+      expect(d.controller.text, '{\n  "a": 1,\n  "b": ?\n}');
+      expect((d.controller.selection.extentIndex, d.controller.selection.extentOffset), (2, 7));
+    });
   });
 }

@@ -830,4 +830,28 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuConstantCase => 'CONSTANT_CASE';
+
+  @override
+  String get menuFormatDocument => 'Format Document (JSON, XML)';
+
+  @override
+  String get menuCompactJson => 'Compact JSON';
+
+  @override
+  String formatFailed(int line, int column, String reason) {
+    return 'Could not format: line $line, column $column — $reason';
+  }
+
+  @override
+  String formatUnexpected(String found) {
+    return 'unexpected ‘$found’';
+  }
+
+  @override
+  String get formatUnexpectedEnd => 'the text ends too early';
+
+  @override
+  String formatMismatchedTag(String found, String expected) {
+    return 'expected </$expected>, found </$found>';
+  }
 }

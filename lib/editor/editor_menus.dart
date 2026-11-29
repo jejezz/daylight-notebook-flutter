@@ -66,6 +66,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
           ],
         ]),
       ],
+      [CommandIds.formatDocument, CommandIds.compactJson],
     ],
   ),
   (

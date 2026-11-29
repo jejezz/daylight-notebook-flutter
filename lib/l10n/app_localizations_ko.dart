@@ -814,4 +814,28 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuConstantCase => 'CONSTANT_CASE';
+
+  @override
+  String get menuFormatDocument => '문서 정렬 (JSON·XML)';
+
+  @override
+  String get menuCompactJson => 'JSON 한 줄로';
+
+  @override
+  String formatFailed(int line, int column, String reason) {
+    return '정렬하지 못했습니다: $line줄 $column열 — $reason';
+  }
+
+  @override
+  String formatUnexpected(String found) {
+    return '예상하지 못한 ‘$found’';
+  }
+
+  @override
+  String get formatUnexpectedEnd => '글이 도중에 끝났습니다';
+
+  @override
+  String formatMismatchedTag(String found, String expected) {
+    return '</$expected> 가 와야 하는데 </$found> 입니다';
+  }
 }

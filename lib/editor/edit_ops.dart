@@ -7,6 +7,9 @@
 
 import 'package:re_editor/re_editor.dart';
 
+import '../core/document/text_codec.dart';
+import '../core/text/formatters.dart';
+import '../core/text/indent.dart';
 import '../core/text/line_ops.dart';
 import 'editor_document.dart';
 
@@ -81,6 +84,45 @@ bool changeCaseIn(EditorDocument doc, TextCase kind) {
     extentOffset: endOffset,
   );
   return true;
+}
+
+/// 정렬(E-09)에 실패한 곳: 문서 안 실제 줄·열 (0부터)과 이유.
+typedef FormatFailure = ({int line, int column, FormatError error});
+
+/// JSON·XML 문서를 정렬한다 (선택이 있으면 선택만). [compact] 면 JSON 을 한 줄로. 들여쓰기는 문서의 것(탭이나 공백 몇 칸).
+/// 성공하면 null, 실패하면 그 자리 — 글은 그대로다.
+FormatFailure? formatIn(EditorDocument doc, {bool compact = false}) {
+  final c = doc.controller;
+  final s = _selectionUnfolded(c);
+  final whole = s.isCollapsed;
+  final lines = c.codeLines;
+  final range = whole
+      ? CodeLineSelection(baseIndex: 0, baseOffset: 0, extentIndex: lines.length - 1, extentOffset: lines.last.length)
+      : CodeLineSelection(
+          baseIndex: s.start.index,
+          baseOffset: s.start.offset,
+          extentIndex: s.end.index,
+          extentOffset: s.end.offset,
+        );
+  final text = _textOf(c, range);
+  final indent = detectIndent(c.text);
+  final result = doc.language.id == 'xml'
+      ? formatXml(text, indent: indent)
+      : formatJson(text, indent: indent, compact: compact);
+  final error = result.error;
+  if (error != null) {
+    final at = lineColumnAt(text, error.offset);
+    final line = range.start.index + at.line;
+    final column = at.line == 0 ? range.start.offset + at.column : at.column;
+    c.selection = CodeLineSelection.collapsed(index: line, offset: column);
+    c.makeCursorCenterIfInvisible();
+    return (line: line, column: column, error: error);
+  }
+  if (result.text != text) {
+    c.runRevocableOp(() => c.replaceSelection(result.text!, range));
+    c.selection = CodeLineSelection.collapsed(index: range.start.index, offset: range.start.offset);
+  }
+  return null;
 }
 
 /// 커서 둘레의 낱말 (영문·숫자·_ 와 한글 등). 없으면 null.
