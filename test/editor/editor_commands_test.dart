@@ -35,6 +35,8 @@ class FakeHost implements EditorCommandHost {
   @override
   void goToLine(EditorDocument doc) => calls.add('goToLine');
   @override
+  void findInFolder() => calls.add('findInFolder');
+  @override
   void zoomIn() => calls.add('zoomIn');
   @override
   void zoomOut() => calls.add('zoomOut');

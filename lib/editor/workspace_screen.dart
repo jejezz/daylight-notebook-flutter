@@ -27,6 +27,7 @@ import 'editor_settings.dart';
 import 'editor_theme.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
+import 'folder_search_panel.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
 import 'indent_guides.dart';
@@ -39,10 +40,13 @@ import '../theme/app_icons.dart';
 typedef PickOpenPath = Future<String?> Function();
 typedef PickSavePath = Future<String?> Function(String suggestedName);
 typedef ReadClipboard = Future<String?> Function();
+typedef PickFolder = Future<String?> Function(String? initialDirectory);
 
 Future<String?> _pickOpen() async => (await openFile())?.path;
 
 Future<String?> _pickSave(String suggestedName) async => (await getSaveLocation(suggestedName: suggestedName))?.path;
+
+Future<String?> _pickFolder(String? initialDirectory) => getDirectoryPath(initialDirectory: initialDirectory);
 
 Future<String?> _readClipboard() async => (await Clipboard.getData(Clipboard.kTextPlain))?.text;
 
@@ -56,6 +60,7 @@ class WorkspaceScreen extends StatefulWidget {
     this.pickOpen = _pickOpen,
     this.pickSave = _pickSave,
     this.readClipboard = _readClipboard,
+    this.pickFolder = _pickFolder,
     this.restoreReport,
     this.openRequests,
     this.bringToFront,
@@ -69,6 +74,7 @@ class WorkspaceScreen extends StatefulWidget {
   final PickOpenPath pickOpen;
   final PickSavePath pickSave;
   final ReadClipboard readClipboard;
+  final PickFolder pickFolder;
 
   /// 시작 때 세션에서 되살린 결과. 알릴 것이 있으면 첫 화면에서 한 번 알린다.
   final RestoreReport? restoreReport;
@@ -99,6 +105,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   // ── 동작 ──────────────────────────────────────────────
 
   bool _dragging = false;
+
+  /// 폴더에서 찾기 (Q-06). 닫아도 검색어·결과는 남는다.
+  final _folderSearch = FolderSearchController();
+  bool _folderSearchOpen = false;
 
   @override
   void initState() {
@@ -185,6 +195,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     _lifecycle.dispose();
     _ws.removeListener(_publishMenus);
     _ws.recent?.removeListener(_publishMenus);
+    _folderSearch.dispose();
     super.dispose();
   }
 
@@ -377,6 +388,39 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   void zoomReset() => _zoom((s) => s.resetZoom());
   @override
   void openSettings() => unawaited(showSettingsDialog(context));
+  @override
+  void findInFolder() {
+    final doc = _ws.active;
+    _folderSearch.prefill(
+      fallbackFolder: doc?.path == null ? null : File(doc!.path!).parent.path,
+      selection: doc?.controller.selectedText,
+    );
+    setState(() => _folderSearchOpen = true);
+    // 이미 열려 있으면 autofocus 가 다시 일하지 않는다.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _folderSearch.queryFocus.requestFocus());
+  }
+
+  void _closeFolderSearch() {
+    setState(() => _folderSearchOpen = false);
+    _ws.active?.focusNode.requestFocus();
+  }
+
+  /// 결과 줄을 눌렀다: 파일을 열고(열려 있으면 그 탭으로) 일치를 선택해 보인다.
+  Future<void> _openAt(String path, int line, int column, int length) async {
+    await _openPath(path);
+    if (!mounted) return;
+    final doc = _ws.active;
+    if (doc == null || doc.path != path) return;
+    final c = doc.controller;
+    final l = revealLine(c, doc.chunks, line.clamp(0, c.codeLines.lineCount - 1)).clamp(0, c.codeLines.length - 1);
+    final start = column.clamp(0, c.codeLines[l].length);
+    final end = (start + length).clamp(start, c.codeLines[l].length);
+    c.selection = CodeLineSelection(baseIndex: l, baseOffset: start, extentIndex: l, extentOffset: end);
+    // 막 연 탭이면 편집기가 아직 없다: 처음 그릴 때 커서 줄을 가운데로 (스크롤 복원 대신).
+    doc.restoreTopLine = null;
+    doc.revealCursor = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => c.makeCursorCenterIfInvisible());
+  }
 
   static bool get _mac => Platform.isMacOS;
 
@@ -466,7 +510,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                         const SizedBox(width: AppSpacing.sm),
                       ],
                     ),
-                    body: _ws.isEmpty ? _startView(context) : _editorView(context),
+                    body: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Expanded(child: _ws.isEmpty ? _startView(context) : _editorView(context)),
+                        if (_folderSearchOpen)
+                          FolderSearchPanel(
+                            controller: _folderSearch,
+                            onOpen: (path, line, column, length) => unawaited(_openAt(path, line, column, length)),
+                            onClose: _closeFolderSearch,
+                            onPickFolder: () =>
+                                widget.pickFolder(_folderSearch.folder.text.isEmpty ? null : _folderSearch.folder.text),
+                          ),
+                        if (_ws.active case final doc?) _statusBar(doc),
+                      ],
+                    ),
                   ),
                   if (_dragging) const Positioned.fill(child: _DropOverlay()),
                 ],
@@ -703,18 +761,20 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
             ],
           ),
         ),
-        StatusBar(
-          document: doc,
-          onLanguage: doc.chooseLanguage,
-          onEncoding: (action) => _onEncoding(doc, action),
-          onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
-          onPosition: () => _goToLine(doc),
-          zoomPercent: EditorSettingsScope.maybeOf(context)?.zoomPercent,
-          onResetZoom: () => _zoom((s) => s.resetZoom()),
-        ),
       ],
     );
   }
+
+  /// 상태 줄은 편집 영역과 폴더 찾기 패널 아래, 맨 밑이다.
+  Widget _statusBar(EditorDocument doc) => StatusBar(
+    document: doc,
+    onLanguage: doc.chooseLanguage,
+    onEncoding: (action) => _onEncoding(doc, action),
+    onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
+    onPosition: () => _goToLine(doc),
+    zoomPercent: EditorSettingsScope.maybeOf(context)?.zoomPercent,
+    onResetZoom: () => _zoom((s) => s.resetZoom()),
+  );
 
   void _zoom(void Function(EditorSettings settings) change) {
     final settings = EditorSettingsScope.read(context);

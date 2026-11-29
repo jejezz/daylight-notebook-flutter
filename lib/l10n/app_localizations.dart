@@ -1110,6 +1110,119 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'복사본 지우기'**
   String get saveCopyDiscard;
+
+  /// No description provided for @menuFindInFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더에서 찾기…'**
+  String get menuFindInFolder;
+
+  /// No description provided for @folderSearchTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더에서 찾기'**
+  String get folderSearchTitle;
+
+  /// No description provided for @folderSearchFolderHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더'**
+  String get folderSearchFolderHint;
+
+  /// No description provided for @folderSearchPickFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더 고르기'**
+  String get folderSearchPickFolder;
+
+  /// No description provided for @folderSearchIncludeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'포함할 파일 (예: *.dart, *.md)'**
+  String get folderSearchIncludeHint;
+
+  /// No description provided for @folderSearchExcludeHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'제외할 파일·폴더'**
+  String get folderSearchExcludeHint;
+
+  /// No description provided for @folderSearchWholeWord.
+  ///
+  /// In ko, this message translates to:
+  /// **'단어 단위'**
+  String get folderSearchWholeWord;
+
+  /// No description provided for @folderSearchStart.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기 (Enter)'**
+  String get folderSearchStart;
+
+  /// No description provided for @folderSearchStop.
+  ///
+  /// In ko, this message translates to:
+  /// **'멈추기'**
+  String get folderSearchStop;
+
+  /// No description provided for @folderSearchNoFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾을 폴더를 고르세요'**
+  String get folderSearchNoFolder;
+
+  /// No description provided for @folderSearchSearching.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾는 중… 파일 {scanned}개'**
+  String folderSearchSearching(int scanned);
+
+  /// No description provided for @folderSearchSummary.
+  ///
+  /// In ko, this message translates to:
+  /// **'일치 {matches}개 · 파일 {matchedFiles}/{scanned}개 · {seconds}초'**
+  String folderSearchSummary(
+    int matches,
+    int matchedFiles,
+    int scanned,
+    String seconds,
+  );
+
+  /// No description provided for @folderSearchSkipped.
+  ///
+  /// In ko, this message translates to:
+  /// **'건너뜀: 바이너리 {binary} · 큰 파일 {large} · 읽지 못함 {unreadable}'**
+  String folderSearchSkipped(int binary, int large, int unreadable);
+
+  /// No description provided for @folderSearchLimit.
+  ///
+  /// In ko, this message translates to:
+  /// **'일치가 너무 많아 {limit}개에서 멈췄습니다'**
+  String folderSearchLimit(int limit);
+
+  /// No description provided for @folderSearchCancelled.
+  ///
+  /// In ko, this message translates to:
+  /// **'멈췄습니다'**
+  String get folderSearchCancelled;
+
+  /// No description provided for @folderSearchClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더 찾기 닫기'**
+  String get folderSearchClose;
+
+  /// No description provided for @folderSearchCollapseAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 접기'**
+  String get folderSearchCollapseAll;
+
+  /// No description provided for @folderSearchExpandAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 펴기'**
+  String get folderSearchExpandAll;
 }
 
 class _AppLocalizationsDelegate

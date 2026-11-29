@@ -17,7 +17,8 @@ ROOT = Path(__file__).resolve().parents[2]
 NAMES = [
     "arrowDown", "arrowUp", "caretDown", "caretRight", "check", "checkSquare", "circleHalf", "circleHalfTilt",
     "clipboardText", "code", "downloadSimple", "eye", "filePlus", "fileText", "floppyDisk", "folderOpen", "gear", "info",
-    "magnifyingGlass", "moon", "palette", "pencilSimple", "question", "square", "sun", "textAa", "warning", "x",
+    "folderSimple", "listMagnifyingGlass", "magnifyingGlass", "moon", "palette", "pencilSimple", "question", "square",
+    "stop", "sun", "textAa", "textUnderline", "warning", "x",
 ]
 
 src = Path(sys.argv[1]) if len(sys.argv) > 1 else Path.home() / ".pub-cache/hosted/pub.dev/phosphor_flutter-2.1.0"

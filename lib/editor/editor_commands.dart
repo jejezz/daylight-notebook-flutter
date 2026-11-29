@@ -22,6 +22,7 @@ abstract final class CommandIds {
   static const find = 'edit.find';
   static const replace = 'edit.replace';
   static const goToLine = 'edit.goToLine';
+  static const findInFolder = 'edit.findInFolder';
   static const zoomIn = 'view.zoomIn';
   static const zoomOut = 'view.zoomOut';
   static const zoomReset = 'view.zoomReset';
@@ -42,6 +43,7 @@ abstract interface class EditorCommandHost {
   void save(EditorDocument doc, {bool saveAs});
   void close(EditorDocument doc);
   void goToLine(EditorDocument doc);
+  void findInFolder();
   void zoomIn();
   void zoomOut();
   void zoomReset();
@@ -129,6 +131,12 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyG, control: true)],
       enabled: hasDoc,
       run: () => withDoc(h.goToLine),
+    ),
+    Command(
+      id: CommandIds.findInFolder,
+      label: (l) => l.menuFindInFolder,
+      keys: const [CommandKey(_K.keyF, mod: true, shift: true)],
+      run: h.findInFolder,
     ),
     // ── 보기
     Command(

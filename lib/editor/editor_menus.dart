@@ -40,6 +40,7 @@ List<(String Function(AppLocalizations), List<List<String>>)> get _layout => [
     (l) => l.menuEdit,
     [
       [CommandIds.find, CommandIds.replace, CommandIds.goToLine],
+      [CommandIds.findInFolder],
     ],
   ),
   (

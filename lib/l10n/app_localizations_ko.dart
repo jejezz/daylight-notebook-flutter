@@ -586,4 +586,101 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get saveCopyDiscard => '복사본 지우기';
+
+  @override
+  String get menuFindInFolder => '폴더에서 찾기…';
+
+  @override
+  String get folderSearchTitle => '폴더에서 찾기';
+
+  @override
+  String get folderSearchFolderHint => '폴더';
+
+  @override
+  String get folderSearchPickFolder => '폴더 고르기';
+
+  @override
+  String get folderSearchIncludeHint => '포함할 파일 (예: *.dart, *.md)';
+
+  @override
+  String get folderSearchExcludeHint => '제외할 파일·폴더';
+
+  @override
+  String get folderSearchWholeWord => '단어 단위';
+
+  @override
+  String get folderSearchStart => '찾기 (Enter)';
+
+  @override
+  String get folderSearchStop => '멈추기';
+
+  @override
+  String get folderSearchNoFolder => '찾을 폴더를 고르세요';
+
+  @override
+  String folderSearchSearching(int scanned) {
+    final intl.NumberFormat scannedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scannedString = scannedNumberFormat.format(scanned);
+
+    return '찾는 중… 파일 $scannedString개';
+  }
+
+  @override
+  String folderSearchSummary(
+    int matches,
+    int matchedFiles,
+    int scanned,
+    String seconds,
+  ) {
+    final intl.NumberFormat matchesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String matchesString = matchesNumberFormat.format(matches);
+    final intl.NumberFormat matchedFilesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String matchedFilesString = matchedFilesNumberFormat.format(
+      matchedFiles,
+    );
+    final intl.NumberFormat scannedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scannedString = scannedNumberFormat.format(scanned);
+
+    return '일치 $matchesString개 · 파일 $matchedFilesString/$scannedString개 · $seconds초';
+  }
+
+  @override
+  String folderSearchSkipped(int binary, int large, int unreadable) {
+    final intl.NumberFormat binaryNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String binaryString = binaryNumberFormat.format(binary);
+    final intl.NumberFormat largeNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String largeString = largeNumberFormat.format(large);
+    final intl.NumberFormat unreadableNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String unreadableString = unreadableNumberFormat.format(unreadable);
+
+    return '건너뜀: 바이너리 $binaryString · 큰 파일 $largeString · 읽지 못함 $unreadableString';
+  }
+
+  @override
+  String folderSearchLimit(int limit) {
+    final intl.NumberFormat limitNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String limitString = limitNumberFormat.format(limit);
+
+    return '일치가 너무 많아 $limitString개에서 멈췄습니다';
+  }
+
+  @override
+  String get folderSearchCancelled => '멈췄습니다';
+
+  @override
+  String get folderSearchClose => '폴더 찾기 닫기';
+
+  @override
+  String get folderSearchCollapseAll => '모두 접기';
+
+  @override
+  String get folderSearchExpandAll => '모두 펴기';
 }

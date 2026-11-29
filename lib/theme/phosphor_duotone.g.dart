@@ -76,6 +76,14 @@ abstract final class AppIcons {
     IconData(0xe2cf, fontFamily: _family),
     IconData(0xe2ce, fontFamily: _family),
   );
+  static const folderSimple = DuotoneIcon(
+    IconData(0xe25b, fontFamily: _family),
+    IconData(0xe25a, fontFamily: _family),
+  );
+  static const listMagnifyingGlass = DuotoneIcon(
+    IconData(0xebe1, fontFamily: _family),
+    IconData(0xebe0, fontFamily: _family),
+  );
   static const magnifyingGlass = DuotoneIcon(
     IconData(0xe30d, fontFamily: _family),
     IconData(0xe30c, fontFamily: _family),
@@ -100,6 +108,10 @@ abstract final class AppIcons {
     IconData(0xe45f, fontFamily: _family),
     IconData(0xe45e, fontFamily: _family),
   );
+  static const stop = DuotoneIcon(
+    IconData(0xe46d, fontFamily: _family),
+    IconData(0xe46c, fontFamily: _family),
+  );
   static const sun = DuotoneIcon(
     IconData(0xe473, fontFamily: _family),
     IconData(0xe472, fontFamily: _family),
@@ -107,6 +119,10 @@ abstract final class AppIcons {
   static const textAa = DuotoneIcon(
     IconData(0xe6ef, fontFamily: _family),
     IconData(0xe6ee, fontFamily: _family),
+  );
+  static const textUnderline = DuotoneIcon(
+    IconData(0xe5c5, fontFamily: _family),
+    IconData(0xe5c4, fontFamily: _family),
   );
   static const warning = DuotoneIcon(
     IconData(0xe4e1, fontFamily: _family),

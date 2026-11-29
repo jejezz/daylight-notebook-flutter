@@ -602,4 +602,101 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get saveCopyDiscard => 'Delete the copy';
+
+  @override
+  String get menuFindInFolder => 'Find in Folder…';
+
+  @override
+  String get folderSearchTitle => 'Find in Folder';
+
+  @override
+  String get folderSearchFolderHint => 'Folder';
+
+  @override
+  String get folderSearchPickFolder => 'Choose folder';
+
+  @override
+  String get folderSearchIncludeHint => 'Files to include (e.g. *.dart, *.md)';
+
+  @override
+  String get folderSearchExcludeHint => 'Files and folders to exclude';
+
+  @override
+  String get folderSearchWholeWord => 'Whole word';
+
+  @override
+  String get folderSearchStart => 'Search (Enter)';
+
+  @override
+  String get folderSearchStop => 'Stop';
+
+  @override
+  String get folderSearchNoFolder => 'Choose a folder to search';
+
+  @override
+  String folderSearchSearching(int scanned) {
+    final intl.NumberFormat scannedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scannedString = scannedNumberFormat.format(scanned);
+
+    return 'Searching… $scannedString files';
+  }
+
+  @override
+  String folderSearchSummary(
+    int matches,
+    int matchedFiles,
+    int scanned,
+    String seconds,
+  ) {
+    final intl.NumberFormat matchesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String matchesString = matchesNumberFormat.format(matches);
+    final intl.NumberFormat matchedFilesNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String matchedFilesString = matchedFilesNumberFormat.format(
+      matchedFiles,
+    );
+    final intl.NumberFormat scannedNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String scannedString = scannedNumberFormat.format(scanned);
+
+    return '$matchesString matches · $matchedFilesString/$scannedString files · $seconds s';
+  }
+
+  @override
+  String folderSearchSkipped(int binary, int large, int unreadable) {
+    final intl.NumberFormat binaryNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String binaryString = binaryNumberFormat.format(binary);
+    final intl.NumberFormat largeNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String largeString = largeNumberFormat.format(large);
+    final intl.NumberFormat unreadableNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String unreadableString = unreadableNumberFormat.format(unreadable);
+
+    return 'Skipped: $binaryString binary · $largeString too large · $unreadableString unreadable';
+  }
+
+  @override
+  String folderSearchLimit(int limit) {
+    final intl.NumberFormat limitNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String limitString = limitNumberFormat.format(limit);
+
+    return 'Too many matches: stopped at $limitString';
+  }
+
+  @override
+  String get folderSearchCancelled => 'Stopped';
+
+  @override
+  String get folderSearchClose => 'Close Find in Folder';
+
+  @override
+  String get folderSearchCollapseAll => 'Collapse all';
+
+  @override
+  String get folderSearchExpandAll => 'Expand all';
 }
