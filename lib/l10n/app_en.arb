@@ -355,6 +355,7 @@
   "menuFind": "Find",
   "menuReplace": "Replace",
   "menuGoToLine": "Go to Line…",
+  "menuToggleFold": "Toggle Fold at Cursor",
   "menuZoomIn": "Zoom In",
   "menuZoomOut": "Zoom Out",
   "menuZoomReset": "Actual Size",

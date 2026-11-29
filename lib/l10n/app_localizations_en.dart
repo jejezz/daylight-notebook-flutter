@@ -526,6 +526,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuGoToLine => 'Go to Line…';
 
   @override
+  String get menuToggleFold => 'Toggle Fold at Cursor';
+
+  @override
   String get menuZoomIn => 'Zoom In';
 
   @override

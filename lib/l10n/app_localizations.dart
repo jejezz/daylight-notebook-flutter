@@ -973,6 +973,12 @@ abstract class AppLocalizations {
   /// **'줄로 이동…'**
   String get menuGoToLine;
 
+  /// No description provided for @menuToggleFold.
+  ///
+  /// In ko, this message translates to:
+  /// **'커서 구간 접기·펴기'**
+  String get menuToggleFold;
+
   /// No description provided for @menuZoomIn.
   ///
   /// In ko, this message translates to:

@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/editor/editor_commands.dart';
 import 'package:daylight_notebook/editor/editor_menus.dart';
 import 'package:daylight_notebook/editor/markdown_view.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
@@ -48,7 +49,7 @@ void main() {
     await pump(tester);
     await openFile(tester, 'readme.md', '# 제목입니다\n\n- 항목 하나\n- **굵게**\n');
     expect(find.byType(CodeEditor), findsOneWidget);
-    expect(hub.value!.togglePreview, isNotNull);
+    expect(hub.value!.commands[CommandIds.markdownPreview].enabled, isTrue);
 
     await tester.tap(find.byKey(const ValueKey('preview-toggle')));
     await settle(tester);
@@ -68,7 +69,7 @@ void main() {
     await pump(tester);
     await openFile(tester, 'notes.txt', '# not markdown');
     expect(find.byKey(const ValueKey('preview-toggle')), findsNothing);
-    expect(hub.value!.togglePreview, isNull);
+    expect(hub.value!.commands[CommandIds.markdownPreview].enabled, isFalse);
 
     await openFile(tester, 'b.markdown', 'hello **world**');
     final mod = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;

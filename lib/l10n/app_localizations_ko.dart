@@ -511,6 +511,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get menuGoToLine => '줄로 이동…';
 
   @override
+  String get menuToggleFold => '커서 구간 접기·펴기';
+
+  @override
   String get menuZoomIn => '확대';
 
   @override

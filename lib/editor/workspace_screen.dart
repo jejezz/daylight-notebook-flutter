@@ -20,6 +20,7 @@ import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
 import '../window/focus_tint.dart';
+import 'editor_commands.dart';
 import 'editor_document.dart';
 import 'editor_menus.dart';
 import 'editor_settings.dart';
@@ -91,7 +92,7 @@ class WorkspaceScreen extends StatefulWidget {
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
 }
 
-class _WorkspaceScreenState extends State<WorkspaceScreen> {
+class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorCommandHost {
   Workspace get _ws => widget.workspace;
   AppLocalizations get _l10n => AppLocalizations.of(context);
 
@@ -350,90 +351,47 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
 
   // ── 화면 ──────────────────────────────────────────────
 
-  Map<ShortcutActivator, VoidCallback> _shortcuts() {
-    final mac = Platform.isMacOS;
-    SingleActivator key(LogicalKeyboardKey k, {bool shift = false}) =>
-        SingleActivator(k, meta: mac, control: !mac, shift: shift);
-    final active = _ws.active;
-    return {
-      key(LogicalKeyboardKey.keyO): _open,
-      key(LogicalKeyboardKey.keyN): _newFile,
-      key(LogicalKeyboardKey.keyT, shift: true): _reopenClosed,
-      key(LogicalKeyboardKey.keyV, shift: true): _fromClipboard,
-      key(LogicalKeyboardKey.comma): () => showSettingsDialog(context),
-      // 편집기 확대·축소 (V-04). `=` 와 Shift+`=`(+), 숫자 키패드도 받는다.
-      key(LogicalKeyboardKey.equal): () => _zoom((s) => s.zoomIn()),
-      key(LogicalKeyboardKey.equal, shift: true): () => _zoom((s) => s.zoomIn()),
-      key(LogicalKeyboardKey.numpadAdd): () => _zoom((s) => s.zoomIn()),
-      key(LogicalKeyboardKey.minus): () => _zoom((s) => s.zoomOut()),
-      key(LogicalKeyboardKey.numpadSubtract): () => _zoom((s) => s.zoomOut()),
-      key(LogicalKeyboardKey.digit0): () => _zoom((s) => s.resetZoom()),
-      key(LogicalKeyboardKey.numpad0): () => _zoom((s) => s.resetZoom()),
-      if (active != null) ...{
-        // 편집기에 포커스가 있으면 편집기가 먼저 받는다 (찾기·바꾸기). 여기는 포커스가 밖에 있을 때.
-        key(LogicalKeyboardKey.keyF): active.find.findMode,
-        if (mac)
-          const SingleActivator(LogicalKeyboardKey.keyF, meta: true, alt: true): active.find.replaceMode
-        else ...{
-          const SingleActivator(LogicalKeyboardKey.keyF, control: true, alt: true): active.find.replaceMode,
-          // Notepad++ 와 같은 바꾸기 단축키.
-          const SingleActivator(LogicalKeyboardKey.keyH, control: true): active.find.replaceMode,
-        },
-        // macOS 도 Ctrl+G: ⌘G 는 macOS 에서 "다음 찾기"다.
-        const SingleActivator(LogicalKeyboardKey.keyG, control: true): () => _goToLine(active),
-        // 접기 (Notepad++: Alt+0 모두 접기, Alt+Shift+0 모두 펴기). 커서 구간은 VS Code 와 같은 키.
-        const SingleActivator(LogicalKeyboardKey.digit0, alt: true): () => foldAll(active.chunks),
-        const SingleActivator(LogicalKeyboardKey.digit0, alt: true, shift: true): () =>
-            unfoldAll(active.controller, active.chunks),
-        if (mac)
-          const SingleActivator(LogicalKeyboardKey.bracketLeft, meta: true, alt: true): () =>
-              toggleFoldAtCursor(active.controller, active.chunks)
-        else
-          const SingleActivator(LogicalKeyboardKey.bracketLeft, control: true, shift: true): () =>
-              toggleFoldAtCursor(active.controller, active.chunks),
-        if (mac)
-          const SingleActivator(LogicalKeyboardKey.bracketRight, meta: true, alt: true): () =>
-              toggleFoldAtCursor(active.controller, active.chunks)
-        else
-          const SingleActivator(LogicalKeyboardKey.bracketRight, control: true, shift: true): () =>
-              toggleFoldAtCursor(active.controller, active.chunks),
-        key(LogicalKeyboardKey.keyS): () => _save(active),
-        key(LogicalKeyboardKey.keyS, shift: true): () => _save(active, saveAs: true),
-        key(LogicalKeyboardKey.keyW): () => _close(active),
-        // Markdown 미리 보기 (W-01). ⌘⇧V 는 클립보드에서 가져오기라 M.
-        if (active.isMarkdown) key(LogicalKeyboardKey.keyM, shift: true): active.togglePreview,
-      },
-    };
-  }
+  // ── 명령 (editor_commands.dart) ──────────────────────
 
-  /// 지금 할 수 있는 동작을 메뉴 막대에 올린다. 탭·문서·최근 파일이 바뀔 때마다 부른다.
+  @override
+  Workspace get workspace => _ws;
+  @override
+  void newFile() => _newFile();
+  @override
+  void open() => unawaited(_open());
+  @override
+  void importClipboard() => unawaited(_fromClipboard());
+  @override
+  void reopenClosed() => unawaited(_reopenClosed());
+  @override
+  void save(EditorDocument doc, {bool saveAs = false}) => unawaited(_save(doc, saveAs: saveAs));
+  @override
+  void close(EditorDocument doc) => unawaited(_close(doc));
+  @override
+  void goToLine(EditorDocument doc) => unawaited(_goToLine(doc));
+  @override
+  void zoomIn() => _zoom((s) => s.zoomIn());
+  @override
+  void zoomOut() => _zoom((s) => s.zoomOut());
+  @override
+  void zoomReset() => _zoom((s) => s.resetZoom());
+  @override
+  void openSettings() => unawaited(showSettingsDialog(context));
+
+  static bool get _mac => Platform.isMacOS;
+
+  /// 지금 할 수 있는 명령을 메뉴 막대에 올린다. 탭·문서·최근 파일이 바뀔 때마다 부른다.
   void _publishMenus() {
     final hub = widget.menuHub;
     if (hub == null) return;
-    final doc = _ws.active;
-    final actions = EditorMenuActions(
-      newFile: _newFile,
-      open: _open,
-      fromClipboard: _fromClipboard,
+    final state = EditorMenuState(
+      commands: editorCommands(this),
       recent: _ws.recent?.paths ?? const [],
       openRecent: _openPath,
-      reopenClosed: _ws.canReopenClosed ? _reopenClosed : null,
-      save: doc == null ? null : () => _save(doc),
-      saveAs: doc == null ? null : () => _save(doc, saveAs: true),
-      closeTab: doc == null ? null : () => _close(doc),
-      find: doc?.find.findMode,
-      replace: doc?.find.replaceMode,
-      goToLine: doc == null ? null : () => _goToLine(doc),
-      foldAll: doc == null ? null : () => foldAll(doc.chunks),
-      unfoldAll: doc == null ? null : () => unfoldAll(doc.controller, doc.chunks),
-      togglePreview: doc != null && doc.isMarkdown ? doc.togglePreview : null,
-      zoomIn: () => _zoom((s) => s.zoomIn()),
-      zoomOut: () => _zoom((s) => s.zoomOut()),
-      zoomReset: () => _zoom((s) => s.resetZoom()),
     );
     // 화면을 그리는 중에 다른 위젯(메뉴 막대)을 다시 그리게 하지 않는다.
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      if (mounted) hub.value = actions;
+      if (mounted) hub.value = state;
     });
   }
 
@@ -441,78 +399,82 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   Widget build(BuildContext context) {
     return ListenableBuilder(
       listenable: _ws,
-      builder: (context, _) => CallbackShortcuts(
-        bindings: _shortcuts(),
-        child: Focus(
-          autofocus: true,
-          child: DropTarget(
-            onDragEntered: (_) => setState(() => _dragging = true),
-            onDragExited: (_) => setState(() => _dragging = false),
-            onDragDone: _onDrop,
-            child: Stack(
-              children: [
-                Scaffold(
-                  appBar: AppBar(
-                    flexibleSpace: const FocusTint(),
-                    title: const Text(AppIdentity.displayName),
-                    actions: [
-                      if (!_ws.isEmpty) ...[
-                        IconButton(
-                          tooltip: _l10n.actionOpen,
-                          icon: const AppIcon(AppIcons.folderOpen),
-                          onPressed: _open,
-                        ),
-                        IconButton(
-                          tooltip: _l10n.actionNewFile,
-                          icon: const AppIcon(AppIcons.filePlus),
-                          onPressed: _newFile,
-                        ),
-                        IconButton(
-                          tooltip: _l10n.actionFromClipboard,
-                          icon: const AppIcon(AppIcons.clipboardText),
-                          onPressed: _fromClipboard,
-                        ),
-                        if (_ws.active case final doc? when doc.isMarkdown)
+      builder: (context, _) {
+        final commands = editorCommands(this);
+        String tip(String id) => commands.tooltip(id, _l10n, mac: _mac);
+        return CallbackShortcuts(
+          bindings: commands.shortcuts(mac: _mac),
+          child: Focus(
+            autofocus: true,
+            child: DropTarget(
+              onDragEntered: (_) => setState(() => _dragging = true),
+              onDragExited: (_) => setState(() => _dragging = false),
+              onDragDone: _onDrop,
+              child: Stack(
+                children: [
+                  Scaffold(
+                    appBar: AppBar(
+                      flexibleSpace: const FocusTint(),
+                      title: const Text(AppIdentity.displayName),
+                      actions: [
+                        if (!_ws.isEmpty) ...[
                           IconButton(
-                            key: const ValueKey('preview-toggle'),
-                            tooltip: doc.preview ? _l10n.actionEditSource : _l10n.actionPreview,
-                            icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
-                            onPressed: doc.togglePreview,
+                            tooltip: tip(CommandIds.open),
+                            icon: const AppIcon(AppIcons.folderOpen),
+                            onPressed: _open,
                           ),
+                          IconButton(
+                            tooltip: tip(CommandIds.newFile),
+                            icon: const AppIcon(AppIcons.filePlus),
+                            onPressed: _newFile,
+                          ),
+                          IconButton(
+                            tooltip: tip(CommandIds.importClipboard),
+                            icon: const AppIcon(AppIcons.clipboardText),
+                            onPressed: _fromClipboard,
+                          ),
+                          if (_ws.active case final doc? when doc.isMarkdown)
+                            IconButton(
+                              key: const ValueKey('preview-toggle'),
+                              tooltip: doc.preview ? _l10n.actionEditSource : tip(CommandIds.markdownPreview),
+                              icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
+                              onPressed: doc.togglePreview,
+                            ),
+                          IconButton(
+                            key: const ValueKey('save-button'),
+                            tooltip: tip(CommandIds.save),
+                            icon: const AppIcon(AppIcons.floppyDisk),
+                            onPressed: (_ws.active?.dirty ?? false) ? () => _save(_ws.active!) : null,
+                          ),
+                          IconButton(
+                            tooltip: tip(CommandIds.find),
+                            icon: const AppIcon(AppIcons.magnifyingGlass),
+                            onPressed: () => _ws.active?.find.findMode(),
+                          ),
+                          const SizedBox(width: AppSpacing.sm),
+                        ],
                         IconButton(
-                          key: const ValueKey('save-button'),
-                          tooltip: _l10n.actionSave,
-                          icon: const AppIcon(AppIcons.floppyDisk),
-                          onPressed: (_ws.active?.dirty ?? false) ? () => _save(_ws.active!) : null,
+                          tooltip: tip(CommandIds.settings),
+                          icon: const AppIcon(AppIcons.gear),
+                          onPressed: () => showSettingsDialog(context),
                         ),
                         IconButton(
-                          tooltip: _l10n.actionFind,
-                          icon: const AppIcon(AppIcons.magnifyingGlass),
-                          onPressed: () => _ws.active?.find.findMode(),
+                          tooltip: _l10n.aboutTooltip,
+                          icon: const AppIcon(AppIcons.info),
+                          onPressed: widget.onAbout,
                         ),
                         const SizedBox(width: AppSpacing.sm),
                       ],
-                      IconButton(
-                        tooltip: _l10n.settingsTooltip,
-                        icon: const AppIcon(AppIcons.gear),
-                        onPressed: () => showSettingsDialog(context),
-                      ),
-                      IconButton(
-                        tooltip: _l10n.aboutTooltip,
-                        icon: const AppIcon(AppIcons.info),
-                        onPressed: widget.onAbout,
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                    ],
+                    ),
+                    body: _ws.isEmpty ? _startView(context) : _editorView(context),
                   ),
-                  body: _ws.isEmpty ? _startView(context) : _editorView(context),
-                ),
-                if (_dragging) const Positioned.fill(child: _DropOverlay()),
-              ],
+                  if (_dragging) const Positioned.fill(child: _DropOverlay()),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 
@@ -684,22 +646,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
                 style: AppFonts.userContent.copyWith(color: scheme.onTertiaryContainer),
               ),
             ),
-            if (!deleted)
-              ...[
-                for (final (label, action) in [
-                  (_l10n.externalReload, () => _reloadFromDisk(doc)),
-                  (_l10n.externalKeepMine, doc.keepMine),
-                ])
-                  TextButton(
-                    // 보라 바탕 위 파란 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
-                    style: TextButton.styleFrom(
-                      foregroundColor: scheme.onTertiaryContainer,
-                      textStyle: const TextStyle(fontWeight: FontWeight.w700),
-                    ),
-                    onPressed: action,
-                    child: Text(label),
+            if (!deleted) ...[
+              for (final (label, action) in [
+                (_l10n.externalReload, () => _reloadFromDisk(doc)),
+                (_l10n.externalKeepMine, doc.keepMine),
+              ])
+                TextButton(
+                  // 보라 바탕 위 파란 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
+                  style: TextButton.styleFrom(
+                    foregroundColor: scheme.onTertiaryContainer,
+                    textStyle: const TextStyle(fontWeight: FontWeight.w700),
                   ),
-              ],
+                  onPressed: action,
+                  child: Text(label),
+                ),
+            ],
           ],
         ),
       ),
