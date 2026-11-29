@@ -631,5 +631,16 @@
   "hugeIndexing": "줄 색인 중… {percent}%",
   "@hugeIndexing": {"placeholders": {"percent": {"type": "int"}}},
   "hugeEncodingTooltip": "인코딩 (앞부분으로 정했습니다)",
-  "readOnlyTooLargeShort": "읽기 전용"
+  "readOnlyTooLargeShort": "읽기 전용",
+  "hugeFindHint": "찾기 (⌘F·Ctrl+F, Enter 다음, Shift+Enter 이전)",
+  "hugeFindNext": "다음 찾기",
+  "hugeFindPrevious": "이전 찾기",
+  "hugeSearching": "{count}개 · 찾는 중… {percent}%",
+  "@hugeSearching": {"placeholders": {"count": {"type": "int"}, "percent": {"type": "int"}}},
+  "hugeNoMatches": "찾지 못했습니다.",
+  "hugeMatches": "{count}개",
+  "@hugeMatches": {"placeholders": {"count": {"type": "int"}}},
+  "hugeTruncated": "(10만 개에서 멈춤)",
+  "hugeBadRegex": "정규식이 틀렸습니다: {message}",
+  "@hugeBadRegex": {"placeholders": {"message": {"type": "String"}}}
 }

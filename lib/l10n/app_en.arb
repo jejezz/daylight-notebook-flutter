@@ -583,5 +583,13 @@
   "hugeLines": "{count} lines",
   "hugeIndexing": "Indexing lines… {percent}%",
   "hugeEncodingTooltip": "Encoding (detected from the start of the file)",
-  "readOnlyTooLargeShort": "Read-only"
+  "readOnlyTooLargeShort": "Read-only",
+  "hugeFindHint": "Find (⌘F/Ctrl+F, Enter next, Shift+Enter previous)",
+  "hugeFindNext": "Find Next",
+  "hugeFindPrevious": "Find Previous",
+  "hugeSearching": "{count} · searching… {percent}%",
+  "hugeNoMatches": "Not found.",
+  "hugeMatches": "{count} matches",
+  "hugeTruncated": "(stopped at 100,000)",
+  "hugeBadRegex": "Invalid regular expression: {message}"
 }

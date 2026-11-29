@@ -1255,4 +1255,34 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get readOnlyTooLargeShort => '읽기 전용';
+
+  @override
+  String get hugeFindHint => '찾기 (⌘F·Ctrl+F, Enter 다음, Shift+Enter 이전)';
+
+  @override
+  String get hugeFindNext => '다음 찾기';
+
+  @override
+  String get hugeFindPrevious => '이전 찾기';
+
+  @override
+  String hugeSearching(int count, int percent) {
+    return '$count개 · 찾는 중… $percent%';
+  }
+
+  @override
+  String get hugeNoMatches => '찾지 못했습니다.';
+
+  @override
+  String hugeMatches(int count) {
+    return '$count개';
+  }
+
+  @override
+  String get hugeTruncated => '(10만 개에서 멈춤)';
+
+  @override
+  String hugeBadRegex(String message) {
+    return '정규식이 틀렸습니다: $message';
+  }
 }

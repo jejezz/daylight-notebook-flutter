@@ -2183,6 +2183,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'읽기 전용'**
   String get readOnlyTooLargeShort;
+
+  /// No description provided for @hugeFindHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기 (⌘F·Ctrl+F, Enter 다음, Shift+Enter 이전)'**
+  String get hugeFindHint;
+
+  /// No description provided for @hugeFindNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 찾기'**
+  String get hugeFindNext;
+
+  /// No description provided for @hugeFindPrevious.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 찾기'**
+  String get hugeFindPrevious;
+
+  /// No description provided for @hugeSearching.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개 · 찾는 중… {percent}%'**
+  String hugeSearching(int count, int percent);
+
+  /// No description provided for @hugeNoMatches.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾지 못했습니다.'**
+  String get hugeNoMatches;
+
+  /// No description provided for @hugeMatches.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}개'**
+  String hugeMatches(int count);
+
+  /// No description provided for @hugeTruncated.
+  ///
+  /// In ko, this message translates to:
+  /// **'(10만 개에서 멈춤)'**
+  String get hugeTruncated;
+
+  /// No description provided for @hugeBadRegex.
+  ///
+  /// In ko, this message translates to:
+  /// **'정규식이 틀렸습니다: {message}'**
+  String hugeBadRegex(String message);
 }
 
 class _AppLocalizationsDelegate

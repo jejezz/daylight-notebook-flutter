@@ -1275,4 +1275,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readOnlyTooLargeShort => 'Read-only';
+
+  @override
+  String get hugeFindHint =>
+      'Find (⌘F/Ctrl+F, Enter next, Shift+Enter previous)';
+
+  @override
+  String get hugeFindNext => 'Find Next';
+
+  @override
+  String get hugeFindPrevious => 'Find Previous';
+
+  @override
+  String hugeSearching(int count, int percent) {
+    return '$count · searching… $percent%';
+  }
+
+  @override
+  String get hugeNoMatches => 'Not found.';
+
+  @override
+  String hugeMatches(int count) {
+    return '$count matches';
+  }
+
+  @override
+  String get hugeTruncated => '(stopped at 100,000)';
+
+  @override
+  String hugeBadRegex(String message) {
+    return 'Invalid regular expression: $message';
+  }
 }

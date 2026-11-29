@@ -102,4 +102,58 @@ void main() {
     expect(find.text('2줄을 복사했습니다.'), findsOneWidget);
     await tester.pump(const Duration(milliseconds: 600));
   });
+
+  testWidgets('streaming search: the first hit comes at once, next/previous wrap, the hit limit is reported', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WorkspaceScreen(workspace: ws, onAbout: () {}),
+      ),
+    );
+    await tester.runAsync(() => ws.open(big.path));
+    await tester.pump();
+    await waitFor(tester, () => find.textContaining('line 0000000').evaluate().isNotEmpty);
+    String findStatus() {
+      final f = find.byKey(const ValueKey('huge-find-status'));
+      return f.evaluate().isEmpty ? '' : tester.widget<Text>(f).data!;
+    }
+
+    await tester.enterText(find.byKey(const ValueKey('huge-find')), 'line 0500000');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await waitFor(tester, () => find.textContaining('line 0500000').evaluate().isNotEmpty);
+    expect(find.textContaining('line 0500000'), findsOneWidget, reason: 'jumped to the first hit');
+    await waitFor(tester, () => findStatus() == '1/1');
+    expect(findStatus(), '1/1');
+
+    // 많이 걸리는 말: 10만 개에서 멈춘다. F3·⇧F3 로 오간다.
+    await tester.enterText(find.byKey(const ValueKey('huge-find')), 'INFO');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await waitFor(tester, () => findStatus().contains('멈춤'));
+    expect(findStatus(), contains('/100000'));
+    expect(findStatus(), contains('10만 개에서 멈춤'));
+    await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+    await tester.pump();
+    expect(findStatus(), startsWith('2/'), reason: 'F3 moves to the next hit');
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+    await tester.sendKeyEvent(LogicalKeyboardKey.f3);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
+    await tester.pump();
+    expect(findStatus(), startsWith('100000/'), reason: '⇧F3 twice from the second hit wraps to the last');
+
+    await tester.enterText(find.byKey(const ValueKey('huge-find')), 'nothing like this');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await waitFor(tester, () => findStatus() == '찾지 못했습니다.');
+    expect(findStatus(), '찾지 못했습니다.');
+    await tester.tap(find.byKey(const ValueKey('huge-regex')));
+    await tester.enterText(find.byKey(const ValueKey('huge-find')), '(');
+    await tester.testTextInput.receiveAction(TextInputAction.done);
+    await tester.pump();
+    expect(findStatus(), startsWith('정규식이 틀렸습니다'));
+    await tester.pump(const Duration(milliseconds: 600));
+  });
 }
