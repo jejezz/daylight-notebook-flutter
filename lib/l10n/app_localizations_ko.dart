@@ -926,4 +926,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String bookmarksCopied(int count) {
     return '북마크한 줄 $count개를 복사했습니다';
   }
+
+  @override
+  String get menuGoToMatchingBracket => '짝 괄호로 이동';
 }

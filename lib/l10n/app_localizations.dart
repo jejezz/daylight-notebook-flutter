@@ -1589,6 +1589,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'북마크한 줄 {count}개를 복사했습니다'**
   String bookmarksCopied(int count);
+
+  /// No description provided for @menuGoToMatchingBracket.
+  ///
+  /// In ko, this message translates to:
+  /// **'짝 괄호로 이동'**
+  String get menuGoToMatchingBracket;
 }
 
 class _AppLocalizationsDelegate

@@ -29,6 +29,7 @@ import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
 import 'bookmark_margin.dart';
+import 'bracket_highlight.dart';
 import 'command_palette.dart';
 import '../l10n/app_localizations_en.dart';
 import 'edit_ops.dart';
@@ -1168,6 +1169,16 @@ class _EditorView extends StatelessWidget {
                 textInset: _textInset,
                 colors: colors.guideColors,
               ),
+              // 짝 괄호 (S-07): 큰 파일에서는 끈다 (강조와 같다).
+              if (normal)
+                BracketHighlight(
+                  editing: editing,
+                  indicator: notifier,
+                  horizontal: document.scroll.horizontalScroller,
+                  textStyle: editorTextStyle(zoom, font),
+                  textInset: _textInset,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
             ],
           );
         },

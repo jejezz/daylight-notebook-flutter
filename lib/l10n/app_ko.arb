@@ -517,5 +517,6 @@
   "menuCopyBookmarkedLines": "북마크한 줄 복사",
   "menuDeleteBookmarkedLines": "북마크한 줄 지우기",
   "bookmarksCopied": "북마크한 줄 {count}개를 복사했습니다",
-  "@bookmarksCopied": {"placeholders": {"count": {"type": "int"}}}
+  "@bookmarksCopied": {"placeholders": {"count": {"type": "int"}}},
+  "menuGoToMatchingBracket": "짝 괄호로 이동"
 }

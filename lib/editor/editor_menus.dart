@@ -48,7 +48,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
   (
     (l) => l.menuEdit,
     [
-      [CommandIds.find, CommandIds.replace, CommandIds.goToLine],
+      [CommandIds.find, CommandIds.replace, CommandIds.goToLine, CommandIds.goToMatchingBracket],
       [CommandIds.findInFolder],
       [
         _Sub((l) => l.menuLines, [

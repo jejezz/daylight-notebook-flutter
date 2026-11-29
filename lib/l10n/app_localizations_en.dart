@@ -942,4 +942,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String bookmarksCopied(int count) {
     return 'Copied $count bookmarked lines';
   }
+
+  @override
+  String get menuGoToMatchingBracket => 'Go to Matching Bracket';
 }

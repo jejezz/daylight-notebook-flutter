@@ -484,5 +484,6 @@
   "menuClearBookmarks": "Clear All Bookmarks",
   "menuCopyBookmarkedLines": "Copy Bookmarked Lines",
   "menuDeleteBookmarkedLines": "Delete Bookmarked Lines",
-  "bookmarksCopied": "Copied {count} bookmarked lines"
+  "bookmarksCopied": "Copied {count} bookmarked lines",
+  "menuGoToMatchingBracket": "Go to Matching Bracket"
 }

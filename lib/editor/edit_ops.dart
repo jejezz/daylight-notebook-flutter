@@ -8,6 +8,7 @@
 import 'package:re_editor/re_editor.dart';
 
 import '../core/document/text_codec.dart';
+import '../core/text/brackets.dart';
 import '../core/text/formatters.dart';
 import '../core/text/line_ops.dart';
 import 'editor_document.dart';
@@ -94,6 +95,24 @@ bool goToBookmark(EditorDocument doc, {bool backwards = false}) {
   if (target == null) return false;
   final line = revealLine(c, doc.chunks, target).clamp(0, c.codeLines.length - 1);
   c.selection = CodeLineSelection.collapsed(index: line, offset: 0);
+  c.makeCursorCenterIfInvisible();
+  return true;
+}
+
+/// 커서 옆 괄호의 짝으로 커서를 옮긴다 (S-07): 짝 괄호 바로 앞. 다시 하면 돌아온다. 괄호가 없으면 false.
+bool goToMatchingBracket(EditorDocument doc) {
+  final c = doc.controller;
+  final s = c.selection;
+  final lines = c.codeLines;
+  final pair = matchBracket(lines.length, (i) => lines[i].text, s.extentIndex, s.extentOffset, preferAfter: true);
+  if (pair == null) return false;
+  // 커서가 가리키는 괄호 (뒤 글자가 괄호면 그것, 아니면 앞 글자)의 반대쪽으로.
+  final text = lines[s.extentIndex].text;
+  final after = s.extentOffset < text.length && '()[]{}'.contains(text[s.extentOffset]);
+  final here = after ? s.extentOffset : s.extentOffset - 1;
+  final onOpen = pair.openLine == s.extentIndex && pair.openColumn == here;
+  final (line, column) = onOpen ? (pair.closeLine, pair.closeColumn) : (pair.openLine, pair.openColumn);
+  c.selection = CodeLineSelection.collapsed(index: line, offset: column);
   c.makeCursorCenterIfInvisible();
   return true;
 }

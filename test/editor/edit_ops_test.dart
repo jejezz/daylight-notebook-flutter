@@ -97,7 +97,11 @@ void main() {
       final d = typed('x = {"a":[1,2]};', 'json');
       d.controller.selection = sel(0, 4, 0, 15);
       expect(formatIn(d), isNull);
-      expect(d.controller.text, 'x = {\n    "a": [\n        1,\n        2\n    ]\n};', reason: 'no indented lines: the default (4 spaces)');
+      expect(
+        d.controller.text,
+        'x = {\n    "a": [\n        1,\n        2\n    ]\n};',
+        reason: 'no indented lines: the default (4 spaces)',
+      );
       final c = typed('{\n  "a": 1\n}', 'json');
       formatIn(c, compact: true);
       expect(c.controller.text, '{"a":1}');
@@ -116,5 +120,19 @@ void main() {
       expect(d.controller.text, '{\n  "a": 1,\n  "b": ?\n}');
       expect((d.controller.selection.extentIndex, d.controller.selection.extentOffset), (2, 7));
     });
+  });
+
+  test('go to matching bracket: before the partner, and back again', () {
+    final d = doc('f(a, [b]) {\n  x\n}');
+    d.controller.selection = const CodeLineSelection.collapsed(index: 0, offset: 1); // |(
+    expect(goToMatchingBracket(d), isTrue);
+    expect((d.controller.selection.extentIndex, d.controller.selection.extentOffset), (0, 8)); // |)
+    expect(goToMatchingBracket(d), isTrue);
+    expect((d.controller.selection.extentIndex, d.controller.selection.extentOffset), (0, 1));
+    d.controller.selection = const CodeLineSelection.collapsed(index: 0, offset: 11); // {|
+    goToMatchingBracket(d);
+    expect((d.controller.selection.extentIndex, d.controller.selection.extentOffset), (2, 0));
+    d.controller.selection = const CodeLineSelection.collapsed(index: 1, offset: 2);
+    expect(goToMatchingBracket(d), isFalse);
   });
 }

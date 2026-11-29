@@ -42,6 +42,7 @@ abstract final class CommandIds {
   static const kebabCase = 'edit.kebabCase';
   static const constantCase = 'edit.constantCase';
   static const formatDocument = 'edit.formatDocument';
+  static const goToMatchingBracket = 'edit.goToMatchingBracket';
   static const toggleBookmark = 'edit.toggleBookmark';
   static const nextBookmark = 'edit.nextBookmark';
   static const previousBookmark = 'edit.previousBookmark';
@@ -281,6 +282,17 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuConstantCase,
       enabled: editable,
       run: () => withDoc((d) => changeCaseIn(d, TextCase.constant)),
+    ),
+    // 짝 괄호로 (S-07): VS Code 의 ⌘⇧\, Windows·Linux 는 Notepad++ 의 Ctrl+B 도.
+    Command(
+      id: CommandIds.goToMatchingBracket,
+      label: (l) => l.menuGoToMatchingBracket,
+      keys: const [
+        CommandKey(_K.backslash, mod: true, shift: true),
+        CommandKey(_K.keyB, control: true, platform: KeyPlatform.other),
+      ],
+      enabled: hasDoc,
+      run: () => withDoc((d) => goToMatchingBracket(d)),
     ),
     // 북마크 (S-06): Notepad++ 와 같은 키. 북마크가 없으면 아무것도 하지 않는다 (북마크가 바뀔 때마다 단축키 표를
     // 다시 만들지 않으려고, 문서가 있으면 늘 켜 둔다).
