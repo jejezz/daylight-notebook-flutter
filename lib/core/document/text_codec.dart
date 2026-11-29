@@ -109,34 +109,113 @@ _Decoded _detect(Uint8List bytes, (TextEncoding, int)? bom) {
   }
 
   final head = min(bytes.length, 64 * 1024);
-  var evenZero = 0, oddZero = 0;
+  var zeros = false;
   for (var i = 0; i < head; i++) {
-    if (bytes[i] == 0) i.isEven ? evenZero++ : oddZero++;
+    if (bytes[i] == 0) {
+      zeros = true;
+      break;
+    }
   }
-  if (evenZero + oddZero > 0) {
-    final pairs = head ~/ 2;
-    // 라틴 글자 위주의 UTF-16 은 바이트 쌍의 한쪽 절반에만 0 이 많다.
-    TextEncoding? utf16;
-    if (bytes.length.isEven && oddZero > pairs * 0.2 && evenZero < oddZero * 0.1) utf16 = TextEncoding.utf16le;
-    if (bytes.length.isEven && evenZero > pairs * 0.2 && oddZero < evenZero * 0.1) utf16 = TextEncoding.utf16be;
-    if (utf16 != null) {
-      final text = _decodeAs(bytes, utf16, 0)!;
-      return _Decoded(text, utf16, false, false, null);
+  if (zeros) {
+    // NUL 이 있으면 BOM 없는 UTF-16 이거나 바이너리다. 두 바이트 순서로 읽어 보아 글자가 거의 다 글에 쓰이는 글자인 쪽을 고른다.
+    // (한쪽 절반의 0 만 세면 짧은 한글 UTF-16 을 놓친다: '대' = U+B300 은 LE 로 00 B3 이다.)
+    if (_utf16Guess(bytes, head) case final utf16?) {
+      return _Decoded(_decodeAs(bytes, utf16, 0)!, utf16, false, false, null);
     }
     return _Decoded(_fallback(bytes), TextEncoding.utf8, false, true, DecodeProblem.binary);
   }
 
   final utf = _decodeAs(bytes, TextEncoding.utf8, 0);
-  if (utf != null) return _Decoded(utf, TextEncoding.utf8, false, true, null);
+  if (utf != null) {
+    return switch (_alsoKorean(bytes, utf)) {
+      _Ambiguity.none => _Decoded(utf, TextEncoding.utf8, false, true, null),
+      _Ambiguity.unsure => _Decoded(utf, TextEncoding.utf8, false, false, null),
+      _Ambiguity.korean => _Decoded(cp949Decode(bytes)!, TextEncoding.cp949, false, false, null),
+    };
+  }
 
   final korean = cp949Decode(bytes);
-  if (korean == null) return _Decoded(_fallback(bytes), TextEncoding.utf8, false, false, DecodeProblem.undecodable);
+  if (korean == null) {
+    // 공백 없는 한글만의 UTF-16 은 NUL 이 없을 수 있다.
+    if (_utf16Guess(bytes, head) case final utf16?) {
+      return _Decoded(_decodeAs(bytes, utf16, 0)!, utf16, false, false, null);
+    }
+    return _Decoded(_fallback(bytes), TextEncoding.utf8, false, false, DecodeProblem.undecodable);
+  }
   final p = cp949Profile(bytes);
   final share = (p.hangul + p.symbols) / p.pairs;
   if (share >= 0.9 && p.hangul > 0) return _Decoded(korean, TextEncoding.cp949, false, p.pairs >= 4, null);
   // 한국어로 보기 어렵다. 다른 지역 인코딩(C-05, M2)이 생기기 전까지는 CP949 로 보여 주되 확신 없음으로 둔다.
   // 해석은 됐으므로 바이트는 그대로 되돌릴 수 있다.
   return _Decoded(korean, TextEncoding.cp949, false, false, null);
+}
+
+/// BOM 없는 UTF-16 으로 보이면 그 바이트 순서. 앞부분 [head] 바이트를 두 순서로 읽어, 글자의 95% 이상이 글에 쓰이는
+/// 글자인 쪽을 고른다. 둘 다 그러면 U+xx00 모양(아래 바이트가 0)이 적은 쪽이다: ASCII 를 거꾸로 읽으면 언제나 그
+/// 모양(예: 'e' → U+6500, 한자로 그럴듯하다)이 되지만, 실제 한글·한자에서는 256 자에 하나꼴이다. 길이가 홀수면 UTF-16 이 아니다.
+TextEncoding? _utf16Guess(Uint8List bytes, int head) {
+  if (bytes.length.isOdd || bytes.length < 2) return null;
+  final pairs = head ~/ 2;
+  var le = 0, be = 0, leSwapped = 0, beSwapped = 0;
+  for (var i = 0; i + 1 < pairs * 2; i += 2) {
+    final l = bytes[i] | (bytes[i + 1] << 8), b = (bytes[i] << 8) | bytes[i + 1];
+    if (_plausibleUnit(l)) le++;
+    if (_plausibleUnit(b)) be++;
+    if (l > 0xFF && l & 0xFF == 0) leSwapped++;
+    if (b > 0xFF && b & 0xFF == 0) beSwapped++;
+  }
+  final leOk = le >= pairs * 0.95, beOk = be >= pairs * 0.95;
+  if (leOk && beOk) {
+    if (leSwapped == beSwapped) return null;
+    return leSwapped < beSwapped ? TextEncoding.utf16le : TextEncoding.utf16be;
+  }
+  if (leOk) return TextEncoding.utf16le;
+  if (beOk) return TextEncoding.utf16be;
+  return null;
+}
+
+/// 글에 흔히 쓰이는 UTF-16 단위: 공백·줄끝, 라틴, 그리스·키릴, 자모, 구두점·기호·화살표·상자, CJK 기호·가나,
+/// 한자, 한글, 전각, 서로게이트(이모지 등).
+bool _plausibleUnit(int u) =>
+    u == 0x09 ||
+    u == 0x0A ||
+    u == 0x0D ||
+    (u >= 0x20 && u <= 0x7E) ||
+    (u >= 0xA0 && u <= 0x24F) ||
+    (u >= 0x370 && u <= 0x4FF) ||
+    (u >= 0x1100 && u <= 0x11FF) ||
+    (u >= 0x2000 && u <= 0x2BFF) ||
+    (u >= 0x3000 && u <= 0x33FF) ||
+    (u >= 0x4E00 && u <= 0x9FFF) ||
+    (u >= 0xAC00 && u <= 0xD7A3) ||
+    (u >= 0xD800 && u <= 0xDFFF) ||
+    (u >= 0xFF00 && u <= 0xFFEF);
+
+enum _Ambiguity { none, unsure, korean }
+
+/// 올바른 UTF-8 이 한국어 CP949 로도 읽히는가. CP949 한글의 첫 바이트 C2–C8 과 둘째 바이트 A1–BF 는 UTF-8 의
+/// 2바이트 글자(U+00A1–U+023F)와 같다 — 짧은 글이나 한글이 몇 자뿐인 코드에서 생긴다 (`홍` = C8 AB = `ȫ`).
+///
+/// - UTF-8 로 읽은 글에 실제 글에 거의 없는 글자(라틴 확장 B U+0180–U+024F, C1 제어 문자)가 있으면 한국어로 본다.
+/// - 그 밖에 2바이트 글자가 16개 이하면 UTF-8 로 두되 확신 없음 — 상태 줄에서 CP949 로 다시 열 수 있다.
+///   그보다 많으면 CP949 한글이 우연히 모두 그 범위에 들 확률은 무시할 만하다 (글자마다 약 5%).
+_Ambiguity _alsoKorean(Uint8List bytes, String utf) {
+  // 바이트 수와 글자 수가 같으면 모두 ASCII 다 (큰 ASCII 파일을 다시 훑지 않는다).
+  if (utf.length == bytes.length) return _Ambiguity.none;
+  var twoByte = 0;
+  var rare = false;
+  for (var i = 0; i < utf.length; i++) {
+    final u = utf.codeUnitAt(i);
+    if (u < 0x80) continue;
+    if (u >= 0x800) return _Ambiguity.none; // 3바이트 이상: CP949 한글 바이트로는 만들 수 없는 모양이 섞였다
+    if (++twoByte > 16) return _Ambiguity.none;
+    if (u <= 0x9F || u >= 0x180) rare = true;
+  }
+  if (twoByte == 0) return _Ambiguity.none;
+  if (cp949Decode(bytes) == null) return _Ambiguity.none;
+  final p = cp949Profile(bytes);
+  if (p.hangul == 0 || p.hangul < p.pairs * 0.9) return _Ambiguity.none;
+  return rare ? _Ambiguity.korean : _Ambiguity.unsure;
 }
 
 String? _decodeAs(Uint8List bytes, TextEncoding encoding, int start) {
