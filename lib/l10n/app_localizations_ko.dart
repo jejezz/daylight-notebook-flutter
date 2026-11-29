@@ -875,4 +875,11 @@ class AppLocalizationsKo extends AppLocalizations {
   @override
   String get settingsDefaultIndentHelp =>
       '들여 쓴 줄이 없는 파일과 새 문서에 쓴다. 들여 쓴 파일은 그 파일의 방식을 따른다.';
+
+  @override
+  String get settingsWordCompletion => '단어 자동 완성';
+
+  @override
+  String get settingsWordCompletionHelp =>
+      '두 글자 이상 쓰면 문서 안 낱말을 제안한다 (↑↓ 로 고르고 Enter). 2 MB 가 넘는 파일에서는 꺼진다.';
 }

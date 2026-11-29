@@ -276,6 +276,15 @@ class _EditorSection extends StatelessWidget {
           value: settings.font.ligatures,
           onChanged: settings.setLigatures,
         ),
+        SwitchListTile(
+          key: const ValueKey('editor-word-completion'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l10n.settingsWordCompletion),
+          subtitle: Text(l10n.settingsWordCompletionHelp),
+          value: settings.wordCompletion,
+          onChanged: settings.setWordCompletion,
+        ),
         _Heading(l10n.settingsDefaultIndent),
         Wrap(
           spacing: 8,

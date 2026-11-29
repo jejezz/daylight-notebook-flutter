@@ -4,6 +4,7 @@
 // 커서만 움직이면 줄 목록은 그대로다 (PLAN.md §3.2 P1). 실행 취소로 저장 시점의 모양에 돌아와도
 // 새 객체면 "수정됨"으로 남을 수 있다 — 글을 더 비교하는 것은 P1 수정(M1 4단계)에서 정한다.
 
+import 'dart:async';
 import 'dart:isolate';
 
 import 'package:flutter/scheduler.dart';
@@ -14,6 +15,7 @@ import '../core/document/document_io.dart';
 import '../core/document/text_format.dart';
 import '../core/search/search_query.dart';
 import '../core/text/indent.dart';
+import '../core/text/word_index.dart';
 import 'file_language.dart';
 
 /// 디스크의 파일이 앱 밖에서 어떻게 달라졌는가 (F-06).
@@ -133,6 +135,36 @@ class EditorDocument extends ChangeNotifier {
 
   CodeLineOptions _optionsFor(IndentStyle s) =>
       controller.options.copyWith(indentSize: s.useTabs ? controller.options.indentSize : s.size, useTabs: s.useTabs);
+
+  /// 단어 자동 완성(E-08)의 후보: 문서 안 낱말. 처음 물을 때 만들기 시작하고(그동안은 비어 있다), 그 뒤로는 입력이
+  /// 멈추면 다시 만든다 — 자동 완성을 쓰지 않는 문서는 비용이 없다. 큰 글은 다른 isolate 에서. 큰 파일은 비어 있다.
+  WordIndex get words {
+    if (!_wordsUsed) {
+      _wordsUsed = true;
+      _scheduleWords(Duration.zero);
+    }
+    return _words;
+  }
+
+  WordIndex _words = WordIndex.empty;
+  bool _wordsUsed = false;
+  Timer? _wordsTimer;
+  bool _disposed = false;
+
+  void _scheduleWords(Duration delay) {
+    _wordsTimer?.cancel();
+    _wordsTimer = Timer(delay, () async {
+      final text = controller.text;
+      if (text.length > DocumentLimits.largeBytes) {
+        _words = WordIndex.empty;
+        return;
+      }
+      final index = text.length > 200 * 1024
+          ? await Isolate.run(() => WordIndex.fromText(text))
+          : WordIndex.fromText(text);
+      if (!_disposed) _words = index;
+    });
+  }
 
   late final CodeFindController find = CodeFindController(controller)
     ..regExpBuilder = findRegExp
@@ -295,6 +327,7 @@ class EditorDocument extends ChangeNotifier {
     _dirty = next;
     // dirty 를 먼저 바꾼 뒤 알린다: 듣는 쪽(백업 예약)이 새 상태를 본다.
     _edits.fire();
+    if (_wordsUsed) _scheduleWords(const Duration(milliseconds: 400));
     if (changed) notifyListeners();
   }
 
@@ -402,6 +435,8 @@ class EditorDocument extends ChangeNotifier {
 
   @override
   void dispose() {
+    _wordsTimer?.cancel();
+    _disposed = true;
     controller.removeListener(_onEdit);
     try {
       _chunks?.removeListener(_applyRestoredFolds);

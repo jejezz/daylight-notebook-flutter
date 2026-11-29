@@ -37,6 +37,7 @@ import 'indent_guides.dart';
 import 'markdown_view.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
+import 'word_complete.dart';
 import 'workspace.dart';
 import '../theme/app_icons.dart';
 
@@ -1030,7 +1031,7 @@ class _EditorView extends StatelessWidget {
     final font = settings?.font ?? const EditorFont();
     final colors = EditorColors.of(context, theme);
     final normal = StatusBar.highlightOn(document);
-    return ZoomWheel(
+    final view = ZoomWheel(
       scrollers: [document.scroll.verticalScroller, document.scroll.horizontalScroller],
       child: CodeEditor(
         controller: document.controller,
@@ -1101,5 +1102,14 @@ class _EditorView extends StatelessWidget {
         },
       ),
     );
+    // 단어 자동 완성 (E-08): 설정이 켜져 있고, 고칠 수 있는 보통 크기 문서에서.
+    if ((settings?.wordCompletion ?? true) && normal && document.readOnly == null) {
+      return CodeAutocomplete(
+        viewBuilder: wordCompletionView,
+        promptsBuilder: WordPromptsBuilder(document),
+        child: view,
+      );
+    }
+    return view;
   }
 }

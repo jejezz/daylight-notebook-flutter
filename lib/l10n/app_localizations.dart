@@ -1493,6 +1493,18 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'들여 쓴 줄이 없는 파일과 새 문서에 쓴다. 들여 쓴 파일은 그 파일의 방식을 따른다.'**
   String get settingsDefaultIndentHelp;
+
+  /// No description provided for @settingsWordCompletion.
+  ///
+  /// In ko, this message translates to:
+  /// **'단어 자동 완성'**
+  String get settingsWordCompletion;
+
+  /// No description provided for @settingsWordCompletionHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 글자 이상 쓰면 문서 안 낱말을 제안한다 (↑↓ 로 고르고 Enter). 2 MB 가 넘는 파일에서는 꺼진다.'**
+  String get settingsWordCompletionHelp;
 }
 
 class _AppLocalizationsDelegate

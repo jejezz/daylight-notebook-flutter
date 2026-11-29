@@ -9,7 +9,7 @@ import '../core/text/indent.dart';
 import 'editor_theme.dart';
 
 class EditorSettings extends ChangeNotifier {
-  EditorSettings._(this._prefs, this._colorTheme, this._zoom, this._font, this._defaultIndent);
+  EditorSettings._(this._prefs, this._colorTheme, this._zoom, this._font, this._defaultIndent, this._wordCompletion);
 
   static const colorThemeKey = 'editor_color_theme';
   static const zoomKey = 'editor_zoom';
@@ -20,12 +20,14 @@ class EditorSettings extends ChangeNotifier {
   static const lineHeightKey = 'editor_line_height';
   static const ligaturesKey = 'editor_ligatures';
   static const indentKey = 'editor_indent';
+  static const wordCompletionKey = 'editor_word_completion';
 
   final SharedPreferences _prefs;
   EditorColorTheme _colorTheme;
   double _zoom;
   EditorFont _font;
   IndentStyle _defaultIndent;
+  bool _wordCompletion;
 
   static Future<EditorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -40,7 +42,18 @@ class EditorSettings extends ChangeNotifier {
         ligatures: prefs.getBool(ligaturesKey) ?? false,
       ),
       IndentStyle.decode(prefs.getString(indentKey)) ?? const IndentStyle.spaces(4),
+      prefs.getBool(wordCompletionKey) ?? true,
     );
+  }
+
+  /// 입력하면서 문서 안 낱말을 제안한다 (E-08).
+  bool get wordCompletion => _wordCompletion;
+
+  void setWordCompletion(bool on) {
+    if (on == _wordCompletion) return;
+    _wordCompletion = on;
+    notifyListeners();
+    _prefs.setBool(wordCompletionKey, on).ignore();
   }
 
   /// 들여 쓴 줄이 없는 문서(새 문서 포함)의 들여쓰기 (E-05). 들여 쓴 파일은 그 파일의 것을 따른다.

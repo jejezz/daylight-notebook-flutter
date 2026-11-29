@@ -891,4 +891,11 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get settingsDefaultIndentHelp =>
       'Used for new documents and files without indented lines. Indented files keep their own.';
+
+  @override
+  String get settingsWordCompletion => 'Word completion';
+
+  @override
+  String get settingsWordCompletionHelp =>
+      'After two characters, suggest words from the document (↑↓ to choose, Enter to insert). Off for files over 2 MB.';
 }
