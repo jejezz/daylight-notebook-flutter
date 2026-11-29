@@ -1055,4 +1055,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get encodingOther => '그 밖의 인코딩…';
+
+  @override
+  String get actionSplitPreview => '나란히 미리 보기';
 }

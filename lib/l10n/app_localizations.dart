@@ -1835,6 +1835,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'그 밖의 인코딩…'**
   String get encodingOther;
+
+  /// No description provided for @actionSplitPreview.
+  ///
+  /// In ko, this message translates to:
+  /// **'나란히 미리 보기'**
+  String get actionSplitPreview;
 }
 
 class _AppLocalizationsDelegate

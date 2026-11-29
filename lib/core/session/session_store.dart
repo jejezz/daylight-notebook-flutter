@@ -19,6 +19,7 @@ class SessionTab {
     this.folds = const [],
     this.bookmarks = const [],
     this.pane = 0,
+    this.view,
   });
 
   /// 백업 id 와 같다.
@@ -49,6 +50,9 @@ class SessionTab {
   /// 화면 분할 (F-10): 탭이 있던 영역 (0 또는 1).
   final int pane;
 
+  /// 보기 방식 (W-01): `view`(뷰어만)·`split`(나란히). 편집이면 null.
+  final String? view;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -62,6 +66,7 @@ class SessionTab {
     if (folds.isNotEmpty) 'folds': folds,
     if (bookmarks.isNotEmpty) 'bookmarks': bookmarks,
     if (pane != 0) 'pane': pane,
+    if (view != null) 'view': view,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -90,6 +95,7 @@ class SessionTab {
             ]
           : const [],
       pane: n('pane') == 1 ? 1 : 0,
+      view: j['view'] is String ? j['view'] as String : null,
     );
   }
 }

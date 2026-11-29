@@ -42,7 +42,6 @@ import '../core/search/folder_search.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
 import 'indent_guides.dart';
-import 'markdown_view.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'word_complete.dart';
@@ -50,6 +49,8 @@ import 'encoding_picker.dart';
 import 'shortcut_list.dart';
 import 'whitespace_marks.dart';
 import 'workspace.dart';
+import '../viewers/viewer.dart';
+import '../viewers/viewer_pane.dart';
 import '../theme/app_icons.dart';
 
 typedef PickOpenPath = Future<String?> Function();
@@ -755,13 +756,21 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                             icon: const AppIcon(AppIcons.clipboardText),
                             onPressed: _fromClipboard,
                           ),
-                          if (_ws.active case final doc? when doc.isMarkdown)
+                          if (_ws.active case final doc? when doc.hasViewer) ...[
                             IconButton(
                               key: const ValueKey('preview-toggle'),
                               tooltip: doc.preview ? _l10n.actionEditSource : tip(CommandIds.markdownPreview),
                               icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
                               onPressed: doc.togglePreview,
                             ),
+                            IconButton(
+                              key: const ValueKey('split-preview-toggle'),
+                              tooltip: tip(CommandIds.splitPreview),
+                              isSelected: doc.viewMode == ViewMode.split,
+                              icon: const AppIcon(AppIcons.columns),
+                              onPressed: doc.toggleSplitPreview,
+                            ),
+                          ],
                           IconButton(
                             key: const ValueKey('save-button'),
                             tooltip: tip(CommandIds.save),
@@ -1091,28 +1100,43 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
         ),
         const Divider(height: 1),
         if (doc.external != ExternalChange.none) _externalBar(doc),
-        Expanded(
-          // 미리 보기 동안에도 편집기를 없애지 않고 가린다: 돌아오면 커서·스크롤이 그대로이고,
-          // 편집기를 새로 만들며 생기는 컨트롤러 알림이 화면을 그리는 도중에 오지 않는다.
-          child: IndexedStack(
-            index: doc.preview ? 1 : 0,
-            sizing: StackFit.expand,
-            children: [
-              _EditorView(key: _editorKey(doc), document: doc, onSave: () => _save(doc)),
-              if (doc.preview)
-                MarkdownView(
-                  key: ValueKey('${doc.id}#preview'),
-                  // 미리 보기를 켤 때의 글. 편집은 미리 보기를 끄고 한다.
-                  text: doc.controller.text,
-                  baseDir: doc.path == null ? null : File(doc.path!).parent.path,
-                )
-              else
-                const SizedBox.shrink(),
-            ],
-          ),
-        ),
+        Expanded(child: _documentBody(doc)),
       ],
     );
+  }
+
+  /// 보기 방식(W-01)에 따라 편집기, 뷰어, 또는 둘을 나란히. 편집기는 문서마다의 키로 옮겨 다녀 새로 만들지 않는다 —
+  /// 보기로 바꿔도 가려 둘 뿐이라 돌아오면 커서·스크롤이 그대로다.
+  Widget _documentBody(EditorDocument doc) {
+    final editor = _EditorView(key: _editorKey(doc), document: doc, onSave: () => _save(doc));
+    final viewer = viewerFor(doc);
+    if (viewer == null) return editor;
+    return switch (doc.viewMode) {
+      ViewMode.edit => editor,
+      ViewMode.view => IndexedStack(
+        index: 1,
+        sizing: StackFit.expand,
+        children: [
+          editor,
+          ViewerPane(key: ValueKey('${doc.id}#view'), document: doc, viewer: viewer),
+        ],
+      ),
+      ViewMode.split => Row(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(child: editor),
+          const VerticalDivider(width: 1),
+          Expanded(
+            child: ViewerPane(
+              key: ValueKey('${doc.id}#split'),
+              document: doc,
+              viewer: viewer,
+              editorScroll: doc.scroll.verticalScroller,
+            ),
+          ),
+        ],
+      ),
+    };
   }
 
   /// 상태 줄은 편집 영역과 폴더 찾기 패널 아래, 맨 밑이다.

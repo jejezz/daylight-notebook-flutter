@@ -1071,4 +1071,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get encodingOther => 'Other encodings…';
+
+  @override
+  String get actionSplitPreview => 'Preview Side by Side';
 }

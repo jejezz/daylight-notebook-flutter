@@ -63,6 +63,7 @@ abstract final class CommandIds {
   static const unfoldAll = 'view.unfoldAll';
   static const toggleFold = 'view.toggleFold';
   static const markdownPreview = 'view.markdownPreview';
+  static const splitPreview = 'view.splitPreview';
   static const settings = 'app.settings';
   static const commandPalette = 'app.commandPalette';
   static const quickOpen = 'file.quickOpen';
@@ -502,8 +503,15 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.actionPreview,
       // ⌘⇧V 는 클립보드에서 가져오기라 M.
       keys: const [CommandKey(_K.keyM, mod: true, shift: true)],
-      enabled: doc?.isMarkdown ?? false,
+      enabled: doc?.hasViewer ?? false,
       run: () => withDoc((d) => d.togglePreview()),
+    ),
+    // 나란히 미리 보기 (W-01). VS Code 의 ⌘K V 같은 이어 누르기 키가 없어 단축키는 두지 않는다 (앱 바 단추·메뉴·팔레트).
+    Command(
+      id: CommandIds.splitPreview,
+      label: (l) => l.actionSplitPreview,
+      enabled: doc?.hasViewer ?? false,
+      run: () => withDoc((d) => d.toggleSplitPreview()),
     ),
     // ── 앱
     // 명령 팔레트·빠른 파일 전환 (VS Code 와 같은 키).

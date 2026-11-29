@@ -57,6 +57,13 @@
 |---|---|
 | 5. CLI, 우클릭 메뉴, 단축키 목록, 추가 인코딩 (O-04~06, A-03, C-05) | 됨 (화면 확인 전): 파일 위치 열기·경로 복사·여기서 터미널 열기(O-06: `lib/core/platform/shell_actions.dart` — OS 마다 띄울 프로그램과 차례, 없으면 다음 것), 탭 오른쪽 단추 메뉴. 단축키 목록(A-03 목록: 명령 등록부 + 편집기가 직접 받는 키, 이름·키로 거르기). 명령줄 `파일:줄[:열]`(O-04: `open_target.dart` — 그 이름의 파일이 있으면 자르지 않음; Windows 둘째 실행이 상대 경로를 절대 경로로 넘기고, Linux 는 GIO 가 `a.txt:12` 를 URI 로 읽지 않게 직접 잇는다 — 두 러너 수정은 CI 빌드로만 확인). 추가 인코딩(C-05: Shift-JIS·GBK·Big5 는 CP932·936·950, Windows-1250~1258 — `legacy_codecs.dart`, 표는 `tool/encoding/gen_legacy_tables.py` 가 CPython 코덱에서 만들어 처음 쓸 때 푼다, 소스 217 KB; 감지는 하지 않음 — 결정 22). 탐색기 우클릭 메뉴(O-05: 설치 프로그램 `app.iss` 의 고를 수 있는 항목 — 모든 파일·폴더·폴더 빈 곳의 고전 메뉴, 이름은 `messages_*.isl`; Windows 11 새 메뉴는 MSIX 가 필요해 하지 않음). M2 5단계 끝 (실제 Windows 설치 확인 전) |
 
+### M3 진행
+
+| 단계 | 상태 |
+|---|---|
+| 1. 뷰어 등록부 → Markdown 나란히·동기화 (W-01) | 됨 (화면 확인 전): `lib/viewers/viewer.dart` — `TextViewer`(`canView`·`build`)와 등록 목록, 문서마다 `ViewMode`(편집·보기·나란히, 세션에 남김). `viewer_pane.dart` — 나란히일 때 입력이 멈추면(0.3초) 다시 그리고, 스크롤을 비율로 양쪽 맞춤. 편집기는 문서마다의 GlobalKey 로 옮겨 다녀 방식을 바꿔도 새로 만들지 않음. Markdown 미리 보기를 `lib/viewers/` 로 옮김 |
+| 2. 이미지·SVG (W-02, W-03) | 다음. 이진 파일 뷰어는 글이 아니라 바이트를 받는 따로 된 등록부가 필요 |
+
 ### 새 컴퓨터에서 시작
 
 ```bash

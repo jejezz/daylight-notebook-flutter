@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:daylight_notebook/core/document/safe_write.dart';
 import 'package:daylight_notebook/editor/editor_commands.dart';
 import 'package:daylight_notebook/editor/editor_menus.dart';
-import 'package:daylight_notebook/editor/markdown_view.dart';
+import 'package:daylight_notebook/viewers/markdown_view.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';

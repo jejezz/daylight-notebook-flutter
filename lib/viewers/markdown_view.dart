@@ -1,4 +1,5 @@
-// Markdown 미리 보기 (FEATURES.md W-01 기본, M1 6단계). 나란히 보기·스크롤 동기화는 M3.
+// Markdown 미리 보기 (FEATURES.md W-01). 뷰어 등록부(viewer.dart)의 Markdown 뷰어가 쓴다. 나란히 볼 때는
+// 바깥에서 스크롤 컨트롤러를 받아 편집기와 맞춘다 (viewer_pane.dart).
 // daylight-taskbench lib/editor/markdown_view.dart 에서 옮겼다. 달라진 곳:
 // - 배율·글꼴은 EditorSettings(배율 V-04, 글꼴 V-05)에서. 코드 블록은 편집기 글꼴.
 // - 이름 없는 문서는 상대 경로 이미지의 기준 폴더가 없어 대신 글을 보인다.
@@ -14,15 +15,18 @@ import 'package:url_launcher/url_launcher.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_icons.dart';
 import '../theme/app_theme.dart';
-import 'editor_settings.dart';
-import 'editor_theme.dart';
-import 'editor_zoom.dart';
+import '../editor/editor_settings.dart';
+import '../editor/editor_theme.dart';
+import '../editor/editor_zoom.dart';
 
 /// Markdown 을 그려 보인다. 색은 앱 테마, 글자 크기는 편집기 배율을 따른다.
 class MarkdownView extends StatefulWidget {
-  const MarkdownView({super.key, required this.text, this.baseDir});
+  const MarkdownView({super.key, required this.text, this.baseDir, this.controller});
 
   final String text;
+
+  /// 나란히 볼 때 편집기와 맞추는 스크롤. 없으면 스스로 만든다.
+  final ScrollController? controller;
 
   /// 문서가 있는 폴더 (상대 경로 이미지의 기준). 이름 없는 문서는 null.
   final String? baseDir;
@@ -32,11 +36,13 @@ class MarkdownView extends StatefulWidget {
 }
 
 class _MarkdownViewState extends State<MarkdownView> {
-  final _scroll = ScrollController();
+  ScrollController? _own;
+
+  ScrollController get _scroll => widget.controller ?? (_own ??= ScrollController());
 
   @override
   void dispose() {
-    _scroll.dispose();
+    _own?.dispose();
     super.dispose();
   }
 
@@ -61,7 +67,9 @@ class _MarkdownViewState extends State<MarkdownView> {
         color: scheme.surfaceContainerLow,
         border: Border(left: BorderSide(color: scheme.primary, width: 3)),
       ),
-      horizontalRuleDecoration: BoxDecoration(border: Border(top: BorderSide(color: scheme.outlineVariant))),
+      horizontalRuleDecoration: BoxDecoration(
+        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+      ),
       tableBorder: TableBorder.all(color: scheme.outlineVariant),
     );
     return ColoredBox(

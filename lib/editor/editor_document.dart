@@ -18,6 +18,7 @@ import '../core/text/indent.dart';
 import '../core/text/word_index.dart';
 import 'file_language.dart';
 import 'folding.dart';
+import '../viewers/viewer.dart';
 
 /// 디스크의 파일이 앱 밖에서 어떻게 달라졌는가 (F-06).
 enum ExternalChange {
@@ -347,16 +348,32 @@ class EditorDocument extends ChangeNotifier {
   /// 구문 강조 언어. 사용자가 고르지 않았으면 파일 이름·첫 줄로 정한다 (V-01).
   FileLanguage get language => _language;
 
-  bool _preview = false;
+  ViewMode _viewMode = ViewMode.edit;
 
-  /// Markdown 문서를 미리 보기로 보는 중인지 (W-01). Markdown 이 아니면 늘 false.
-  bool get preview => _preview && isMarkdown;
-  bool get isMarkdown => _language.id == 'markdown';
+  /// 보기 방식 (W-01, viewers/viewer.dart). 보일 뷰어가 없는 문서(언어를 바꾼 경우 등)는 늘 편집.
+  ViewMode get viewMode => viewerFor(this) == null ? ViewMode.edit : _viewMode;
 
-  void togglePreview() {
-    if (!isMarkdown) return;
-    _preview = !_preview;
+  /// 뷰어만 보는 중인지.
+  bool get preview => viewMode == ViewMode.view;
+
+  bool get hasViewer => viewerFor(this) != null;
+
+  void setViewMode(ViewMode mode) {
+    if (mode == _viewMode) return;
+    _viewMode = mode;
     notifyListeners();
+  }
+
+  /// 편집 ↔ 보기. 나란히 보던 중이면 보기로.
+  void togglePreview() {
+    if (!hasViewer) return;
+    setViewMode(_viewMode == ViewMode.view ? ViewMode.edit : ViewMode.view);
+  }
+
+  /// 편집 ↔ 나란히. 보기만 하던 중이면 나란히로.
+  void toggleSplitPreview() {
+    if (!hasViewer) return;
+    setViewMode(_viewMode == ViewMode.split ? ViewMode.edit : ViewMode.split);
   }
 
   /// 사용자가 직접 고른 언어의 id. 고르지 않았으면(판별한 언어면) null — 세션·백업은 이것만 남긴다.

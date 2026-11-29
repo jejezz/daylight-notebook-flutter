@@ -88,7 +88,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
       [CommandIds.zoomIn, CommandIds.zoomOut, CommandIds.zoomReset],
       [CommandIds.foldAll, CommandIds.unfoldAll, CommandIds.toggleFold],
       [CommandIds.showWhitespace, CommandIds.showLineEnds],
-      [CommandIds.markdownPreview],
+      [CommandIds.markdownPreview, CommandIds.splitPreview],
       [
         _Sub((l) => l.menuSplit, [
           [CommandIds.moveToOtherPane, CommandIds.focusOtherPane],

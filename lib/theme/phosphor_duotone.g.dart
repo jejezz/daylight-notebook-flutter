@@ -48,6 +48,10 @@ abstract final class AppIcons {
     IconData(0xe1bd, fontFamily: _family),
     IconData(0xe1bc, fontFamily: _family),
   );
+  static const columns = DuotoneIcon(
+    IconData(0xe547, fontFamily: _family),
+    IconData(0xe546, fontFamily: _family),
+  );
   static const downloadSimple = DuotoneIcon(
     IconData(0xe20d, fontFamily: _family),
     IconData(0xe20c, fontFamily: _family),

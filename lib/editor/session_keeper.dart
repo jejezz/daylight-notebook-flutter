@@ -19,6 +19,7 @@ import 'editor_document.dart';
 import 'file_language.dart';
 import 'folding.dart';
 import 'workspace.dart';
+import '../viewers/viewer.dart';
 import '../explorer/folder_sidebar_state.dart';
 
 /// 시작 때 되살린 결과. 화면이 한 번 알린다.
@@ -88,7 +89,10 @@ class SessionKeeper {
       unsaved++;
       docs.add(doc);
       _applyLanguage(doc, tab?.language ?? b.meta.language);
-      if (tab != null) _applyCursor(doc, tab);
+      if (tab != null) {
+        _applyCursor(doc, tab);
+        _applyView(doc, tab);
+      }
     }
 
     for (final (i, tab) in session.tabs.indexed) {
@@ -104,6 +108,7 @@ class SessionKeeper {
           final doc = EditorDocument.fromLoaded(tab.id, loaded, lines: await EditorDocument.prepareLines(loaded.text));
           _applyLanguage(doc, tab.language);
           _applyCursor(doc, tab);
+          _applyView(doc, tab);
           docs.add(doc);
         }
         // 백업 없는 이름 없는 탭은 비어 있었다. 되살리지 않는다.
@@ -235,6 +240,7 @@ class SessionKeeper {
       folds: d.restoreFolds ?? foldedLines(lines),
       bookmarks: d.bookmarks,
       pane: pane,
+      view: d.viewMode == ViewMode.edit ? null : d.viewMode.name,
     );
   }
 
@@ -242,6 +248,12 @@ class SessionKeeper {
   static void _applyLanguage(EditorDocument doc, String? id) {
     final language = id == null ? null : FileLanguage.byId(id);
     if (language != null) doc.chooseLanguage(language);
+  }
+
+  /// 보기 방식. 모르는 값은 편집으로.
+  static void _applyView(EditorDocument doc, SessionTab tab) {
+    final mode = ViewMode.values.asNameMap()[tab.view];
+    if (mode != null) doc.setViewMode(mode);
   }
 
   static void _applyCursor(EditorDocument doc, SessionTab tab) {
