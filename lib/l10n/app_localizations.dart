@@ -1829,6 +1829,12 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'다음·이전 찾기 (찾기 칸에서)'**
   String get shortcutsFindNext;
+
+  /// No description provided for @encodingOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'그 밖의 인코딩…'**
+  String get encodingOther;
 }
 
 class _AppLocalizationsDelegate

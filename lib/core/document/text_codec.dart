@@ -9,6 +9,7 @@ import 'dart:math';
 import 'dart:typed_data';
 
 import 'cp949.dart';
+import 'legacy_codecs.dart';
 import 'text_format.dart';
 
 /// 읽기 전용으로 열어야 하는 이유. 이 경우 저장하면 원래 바이트를 되살릴 수 없다.
@@ -237,8 +238,17 @@ String? _decodeAs(Uint8List bytes, TextEncoding encoding, int start) {
       return String.fromCharCodes(units);
     case TextEncoding.cp949:
       return cp949Decode(bytes, start);
+    default:
+      return _legacy(encoding).decode(bytes, start);
   }
 }
+
+LegacyCodec _legacy(TextEncoding encoding) => switch (encoding) {
+  TextEncoding.shiftJis => DoubleByteCodec.shiftJis,
+  TextEncoding.gbk => DoubleByteCodec.gbk,
+  TextEncoding.big5 => DoubleByteCodec.big5,
+  _ => SingleByteCodec.windows(encoding.windowsPage ?? (throw ArgumentError.value(encoding))),
+};
 
 /// 되돌릴 수 없는 보기용 해석.
 String _fallback(Uint8List bytes) => const Utf8Decoder(allowMalformed: true).convert(bytes);
@@ -313,10 +323,15 @@ EncodeResult encodeText(String text, TextFormat format) {
     case TextEncoding.utf16le:
     case TextEncoding.utf16be:
       return EncodeResult._(_encodeUtf16(text, format), -1);
+    default:
+      final r = _legacy(format.encoding).encode(text);
+      if (r.bytes == null) return EncodeResult._(null, r.failedAt);
+      return EncodeResult._(_expandLineEndings(r.bytes!, format.lineEnding), -1);
   }
 }
 
-/// UTF-8 과 CP949 에서 0x0A 바이트는 줄바꿈으로만 나온다(이어지는 바이트는 0x41 이상) — 바이트에서 바로 바꾼다.
+/// UTF-8·CP949·그 밖의 코드 페이지에서 0x0A 바이트는 줄바꿈으로만 나온다(2바이트 글자의 뒤 바이트는 0x40 이상) —
+/// 바이트에서 바로 바꾼다.
 Uint8List _expandLineEndings(Uint8List bytes, LineEnding ending) {
   switch (ending) {
     case LineEnding.lf:

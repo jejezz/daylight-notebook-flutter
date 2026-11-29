@@ -524,5 +524,6 @@
   "shortcutsMoveLines": "Move lines up/down",
   "shortcutsDeleteLine": "Delete line",
   "shortcutsSelectLine": "Select line",
-  "shortcutsFindNext": "Find next/previous (in the find box)"
+  "shortcutsFindNext": "Find next/previous (in the find box)",
+  "encodingOther": "Other encodings…"
 }

@@ -1068,4 +1068,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get shortcutsFindNext => 'Find next/previous (in the find box)';
+
+  @override
+  String get encodingOther => 'Other encodings…';
 }

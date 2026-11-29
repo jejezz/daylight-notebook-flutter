@@ -102,6 +102,8 @@ Uint8List? _encode(String text, TextEncoding encoding) => switch (encoding) {
   TextEncoding.utf8 => Uint8List.fromList(utf8.encode(text)),
   TextEncoding.cp949 => cp949Encode(text).bytes,
   TextEncoding.utf16le || TextEncoding.utf16be => _utf16(text, le: encoding == TextEncoding.utf16le),
+  // 감지하지 않는 인코딩 (C-05) 은 표본을 만들지 않는다.
+  _ => null,
 };
 
 Uint8List _utf16(String text, {required bool le}) {

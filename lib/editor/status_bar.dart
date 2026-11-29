@@ -34,6 +34,12 @@ class SaveAs extends EncodingAction {
   final bool bom;
 }
 
+/// "그 밖의 인코딩…" (C-05): 화면이 고르기 창을 띄운 뒤 [ReopenWith] 또는 [SaveAs] 로 한다.
+class PickOther extends EncodingAction {
+  const PickOther({required this.reopen});
+  final bool reopen;
+}
+
 /// 들여쓰기 메뉴에서 고른 것 (E-05).
 sealed class IndentAction {
   const IndentAction(this.style);
@@ -186,7 +192,9 @@ class StatusBar extends StatelessWidget {
       onSelected: onEncoding,
       itemBuilder: (context) => [
         _header<EncodingAction>(l10n.encodingReopenHeader),
-        for (final e in TextEncoding.values) item(ReopenWith(e), e.label, enabled: canReopen),
+        for (final e in TextEncoding.values)
+          if (e.common) item(ReopenWith(e), e.label, enabled: canReopen),
+        item(const PickOther(reopen: true), l10n.encodingOther, enabled: canReopen),
         const PopupMenuDivider(),
         _header<EncodingAction>(l10n.encodingConvertHeader),
         item(const SaveAs(TextEncoding.utf8), 'UTF-8'),
@@ -194,6 +202,7 @@ class StatusBar extends StatelessWidget {
         item(const SaveAs(TextEncoding.utf16le, bom: true), 'UTF-16 LE BOM'),
         item(const SaveAs(TextEncoding.utf16be, bom: true), 'UTF-16 BE BOM'),
         item(const SaveAs(TextEncoding.cp949), 'CP949'),
+        item(const PickOther(reopen: false), l10n.encodingOther),
       ],
       child: _Cell(
         child: Row(

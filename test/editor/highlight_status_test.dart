@@ -110,7 +110,10 @@ void main() {
       }
     }
     expect(EditorColorTheme.byName('nope'), EditorColorTheme.app);
-    expect(EditorColorTheme.github.styleFor(Brightness.dark), isNot(EditorColorTheme.github.styleFor(Brightness.light)));
+    expect(
+      EditorColorTheme.github.styleFor(Brightness.dark),
+      isNot(EditorColorTheme.github.styleFor(Brightness.light)),
+    );
     expect(EditorColorTheme.monokai.styleFor(Brightness.light), EditorColorTheme.monokai.styleFor(Brightness.dark));
   });
 
@@ -200,6 +203,29 @@ void main() {
       await settle(tester);
       expect(doc.format.encoding, TextEncoding.cp949);
       expect(find.text('CP949'), findsOneWidget);
+    });
+
+    testWidgets('other encodings are picked from a list (C-05)', (tester) async {
+      final doc = ws.fromClipboard('x');
+      await pump(tester);
+      await settle(tester);
+      await tester.tap(find.text('UTF-8'));
+      await settle(tester);
+      expect(find.text('그 밖의 인코딩…'), findsNWidgets(2));
+      expect(find.text('Shift-JIS'), findsNothing, reason: 'only the common four are in the menu');
+      await tester.tapAt(const Offset(5, 5));
+      await settle(tester);
+      tester.widget<PopupMenuButton<EncodingAction>>(find.byType(PopupMenuButton<EncodingAction>)).onSelected!(
+        const PickOther(reopen: false),
+      );
+      await settle(tester);
+      expect(find.text('저장할 인코딩 바꾸기'), findsOneWidget);
+      expect(find.text('CP932'), findsOneWidget);
+      expect(find.text('Windows-1250'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('encoding-shiftJis')));
+      await settle(tester);
+      expect(doc.format.encoding, TextEncoding.shiftJis);
+      expect(find.text('Shift-JIS'), findsOneWidget);
     });
 
     testWidgets('editor uses the chosen color theme', (tester) async {

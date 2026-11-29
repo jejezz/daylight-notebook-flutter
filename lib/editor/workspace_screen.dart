@@ -46,6 +46,7 @@ import 'markdown_view.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'word_complete.dart';
+import 'encoding_picker.dart';
 import 'shortcut_list.dart';
 import 'whitespace_marks.dart';
 import 'workspace.dart';
@@ -1148,6 +1149,14 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   Future<void> _onEncoding(EditorDocument doc, EncodingAction action) async {
     switch (action) {
+      case PickOther(:final reopen):
+        final picked = await showEncodingPicker(
+          context,
+          title: reopen ? _l10n.encodingReopenHeader : _l10n.encodingConvertHeader,
+          current: doc.format.encoding,
+        );
+        if (picked == null || !mounted) return;
+        await _onEncoding(doc, reopen ? ReopenWith(picked) : SaveAs(picked));
       case SaveAs(:final encoding, :final bom):
         doc.changeFormat(doc.format.copyWith(encoding: encoding, bom: bom));
       case ReopenWith(:final encoding):

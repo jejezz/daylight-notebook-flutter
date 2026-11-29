@@ -1052,4 +1052,7 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get shortcutsFindNext => '다음·이전 찾기 (찾기 칸에서)';
+
+  @override
+  String get encodingOther => '그 밖의 인코딩…';
 }
