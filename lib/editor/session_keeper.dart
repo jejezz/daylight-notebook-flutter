@@ -66,6 +66,8 @@ class SessionKeeper {
     final docs = <EditorDocument>[];
     var unsaved = 0, changed = 0, missing = 0;
     var active = 0;
+    int? otherActive;
+    final panes = <int>[];
 
     Future<void> fromBackup(StoredBackup b, SessionTab? tab) async {
       final origin = await b.origin();
@@ -91,7 +93,9 @@ class SessionKeeper {
 
     for (final (i, tab) in session.tabs.indexed) {
       if (i == session.active) active = docs.length;
+      if (i == session.otherActive) otherActive = docs.length;
       final backup = stored.remove(tab.id);
+      final before = docs.length;
       try {
         if (backup != null) {
           await fromBackup(backup, tab);
@@ -106,6 +110,7 @@ class SessionKeeper {
       } on Object {
         missing++;
       }
+      if (docs.length > before) panes.add(tab.pane);
     }
     for (final orphan in stored.values) {
       try {
@@ -122,7 +127,14 @@ class SessionKeeper {
       visible: session.sidebar,
       width: session.sidebarWidth,
     );
-    workspace.adopt(docs, active: active.clamp(0, docs.isEmpty ? 0 : docs.length - 1));
+    workspace.adopt(
+      docs,
+      active: active.clamp(0, docs.isEmpty ? 0 : docs.length - 1),
+      panes: panes,
+      split: SplitAxis.values.asNameMap()[session.split],
+      splitRatio: session.splitRatio,
+      otherActive: otherActive,
+    );
     _start();
     return RestoreReport(tabs: docs.length, unsaved: unsaved, changedOnDisk: changed, missing: missing);
   }
@@ -135,18 +147,24 @@ class SessionKeeper {
   }
 
   Session currentSession() {
-    final docs = workspace.documents;
-    final active = workspace.active;
+    // 손대지 않은 빈 새 문서는 남기지 않는다. 지금 탭의 자리는 남긴 탭 안에서 센다.
+    final kept = [
+      for (final d in workspace.documents)
+        if (!(d.isUntitled && !d.dirty)) d,
+    ];
+    int? indexOf(EditorDocument? d) => d == null || !kept.contains(d) ? null : kept.indexOf(d);
     final sidebar = workspace.sidebar;
+    final split = workspace.split;
+    final other = split == null ? null : workspace.activeIn(1 - workspace.focusedPane);
     return Session(
       folder: sidebar.folder,
       sidebar: sidebar.visible,
       sidebarWidth: sidebar.width == FolderSidebarState.defaultWidth ? null : sidebar.width,
-      active: active == null ? 0 : docs.indexOf(active),
-      tabs: [
-        for (final d in docs)
-          if (!(d.isUntitled && !d.dirty)) _tabOf(d),
-      ],
+      active: indexOf(workspace.active) ?? 0,
+      split: split?.name,
+      splitRatio: split == null || workspace.splitRatio == 0.5 ? null : workspace.splitRatio,
+      otherActive: indexOf(other),
+      tabs: [for (final d in kept) _tabOf(d, pane: split == null ? 0 : workspace.paneOf(d))],
     );
   }
 
@@ -199,7 +217,7 @@ class SessionKeeper {
     return (await EditorDocument.textInSlices(lines), meta);
   }
 
-  static SessionTab _tabOf(EditorDocument d) {
+  static SessionTab _tabOf(EditorDocument d, {int pane = 0}) {
     final s = d.controller.selection;
     final lines = d.controller.codeLines;
     final collapsed = s.baseIndex == s.extentIndex && s.baseOffset == s.extentOffset;
@@ -216,6 +234,7 @@ class SessionKeeper {
       topLine: d.restoreTopLine ?? realLineOf(lines, d.topIndex.clamp(0, lines.length - 1)),
       folds: d.restoreFolds ?? foldedLines(lines),
       bookmarks: d.bookmarks,
+      pane: pane,
     );
   }
 

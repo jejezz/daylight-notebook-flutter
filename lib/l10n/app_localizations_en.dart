@@ -990,4 +990,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuToggleSidebar => 'Show/Hide Folder Sidebar';
+
+  @override
+  String get menuSplit => 'Split View';
+
+  @override
+  String get menuMoveToOtherPane => 'Move to Other View';
+
+  @override
+  String get menuFocusOtherPane => 'Go to Other View';
+
+  @override
+  String get menuToggleSplitAxis => 'Toggle Split Direction';
+
+  @override
+  String get menuUnsplit => 'Close Split';
 }

@@ -499,5 +499,10 @@
   "sidebarRefresh": "Refresh",
   "sidebarClose": "Close sidebar",
   "sidebarEmpty": "Open a folder to see its files here. You can also drop a folder onto the window.",
-  "menuToggleSidebar": "Show/Hide Folder Sidebar"
+  "menuToggleSidebar": "Show/Hide Folder Sidebar",
+  "menuSplit": "Split View",
+  "menuMoveToOtherPane": "Move to Other View",
+  "menuFocusOtherPane": "Go to Other View",
+  "menuToggleSplitAxis": "Toggle Split Direction",
+  "menuUnsplit": "Close Split"
 }

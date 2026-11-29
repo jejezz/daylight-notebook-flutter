@@ -974,4 +974,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuToggleSidebar => '폴더 사이드바 보이기·숨기기';
+
+  @override
+  String get menuSplit => '화면 분할';
+
+  @override
+  String get menuMoveToOtherPane => '다른 쪽 화면으로 옮기기';
+
+  @override
+  String get menuFocusOtherPane => '다른 쪽 화면으로 가기';
+
+  @override
+  String get menuToggleSplitAxis => '분할 방향 바꾸기 (좌우·상하)';
+
+  @override
+  String get menuUnsplit => '분할 닫기';
 }

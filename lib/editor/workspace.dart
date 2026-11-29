@@ -1,5 +1,9 @@
 // 열린 문서들과 지금 보는 문서. 메인 화면의 세 가지 시작 동작(열기·새 파일·클립보드에서 가져오기)이 여기로 온다.
-// 탭 순서 바꾸기·닫은 탭 다시 열기·세션 복원(F-02, F-04)은 M1 2단계에서 더한다.
+//
+// 화면 분할 (F-10): 영역이 하나 또는 둘이다. 문서마다 한 영역에 속하고 (같은 문서를 두 영역에서 보는 것은 F-11, M5),
+// 영역마다 보는 탭이 따로 있다. [active] 는 포커스가 있는 영역의 탭이라 명령·상태 줄이 그것을 쓴다.
+// [documents] 는 두 영역을 합친 탭 순서다 — 세션·디스크 확인·빠른 전환이 이것을 쓰고, 영역의 탭 줄은 그중 제 것만 보인다.
+// 한쪽 영역의 탭이 모두 닫히거나 옮겨 가면 분할이 풀린다.
 
 import 'dart:io';
 
@@ -13,6 +17,9 @@ import '../core/document/text_format.dart';
 import '../core/session/recent_files.dart';
 import 'editor_document.dart';
 import '../explorer/folder_sidebar_state.dart';
+
+/// 분할 방향: [row] 는 좌우, [column] 은 상하.
+enum SplitAxis { row, column }
 
 class Workspace extends ChangeNotifier {
   Workspace({required this.copies, this.recent, bool? windows}) : _windows = windows ?? Platform.isWindows {
@@ -30,21 +37,130 @@ class Workspace extends ChangeNotifier {
   final bool _windows;
 
   final List<EditorDocument> _documents = [];
-  int _active = -1;
   int _nextUntitled = 1;
 
+  /// 문서가 속한 영역 (0 또는 1). 없으면 0.
+  final Map<EditorDocument, int> _paneOf = Map.identity();
+
+  /// 영역마다 보는 탭.
+  final List<EditorDocument?> _paneActive = [null, null];
+  int _focusedPane = 0;
+  SplitAxis? _split;
+  double _splitRatio = 0.5;
+
+  static const minSplitRatio = 0.15;
+  static const maxSplitRatio = 0.85;
+
   List<EditorDocument> get documents => List.unmodifiable(_documents);
-  EditorDocument? get active => _active < 0 ? null : _documents[_active];
+  EditorDocument? get active => _paneActive[_focusedPane];
   bool get isEmpty => _documents.isEmpty;
 
+  // ── 화면 분할 (F-10) ──────────────────────────────
+
+  /// 분할 방향. 나뉘지 않았으면 null.
+  SplitAxis? get split => _split;
+  bool get isSplit => _split != null;
+
+  /// 첫 영역이 차지하는 몫 (0.15–0.85).
+  double get splitRatio => _splitRatio;
+
+  /// 포커스가 있는 영역.
+  int get focusedPane => _focusedPane;
+
+  int paneOf(EditorDocument doc) => _paneOf[doc] ?? 0;
+
+  /// [pane] 영역의 탭들 (탭 순서).
+  List<EditorDocument> documentsIn(int pane) => [
+    for (final d in _documents)
+      if (paneOf(d) == pane) d,
+  ];
+
+  /// [pane] 영역에서 보는 탭.
+  EditorDocument? activeIn(int pane) => _paneActive[pane];
+
+  /// 지금 탭을 다른 영역으로 옮길 수 있는지: 나뉘어 있거나, 이 영역에 탭이 둘 이상.
+  bool get canMoveToOtherPane => active != null && (isSplit || documentsIn(_focusedPane).length >= 2);
+
+  /// [doc] 을 다른 영역으로 옮기고 그 영역에 포커스를 준다. 나뉘지 않았으면 [axis] 로 나눈다.
+  void moveToOtherPane(EditorDocument doc, {SplitAxis axis = SplitAxis.row}) {
+    if (!_documents.contains(doc)) return;
+    final from = paneOf(doc);
+    if (!isSplit && documentsIn(from).length < 2) return;
+    _split ??= axis;
+    final to = 1 - from;
+    _leave(doc, from);
+    _paneOf[doc] = to;
+    _paneActive[to] = doc;
+    _focusedPane = to;
+    _collapseIfEmpty();
+    notifyListeners();
+  }
+
+  /// 포커스를 [pane] 영역으로 (편집기에 포커스가 가거나 그 영역의 탭을 누를 때).
+  void focusPane(int pane) {
+    if (!isSplit || pane == _focusedPane || _paneActive[pane] == null) return;
+    _focusedPane = pane;
+    notifyListeners();
+  }
+
+  void setSplitAxis(SplitAxis axis) {
+    if (_split == null || _split == axis) return;
+    _split = axis;
+    notifyListeners();
+  }
+
+  void setSplitRatio(double ratio) {
+    final r = ratio.clamp(minSplitRatio, maxSplitRatio);
+    if (r == _splitRatio) return;
+    _splitRatio = r;
+    notifyListeners();
+  }
+
+  /// 분할을 푼다: 모든 탭이 한 영역으로, 보던 탭은 그대로 본다.
+  void unsplit() {
+    if (!isSplit) return;
+    final keep = active;
+    _paneOf.clear();
+    _paneActive
+      ..[0] = keep ?? (_documents.isEmpty ? null : _documents.first)
+      ..[1] = null;
+    _focusedPane = 0;
+    _split = null;
+    notifyListeners();
+  }
+
+  /// [doc] 이 [pane] 에서 빠진다: 그 영역이 보던 탭이면 앞 탭(없으면 다음 탭)을 본다.
+  void _leave(EditorDocument doc, int pane) {
+    if (!identical(_paneActive[pane], doc)) return;
+    final docs = documentsIn(pane);
+    final i = docs.indexOf(doc);
+    docs.removeAt(i);
+    _paneActive[pane] = docs.isEmpty ? null : docs[(i - 1).clamp(0, docs.length - 1)];
+  }
+
+  /// 한쪽 영역이 비면 분할을 푼다. 남은 영역이 첫 영역이 된다.
+  void _collapseIfEmpty() {
+    if (!isSplit) return;
+    final empty = _paneActive.indexWhere((d) => d == null);
+    if (empty < 0) return;
+    final keep = _paneActive[1 - empty];
+    _paneOf.clear();
+    _paneActive
+      ..[0] = keep
+      ..[1] = null;
+    _focusedPane = 0;
+    _split = null;
+  }
+
   /// 새 문서의 기본 형식: UTF-8, BOM 없음, OS 의 줄끝.
-  TextFormat get defaultFormat =>
-      TextFormat(encoding: TextEncoding.utf8, lineEnding: LineEnding.platformDefault(windows: _windows));
+  TextFormat get defaultFormat => TextFormat(
+    encoding: TextEncoding.utf8,
+    lineEnding: LineEnding.platformDefault(windows: _windows),
+  );
 
   /// 빈 새 문서.
-  EditorDocument newFile() => _add(
-    EditorDocument(id: newBackupId(), untitledNumber: _takeUntitledNumber(), text: '', format: defaultFormat),
-  );
+  EditorDocument newFile() =>
+      _add(EditorDocument(id: newBackupId(), untitledNumber: _takeUntitledNumber(), text: '', format: defaultFormat));
 
   /// 클립보드 글로 새 문서를 만든다. 아직 어디에도 저장되지 않았으므로 처음부터 "수정됨"이다.
   /// 줄끝은 클립보드 글에 쓰인 것을 따르고, 없으면 OS 의 것.
@@ -76,8 +192,15 @@ class Workspace extends ChangeNotifier {
     // 처음 연 것이 손대지 않은 빈 새 문서 하나뿐이면 그 자리를 쓴다.
     final blank = _documents.length == 1 && _documents.single.isUntitled && !_documents.single.dirty;
     if (blank && _documents.single.controller.text.isEmpty) {
-      _documents.removeAt(0).dispose();
-      _active = -1;
+      final old = _documents.removeAt(0);
+      old.removeListener(notifyListeners);
+      old.dispose();
+      _paneOf.clear();
+      _paneActive
+        ..[0] = null
+        ..[1] = null;
+      _focusedPane = 0;
+      _split = null;
     }
     return _add(doc);
   }
@@ -114,7 +237,8 @@ class Workspace extends ChangeNotifier {
           continue;
         }
         final stamp = (modified: stat.modified, length: stat.size);
-        final inSync = doc.diskModified != null &&
+        final inSync =
+            doc.diskModified != null &&
             stat.modified.isAtSameMomentAs(doc.diskModified!) &&
             stat.size == doc.diskLength &&
             doc.external == ExternalChange.none;
@@ -157,13 +281,34 @@ class Workspace extends ChangeNotifier {
   }
 
   /// 시작할 때 세션에서 되살린 문서들을 받는다. 새 문서 번호는 되살린 것 다음부터.
-  void adopt(List<EditorDocument> docs, {int active = 0}) {
-    for (final doc in docs) {
+  /// [panes] 는 문서마다의 영역, [otherActive] 는 [active] 가 아닌 영역이 보던 탭 ([docs] 안의 자리).
+  /// 한쪽 영역이 비면 나누지 않는다.
+  void adopt(
+    List<EditorDocument> docs, {
+    int active = 0,
+    List<int>? panes,
+    SplitAxis? split,
+    double? splitRatio,
+    int? otherActive,
+  }) {
+    for (final (i, doc) in docs.indexed) {
       _documents.add(doc);
       doc.addListener(notifyListeners);
       if (doc.untitledNumber case final n? when n >= _nextUntitled) _nextUntitled = n + 1;
+      if (split != null && panes != null && i < panes.length && panes[i] == 1) _paneOf[doc] = 1;
     }
-    if (_documents.isNotEmpty) _active = active.clamp(0, _documents.length - 1);
+    if (splitRatio != null) _splitRatio = splitRatio.clamp(minSplitRatio, maxSplitRatio);
+    if (_documents.isNotEmpty) {
+      final focused = _documents[active.clamp(0, _documents.length - 1)];
+      _focusedPane = paneOf(focused);
+      _paneActive[_focusedPane] = focused;
+      final other = 1 - _focusedPane;
+      final inOther = documentsIn(other);
+      final wanted = otherActive != null && otherActive >= 0 && otherActive < docs.length ? docs[otherActive] : null;
+      _paneActive[other] = inOther.isEmpty ? null : (inOther.contains(wanted) ? wanted : inOther.first);
+      _split = split;
+      _collapseIfEmpty();
+    }
     notifyListeners();
   }
 
@@ -177,8 +322,16 @@ class Workspace extends ChangeNotifier {
     final path = doc.path;
     if (index < 0 || path == null) throw ArgumentError('not an open file');
     final loaded = await readDocument(path, encoding: encoding, defaultLineEnding: defaultFormat.lineEnding);
-    final next = EditorDocument.fromLoaded(newBackupId(), loaded, lines: await EditorDocument.prepareLines(loaded.text));
+    final next = EditorDocument.fromLoaded(
+      newBackupId(),
+      loaded,
+      lines: await EditorDocument.prepareLines(loaded.text),
+    );
     _documents[index] = next;
+    if (_paneOf.remove(doc) case final pane?) _paneOf[next] = pane;
+    for (var p = 0; p < 2; p++) {
+      if (identical(_paneActive[p], doc)) _paneActive[p] = next;
+    }
     next.addListener(notifyListeners);
     doc.removeListener(notifyListeners);
     doc.dispose();
@@ -186,9 +339,18 @@ class Workspace extends ChangeNotifier {
     return next;
   }
 
+  /// [index] 번째 탭 ([documents] 의 자리)을 그 영역에서 보고 그 영역에 포커스를 준다.
   void activate(int index) {
-    if (index == _active || index < 0 || index >= _documents.length) return;
-    _active = index;
+    if (index < 0 || index >= _documents.length) return;
+    activateDocument(_documents[index]);
+  }
+
+  void activateDocument(EditorDocument doc) {
+    if (!_documents.contains(doc)) return;
+    final pane = paneOf(doc);
+    if (identical(_paneActive[pane], doc) && _focusedPane == pane) return;
+    _paneActive[pane] = doc;
+    _focusedPane = pane;
     notifyListeners();
   }
 
@@ -202,20 +364,23 @@ class Workspace extends ChangeNotifier {
         ..add(path);
       if (_closedPaths.length > 20) _closedPaths.removeAt(0);
     }
+    final pane = paneOf(doc);
+    _leave(doc, pane);
     _documents.removeAt(index);
+    _paneOf.remove(doc);
     doc.removeListener(notifyListeners);
     doc.dispose();
-    if (_documents.isEmpty) {
-      _active = -1;
-    } else if (_active >= index) {
-      _active = (_active - 1).clamp(0, _documents.length - 1);
-    }
+    _collapseIfEmpty();
+    if (_paneActive[_focusedPane] == null) _focusedPane = 0;
     notifyListeners();
   }
 
+  /// 새 탭은 포커스가 있는 영역의 지금 탭 바로 뒤에 들어간다.
   EditorDocument _add(EditorDocument doc) {
-    _documents.insert(_active + 1, doc);
-    _active++;
+    final current = active;
+    _documents.insert(current == null ? _documents.length : _documents.indexOf(current) + 1, doc);
+    if (_focusedPane == 1) _paneOf[doc] = 1;
+    _paneActive[_focusedPane] = doc;
     doc.addListener(notifyListeners);
     notifyListeners();
     return doc;
@@ -240,13 +405,26 @@ class Workspace extends ChangeNotifier {
     return null;
   }
 
-  /// 탭을 [from] 에서 [to] 로 옮긴다 ([to] 는 옮긴 뒤의 자리). 보던 탭은 그대로 본다.
+  /// 탭을 [from] 에서 [to] 로 옮긴다 ([documents] 의 자리, [to] 는 옮긴 뒤의 자리). 보던 탭은 그대로 본다.
   void move(int from, int to) {
     if (from == to || from < 0 || from >= _documents.length) return;
-    final active = this.active;
     final doc = _documents.removeAt(from);
     _documents.insert(to.clamp(0, _documents.length), doc);
-    if (active != null) _active = _documents.indexOf(active);
+    notifyListeners();
+  }
+
+  /// [pane] 영역의 탭 줄 안에서 [from] 번째 탭을 [to] 로 옮긴다. 다른 영역의 탭 자리는 그대로다.
+  void moveInPane(int pane, int from, int to) {
+    final local = documentsIn(pane);
+    if (from == to || from < 0 || from >= local.length) return;
+    final slots = [
+      for (final (i, d) in _documents.indexed)
+        if (paneOf(d) == pane) i,
+    ];
+    local.insert(to.clamp(0, local.length - 1), local.removeAt(from));
+    for (final (k, slot) in slots.indexed) {
+      _documents[slot] = local[k];
+    }
     notifyListeners();
   }
 
@@ -275,6 +453,7 @@ class Workspace extends ChangeNotifier {
       d.dispose();
     }
     _documents.clear();
+    _paneOf.clear();
     super.dispose();
   }
 }

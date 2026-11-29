@@ -1679,6 +1679,36 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'폴더 사이드바 보이기·숨기기'**
   String get menuToggleSidebar;
+
+  /// No description provided for @menuSplit.
+  ///
+  /// In ko, this message translates to:
+  /// **'화면 분할'**
+  String get menuSplit;
+
+  /// No description provided for @menuMoveToOtherPane.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 쪽 화면으로 옮기기'**
+  String get menuMoveToOtherPane;
+
+  /// No description provided for @menuFocusOtherPane.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 쪽 화면으로 가기'**
+  String get menuFocusOtherPane;
+
+  /// No description provided for @menuToggleSplitAxis.
+  ///
+  /// In ko, this message translates to:
+  /// **'분할 방향 바꾸기 (좌우·상하)'**
+  String get menuToggleSplitAxis;
+
+  /// No description provided for @menuUnsplit.
+  ///
+  /// In ko, this message translates to:
+  /// **'분할 닫기'**
+  String get menuUnsplit;
 }
 
 class _AppLocalizationsDelegate

@@ -533,5 +533,10 @@
   "sidebarRefresh": "다시 읽기",
   "sidebarClose": "사이드바 닫기",
   "sidebarEmpty": "폴더를 열면 여기에 파일이 보입니다. 폴더를 창에 끌어다 놓아도 됩니다.",
-  "menuToggleSidebar": "폴더 사이드바 보이기·숨기기"
+  "menuToggleSidebar": "폴더 사이드바 보이기·숨기기",
+  "menuSplit": "화면 분할",
+  "menuMoveToOtherPane": "다른 쪽 화면으로 옮기기",
+  "menuFocusOtherPane": "다른 쪽 화면으로 가기",
+  "menuToggleSplitAxis": "분할 방향 바꾸기 (좌우·상하)",
+  "menuUnsplit": "분할 닫기"
 }

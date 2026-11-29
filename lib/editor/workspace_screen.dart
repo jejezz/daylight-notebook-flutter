@@ -550,6 +550,25 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   }
 
   @override
+  void moveToOtherPane() {
+    final doc = _ws.active;
+    if (doc == null || !_ws.canMoveToOtherPane) return;
+    _ws.moveToOtherPane(doc);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (_ws.documents.contains(doc)) doc.focusNode.requestFocus();
+    });
+  }
+
+  @override
+  void focusOtherPane() {
+    if (!_ws.isSplit) return;
+    final doc = _ws.activeIn(1 - _ws.focusedPane);
+    if (doc == null) return;
+    _ws.activateDocument(doc);
+    doc.focusNode.requestFocus();
+  }
+
+  @override
   void openFolder() => unawaited(_pickSidebarFolder());
 
   @override
@@ -931,12 +950,46 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     }
   }
 
+  /// 문서마다의 편집기 키. 탭을 다른 영역으로 옮기면 편집기를 새로 만들지 않고 그대로 옮긴다 — 커서·스크롤이 남고,
+  /// 같은 컨트롤러에 편집기가 새로 붙으며 내는 알림이 화면을 그리는 도중에 오지 않는다 (옛 편집기·상태 줄이 아직 듣고 있다).
+  final _editorKeys = <String, GlobalKey>{};
+
+  GlobalKey _editorKey(EditorDocument doc) => _editorKeys.putIfAbsent(doc.id, GlobalKey.new);
+
+  /// 편집 영역: 영역 하나, 또는 나뉜 두 영역 (F-10).
   Widget _editorView(BuildContext context) {
-    final doc = _ws.active!;
+    final open = {for (final d in _ws.documents) d.id};
+    _editorKeys.removeWhere((id, _) => !open.contains(id));
+    return _splitView();
+  }
+
+  Widget _splitView() => _SplitView(
+    axis: _ws.split ?? SplitAxis.row,
+    ratio: _ws.splitRatio,
+    onRatio: _ws.setSplitRatio,
+    first: _paneView(0),
+    second: _ws.isSplit ? _paneView(1) : null,
+  );
+
+  /// 한 영역: 탭 줄, 디스크 변경 알림, 편집기(또는 미리 보기). 영역 안 어디에 포커스가 가도 그 영역이 "지금 영역"이 된다.
+  Widget _paneView(int pane) {
+    final doc = _ws.activeIn(pane);
+    return Focus(
+      key: ValueKey('pane-$pane'),
+      canRequestFocus: false,
+      skipTraversal: true,
+      onFocusChange: (has) {
+        if (has) _ws.focusPane(pane);
+      },
+      child: doc == null ? const SizedBox.shrink() : _documentView(pane, doc),
+    );
+  }
+
+  Widget _documentView(int pane, EditorDocument doc) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _TabStrip(workspace: _ws, titleOf: _title, closeTooltip: _l10n.actionCloseTab, onClose: _close),
+        _TabStrip(workspace: _ws, pane: pane, titleOf: _title, closeTooltip: _l10n.actionCloseTab, onClose: _close),
         const Divider(height: 1),
         if (doc.external != ExternalChange.none) _externalBar(doc),
         Expanded(
@@ -946,7 +999,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
             index: doc.preview ? 1 : 0,
             sizing: StackFit.expand,
             children: [
-              _EditorView(key: ValueKey(doc.id), document: doc, onSave: () => _save(doc)),
+              _EditorView(key: _editorKey(doc), document: doc, onSave: () => _save(doc)),
               if (doc.preview)
                 MarkdownView(
                   key: ValueKey('${doc.id}#preview'),
@@ -1015,6 +1068,62 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 }
 
 /// 끄는 동안 창 전체에 보이는 강조 테두리와 안내. 아래 화면의 입력을 막지 않는다.
+/// 나뉜 두 영역과 그 사이 손잡이. 나뉘지 않았을 때도 같은 모양(Flex 의 첫 자식)으로 두어,
+/// 나누거나 풀 때 첫 영역의 편집기가 새로 만들어지지 않는다.
+class _SplitView extends StatelessWidget {
+  const _SplitView({required this.axis, required this.ratio, required this.onRatio, required this.first, this.second});
+
+  final SplitAxis axis;
+  final double ratio;
+  final ValueChanged<double> onRatio;
+  final Widget first;
+  final Widget? second;
+
+  static const _scale = 1000;
+
+  @override
+  Widget build(BuildContext context) {
+    final row = axis == SplitAxis.row;
+    final second = this.second;
+    final firstFlex = second == null ? _scale : (ratio * _scale).round();
+    return Flex(
+      direction: row ? Axis.horizontal : Axis.vertical,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(flex: firstFlex, child: first),
+        if (second != null) ...[
+          MouseRegion(
+            cursor: row ? SystemMouseCursors.resizeColumn : SystemMouseCursors.resizeRow,
+            child: GestureDetector(
+              key: const ValueKey('split-handle'),
+              behavior: HitTestBehavior.opaque,
+              onPanUpdate: (d) {
+                final box = context.findRenderObject() as RenderBox?;
+                if (box == null || !box.hasSize) return;
+                final total = row ? box.size.width : box.size.height;
+                if (total <= 0) return;
+                onRatio(ratio + (row ? d.delta.dx : d.delta.dy) / total);
+              },
+              child: SizedBox(
+                width: row ? 5 : null,
+                height: row ? null : 5,
+                child: Center(
+                  child: Container(
+                    width: row ? 1 : null,
+                    height: row ? null : 1,
+                    color: Theme.of(context).dividerColor,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Expanded(flex: _scale - firstFlex, child: second),
+        ],
+      ],
+    );
+  }
+}
+
 class _DropOverlay extends StatelessWidget {
   const _DropOverlay();
 
@@ -1046,9 +1155,16 @@ class _DropOverlay extends StatelessWidget {
 }
 
 class _TabStrip extends StatelessWidget {
-  const _TabStrip({required this.workspace, required this.titleOf, required this.closeTooltip, required this.onClose});
+  const _TabStrip({
+    required this.workspace,
+    required this.pane,
+    required this.titleOf,
+    required this.closeTooltip,
+    required this.onClose,
+  });
 
   final Workspace workspace;
+  final int pane;
   final String Function(EditorDocument) titleOf;
   final String closeTooltip;
   final void Function(EditorDocument) onClose;
@@ -1056,26 +1172,34 @@ class _TabStrip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final docs = workspace.documents;
+    final docs = workspace.documentsIn(pane);
+    final shown = workspace.activeIn(pane);
+    // 나뉘어 있으면 포커스가 있는 영역의 탭에 위쪽 강조선을 긋는다.
+    final marked = workspace.isSplit && workspace.focusedPane == pane;
     return SizedBox(
+      key: ValueKey('tabs-$pane'),
       height: 36,
       // 탭을 끌어 순서를 바꾼다 (F-02). 탭 어디를 잡아도 끌리고, 기본 손잡이(Material 아이콘)는 그리지 않는다.
       child: ReorderableListView.builder(
         scrollDirection: Axis.horizontal,
         buildDefaultDragHandles: false,
         itemCount: docs.length,
-        onReorderItem: workspace.move,
+        onReorderItem: (from, to) => workspace.moveInPane(pane, from, to),
         proxyDecorator: (child, index, animation) => Material(type: MaterialType.transparency, child: child),
         itemBuilder: (context, i) {
           final doc = docs[i];
-          final selected = identical(doc, workspace.active);
+          final selected = identical(doc, shown);
           return ReorderableDragStartListener(
             key: ValueKey(doc.id),
             index: i,
             child: Material(
               color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
+              shape: selected && marked ? Border(top: BorderSide(color: scheme.primary, width: 2)) : null,
               child: InkWell(
-                onTap: () => workspace.activate(i),
+                onTap: () {
+                  workspace.activateDocument(doc);
+                  doc.focusNode.requestFocus();
+                },
                 child: Padding(
                   padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
                   child: Row(

@@ -18,6 +18,7 @@ class SessionTab {
     this.topLine,
     this.folds = const [],
     this.bookmarks = const [],
+    this.pane = 0,
   });
 
   /// 백업 id 와 같다.
@@ -45,6 +46,9 @@ class SessionTab {
   /// 북마크한 줄 (실제 줄 번호, S-06).
   final List<int> bookmarks;
 
+  /// 화면 분할 (F-10): 탭이 있던 영역 (0 또는 1).
+  final int pane;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -57,6 +61,7 @@ class SessionTab {
     if (topLine != null) 'top': topLine,
     if (folds.isNotEmpty) 'folds': folds,
     if (bookmarks.isNotEmpty) 'bookmarks': bookmarks,
+    if (pane != 0) 'pane': pane,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -84,12 +89,22 @@ class SessionTab {
                 if (b is int) b,
             ]
           : const [],
+      pane: n('pane') == 1 ? 1 : 0,
     );
   }
 }
 
 class Session {
-  const Session({this.tabs = const [], this.active = 0, this.folder, this.sidebar = false, this.sidebarWidth});
+  const Session({
+    this.tabs = const [],
+    this.active = 0,
+    this.folder,
+    this.sidebar = false,
+    this.sidebarWidth,
+    this.split,
+    this.splitRatio,
+    this.otherActive,
+  });
 
   final List<SessionTab> tabs;
   final int active;
@@ -99,6 +114,11 @@ class Session {
   final bool sidebar;
   final double? sidebarWidth;
 
+  /// 화면 분할 (F-10): 방향 `row`(좌우)·`column`(상하), 첫 영역의 몫, [active] 가 아닌 영역이 보던 탭의 자리.
+  final String? split;
+  final double? splitRatio;
+  final int? otherActive;
+
   Map<String, Object?> toJson() => {
     'version': 1,
     'active': active,
@@ -106,6 +126,9 @@ class Session {
     if (folder != null) 'folder': folder,
     if (sidebar) 'sidebar': true,
     if (sidebarWidth != null) 'sidebarWidth': sidebarWidth,
+    if (split != null) 'split': split,
+    if (splitRatio != null) 'splitRatio': splitRatio,
+    if (otherActive != null) 'otherActive': otherActive,
   };
 
   static Session fromJson(Object? j) {
@@ -118,6 +141,9 @@ class Session {
       folder: j['folder'] is String ? j['folder'] as String : null,
       sidebar: j['sidebar'] == true,
       sidebarWidth: j['sidebarWidth'] is num ? (j['sidebarWidth'] as num).toDouble() : null,
+      split: j['split'] is String ? j['split'] as String : null,
+      splitRatio: j['splitRatio'] is num ? (j['splitRatio'] as num).toDouble() : null,
+      otherActive: j['otherActive'] is int ? j['otherActive'] as int : null,
     );
   }
 }

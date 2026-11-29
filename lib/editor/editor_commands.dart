@@ -68,6 +68,10 @@ abstract final class CommandIds {
   static const quickOpen = 'file.quickOpen';
   static const openFolder = 'file.openFolder';
   static const toggleSidebar = 'view.toggleSidebar';
+  static const moveToOtherPane = 'view.moveToOtherPane';
+  static const focusOtherPane = 'view.focusOtherPane';
+  static const toggleSplitAxis = 'view.toggleSplitAxis';
+  static const unsplit = 'view.unsplit';
 }
 
 /// 명령이 부르는 화면의 동작. 편집 화면(WorkspaceScreen)이 채운다. 시험은 가짜로 채운다.
@@ -100,6 +104,12 @@ abstract interface class EditorCommandHost {
 
   /// 폴더 사이드바를 보이고 숨긴다.
   void toggleSidebar();
+
+  /// 지금 탭을 다른 쪽 화면으로 옮긴다 (F-10). 나뉘지 않았으면 좌우로 나눈다.
+  void moveToOtherPane();
+
+  /// 다른 쪽 화면의 편집기로 포커스를 옮긴다.
+  void focusOtherPane();
 
   /// 북마크한 줄을 클립보드에 (S-06).
   void copyBookmarkedLines(EditorDocument doc);
@@ -493,6 +503,28 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyE, mod: true, shift: true)],
       run: h.toggleSidebar,
     ),
+    // 화면 분할 (F-10): 옮기기는 VS Code 의 화면 나누기 키(⌘\ / Ctrl+\), 오가기는 Notepad++ 의 F8.
+    Command(
+      id: CommandIds.moveToOtherPane,
+      label: (l) => l.menuMoveToOtherPane,
+      keys: const [CommandKey(_K.backslash, mod: true)],
+      enabled: ws.canMoveToOtherPane,
+      run: h.moveToOtherPane,
+    ),
+    Command(
+      id: CommandIds.focusOtherPane,
+      label: (l) => l.menuFocusOtherPane,
+      keys: const [CommandKey(_K.f8)],
+      enabled: ws.isSplit,
+      run: h.focusOtherPane,
+    ),
+    Command(
+      id: CommandIds.toggleSplitAxis,
+      label: (l) => l.menuToggleSplitAxis,
+      enabled: ws.isSplit,
+      run: () => ws.setSplitAxis(ws.split == SplitAxis.row ? SplitAxis.column : SplitAxis.row),
+    ),
+    Command(id: CommandIds.unsplit, label: (l) => l.menuUnsplit, enabled: ws.isSplit, run: ws.unsplit),
     Command(
       id: CommandIds.settings,
       label: (l) => l.settingsTitle,
