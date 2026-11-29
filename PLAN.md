@@ -33,6 +33,12 @@
 |---|---|
 | 1. 폴더에서 찾기·바꾸기, 결과 패널 (Q-02~06) | 일부: 검색 엔진 `lib/core/search/` (Flutter 의존 없음) — 대소문자·정규식·단어 단위(한글 포함, Q-02), 정규식 바꾸기의 `$1`·`$&`·`$$`·`\n`·`\t`(Q-03), 줄·열별 일치 목록(한 번의 순회, Q-04), 폴더 검색(다른 isolate, 파일마다 바로 보냄, 취소, 포함·제외 규칙, 바이너리·50 MB 초과 건너뜀, 문서 열기와 같은 인코딩 판별, Q-06). Flutter `packages/` 80 MB·4,085 파일 0.4–0.8 s, 첫 결과 3 ms (`tool/perf/folder_search_bench.dart`). 결과 패널(`lib/editor/folder_search_panel.dart`: 편집 영역과 상태 줄 사이, 찾는 대로 보임, 50 ms 에 한 번 그림, 파일별 접기, 줄을 누르면 열고 일치 선택, 높이 끌기)과 명령 `edit.findInFolder`(⌘⇧F, 편집 메뉴), [UI_UX.md](UI_UX.md) "폴더에서 찾기". 열린 문서에서 찾기(Q-05: 범위 "열린 문서", 폴더 범위에서도 열린 파일은 편집기의 글로 찾고 디스크에서는 건너뜀 — `lib/editor/search_replace.dart`), 폴더 바꾸기(미리보기, 결과에서 빼기, 확인; 열린 문서는 편집기에서 한 번에 되돌릴 수 있게, 나머지는 디스크에서 같은 인코딩·줄끝·안전한 쓰기로, 찾은 뒤 바뀐 파일·쓸 수 없는 글자는 건너뜀 — `lib/core/search/folder_replace.dart`). 문서 안 찾기 줄의 단어 단위·`$1` (포크 0.10.0+4: `CodeFindOption.wholeWord`, `regExpBuilder`·`replacementBuilder`, `replaceAllMapped` — 앱은 폴더 찾기와 같은 `SearchQuery` 규칙을 준다, `editor_document.dart` `findRegExp`). 선택 영역 안에서 찾기(Q-02, 포크 0.10.0+5: `CodeFindOption.range`, `toggleInSelection`, 범위 안만 바꾸고 범위 끝을 옮김 — 직접 입력한 편집은 범위를 옮기지 않는다). 앱은 포크 태그 `v0.10.0+5` 를 쓴다. **남은 것**: 실제 앱에서 보기, 선택 범위 칠하기 |
 
+### M2 2단계
+
+| 단계 | 상태 |
+|---|---|
+| 2. 줄 작업·변환·들여쓰기·정렬·자동 완성 (E-05~09) | 일부: 줄 작업(E-06: 정렬 셋, 중복·빈 줄·줄 끝 공백 지우기, 합치기 ⌘J, 복제 ⌘⇧D)과 대소문자·이름 표기(E-07: 대·소문자 ⌘⇧U·⌘U, 낱말 첫 글자, camel·Pascal·snake·kebab·CONSTANT) — `lib/core/text/line_ops.dart`(순수 함수), `lib/editor/edit_ops.dart`(편집 한 번·결과 선택·접힌 곳 펴기), 명령 등록부·편집 메뉴 하위 메뉴. 줄 옮기기·지우기·선택은 포크에 이미 있다(⌥↑↓, ⌘D, ⌘L). **남은 것**: 탭/공백 설정·감지·변환(E-05), 단어 자동 완성(E-08), JSON·XML 정렬(E-09, Taskbench `formatters.dart`), Windows·Linux 에서 메뉴 없는 항목 — 명령 팔레트(3단계) |
+
 ### 새 컴퓨터에서 시작
 
 ```bash

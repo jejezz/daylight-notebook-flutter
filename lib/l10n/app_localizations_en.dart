@@ -776,4 +776,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get findInSelection => 'Find in selection (select some text first)';
+
+  @override
+  String get menuLines => 'Lines';
+
+  @override
+  String get menuCase => 'Convert Case';
+
+  @override
+  String get menuSortAscending => 'Sort Ascending';
+
+  @override
+  String get menuSortDescending => 'Sort Descending';
+
+  @override
+  String get menuSortIgnoreCase => 'Sort Ignoring Case';
+
+  @override
+  String get menuRemoveDuplicates => 'Remove Duplicate Lines';
+
+  @override
+  String get menuRemoveEmpty => 'Remove Empty Lines';
+
+  @override
+  String get menuTrimTrailing => 'Trim Trailing Whitespace';
+
+  @override
+  String get menuJoinLines => 'Join Lines';
+
+  @override
+  String get menuDuplicateLines => 'Duplicate Lines';
+
+  @override
+  String get menuUpperCase => 'UPPERCASE';
+
+  @override
+  String get menuLowerCase => 'lowercase';
+
+  @override
+  String get menuTitleCase => 'Title Case';
+
+  @override
+  String get menuCamelCase => 'camelCase';
+
+  @override
+  String get menuPascalCase => 'PascalCase';
+
+  @override
+  String get menuSnakeCase => 'snake_case';
+
+  @override
+  String get menuKebabCase => 'kebab-case';
+
+  @override
+  String get menuConstantCase => 'CONSTANT_CASE';
 }

@@ -760,4 +760,58 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get findInSelection => '선택 영역에서 찾기 (여러 글자를 선택하고 켠다)';
+
+  @override
+  String get menuLines => '줄';
+
+  @override
+  String get menuCase => '대소문자·이름 표기';
+
+  @override
+  String get menuSortAscending => '오름차순 정렬';
+
+  @override
+  String get menuSortDescending => '내림차순 정렬';
+
+  @override
+  String get menuSortIgnoreCase => '대소문자 무시하고 정렬';
+
+  @override
+  String get menuRemoveDuplicates => '중복 줄 지우기';
+
+  @override
+  String get menuRemoveEmpty => '빈 줄 지우기';
+
+  @override
+  String get menuTrimTrailing => '줄 끝 공백 지우기';
+
+  @override
+  String get menuJoinLines => '줄 합치기';
+
+  @override
+  String get menuDuplicateLines => '줄 복제';
+
+  @override
+  String get menuUpperCase => '대문자로';
+
+  @override
+  String get menuLowerCase => '소문자로';
+
+  @override
+  String get menuTitleCase => '낱말 첫 글자 대문자';
+
+  @override
+  String get menuCamelCase => 'camelCase';
+
+  @override
+  String get menuPascalCase => 'PascalCase';
+
+  @override
+  String get menuSnakeCase => 'snake_case';
+
+  @override
+  String get menuKebabCase => 'kebab-case';
+
+  @override
+  String get menuConstantCase => 'CONSTANT_CASE';
 }

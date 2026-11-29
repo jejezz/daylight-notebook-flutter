@@ -1289,6 +1289,114 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'선택 영역에서 찾기 (여러 글자를 선택하고 켠다)'**
   String get findInSelection;
+
+  /// No description provided for @menuLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄'**
+  String get menuLines;
+
+  /// No description provided for @menuCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'대소문자·이름 표기'**
+  String get menuCase;
+
+  /// No description provided for @menuSortAscending.
+  ///
+  /// In ko, this message translates to:
+  /// **'오름차순 정렬'**
+  String get menuSortAscending;
+
+  /// No description provided for @menuSortDescending.
+  ///
+  /// In ko, this message translates to:
+  /// **'내림차순 정렬'**
+  String get menuSortDescending;
+
+  /// No description provided for @menuSortIgnoreCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'대소문자 무시하고 정렬'**
+  String get menuSortIgnoreCase;
+
+  /// No description provided for @menuRemoveDuplicates.
+  ///
+  /// In ko, this message translates to:
+  /// **'중복 줄 지우기'**
+  String get menuRemoveDuplicates;
+
+  /// No description provided for @menuRemoveEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'빈 줄 지우기'**
+  String get menuRemoveEmpty;
+
+  /// No description provided for @menuTrimTrailing.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 끝 공백 지우기'**
+  String get menuTrimTrailing;
+
+  /// No description provided for @menuJoinLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 합치기'**
+  String get menuJoinLines;
+
+  /// No description provided for @menuDuplicateLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 복제'**
+  String get menuDuplicateLines;
+
+  /// No description provided for @menuUpperCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'대문자로'**
+  String get menuUpperCase;
+
+  /// No description provided for @menuLowerCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'소문자로'**
+  String get menuLowerCase;
+
+  /// No description provided for @menuTitleCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'낱말 첫 글자 대문자'**
+  String get menuTitleCase;
+
+  /// No description provided for @menuCamelCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'camelCase'**
+  String get menuCamelCase;
+
+  /// No description provided for @menuPascalCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'PascalCase'**
+  String get menuPascalCase;
+
+  /// No description provided for @menuSnakeCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'snake_case'**
+  String get menuSnakeCase;
+
+  /// No description provided for @menuKebabCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'kebab-case'**
+  String get menuKebabCase;
+
+  /// No description provided for @menuConstantCase.
+  ///
+  /// In ko, this message translates to:
+  /// **'CONSTANT_CASE'**
+  String get menuConstantCase;
 }
 
 class _AppLocalizationsDelegate

@@ -9,6 +9,8 @@ import '../commands/command.dart';
 import 'editor_document.dart';
 import 'folding.dart';
 import 'workspace.dart';
+import 'edit_ops.dart';
+import '../core/text/line_ops.dart';
 
 /// 명령 id. 바꾸지 않는다 (나중에 사용자 단축키 설정이 이 이름으로 저장된다).
 abstract final class CommandIds {
@@ -23,6 +25,22 @@ abstract final class CommandIds {
   static const replace = 'edit.replace';
   static const goToLine = 'edit.goToLine';
   static const findInFolder = 'edit.findInFolder';
+  static const sortLines = 'edit.sortLines';
+  static const sortLinesDescending = 'edit.sortLinesDescending';
+  static const sortLinesIgnoreCase = 'edit.sortLinesIgnoreCase';
+  static const removeDuplicateLines = 'edit.removeDuplicateLines';
+  static const removeEmptyLines = 'edit.removeEmptyLines';
+  static const trimTrailing = 'edit.trimTrailing';
+  static const joinLines = 'edit.joinLines';
+  static const duplicateLines = 'edit.duplicateLines';
+  static const upperCase = 'edit.upperCase';
+  static const lowerCase = 'edit.lowerCase';
+  static const titleCase = 'edit.titleCase';
+  static const camelCase = 'edit.camelCase';
+  static const pascalCase = 'edit.pascalCase';
+  static const snakeCase = 'edit.snakeCase';
+  static const kebabCase = 'edit.kebabCase';
+  static const constantCase = 'edit.constantCase';
   static const zoomIn = 'view.zoomIn';
   static const zoomOut = 'view.zoomOut';
   static const zoomReset = 'view.zoomReset';
@@ -57,6 +75,8 @@ CommandRegistry editorCommands(EditorCommandHost h) {
   final ws = h.workspace;
   final doc = ws.active;
   final hasDoc = doc != null;
+  // 줄 작업·대소문자: 고칠 수 있는 문서에서만 (E-06, E-07).
+  final editable = hasDoc && doc.readOnly == null;
   void withDoc(void Function(EditorDocument d) f) {
     final d = ws.active;
     if (d != null) f(d);
@@ -137,6 +157,107 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuFindInFolder,
       keys: const [CommandKey(_K.keyF, mod: true, shift: true)],
       run: h.findInFolder,
+    ),
+    // 줄 작업·대소문자·이름 표기 (edit_ops.dart). ⌘D 는 편집기의 줄 지우기라 복제는 ⌘⇧D.
+    Command(
+      id: CommandIds.sortLines,
+      label: (l) => l.menuSortAscending,
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.sortAscending)),
+    ),
+    Command(
+      id: CommandIds.sortLinesDescending,
+      label: (l) => l.menuSortDescending,
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.sortDescending)),
+    ),
+    Command(
+      id: CommandIds.sortLinesIgnoreCase,
+      label: (l) => l.menuSortIgnoreCase,
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.sortIgnoreCase)),
+    ),
+    Command(
+      id: CommandIds.removeDuplicateLines,
+      label: (l) => l.menuRemoveDuplicates,
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.removeDuplicates)),
+    ),
+    Command(
+      id: CommandIds.removeEmptyLines,
+      label: (l) => l.menuRemoveEmpty,
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.removeEmpty)),
+    ),
+    Command(
+      id: CommandIds.trimTrailing,
+      label: (l) => l.menuTrimTrailing,
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.trimTrailing)),
+    ),
+    Command(
+      id: CommandIds.joinLines,
+      label: (l) => l.menuJoinLines,
+      keys: const [CommandKey(_K.keyJ, mod: true)],
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.join)),
+    ),
+    Command(
+      id: CommandIds.duplicateLines,
+      label: (l) => l.menuDuplicateLines,
+      keys: const [CommandKey(_K.keyD, mod: true, shift: true)],
+      enabled: editable,
+      run: () => withDoc((d) => applyLineOpTo(d, LineOp.duplicate)),
+    ),
+    Command(
+      id: CommandIds.upperCase,
+      label: (l) => l.menuUpperCase,
+      keys: const [CommandKey(_K.keyU, mod: true, shift: true)],
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.upper)),
+    ),
+    Command(
+      id: CommandIds.lowerCase,
+      label: (l) => l.menuLowerCase,
+      keys: const [CommandKey(_K.keyU, mod: true)],
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.lower)),
+    ),
+    Command(
+      id: CommandIds.titleCase,
+      label: (l) => l.menuTitleCase,
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.title)),
+    ),
+    Command(
+      id: CommandIds.camelCase,
+      label: (l) => l.menuCamelCase,
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.camel)),
+    ),
+    Command(
+      id: CommandIds.pascalCase,
+      label: (l) => l.menuPascalCase,
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.pascal)),
+    ),
+    Command(
+      id: CommandIds.snakeCase,
+      label: (l) => l.menuSnakeCase,
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.snake)),
+    ),
+    Command(
+      id: CommandIds.kebabCase,
+      label: (l) => l.menuKebabCase,
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.kebab)),
+    ),
+    Command(
+      id: CommandIds.constantCase,
+      label: (l) => l.menuConstantCase,
+      enabled: editable,
+      run: () => withDoc((d) => changeCaseIn(d, TextCase.constant)),
     ),
     // ── 보기
     Command(

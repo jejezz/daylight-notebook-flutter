@@ -26,8 +26,16 @@ class EditorMenuHub extends ValueNotifier<EditorMenuState?> {
 /// 최근 파일 하위 메뉴가 들어갈 자리.
 const _recentMenu = '#recent';
 
-/// (메뉴 이름, 묶음들). 묶음 사이에 구분선이 들어간다.
-List<(String Function(AppLocalizations), List<List<String>>)> get _layout => [
+/// 하위 메뉴: 이름과 그 안의 묶음들.
+class _Sub {
+  const _Sub(this.label, this.groups);
+
+  final String Function(AppLocalizations) label;
+  final List<List<String>> groups;
+}
+
+/// (메뉴 이름, 묶음들). 묶음의 항목은 명령 id, [_recentMenu], 또는 [_Sub]. 묶음 사이에 구분선이 들어간다.
+List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
   (
     (l) => l.menuFile,
     [
@@ -41,6 +49,23 @@ List<(String Function(AppLocalizations), List<List<String>>)> get _layout => [
     [
       [CommandIds.find, CommandIds.replace, CommandIds.goToLine],
       [CommandIds.findInFolder],
+      [
+        _Sub((l) => l.menuLines, [
+          [CommandIds.sortLines, CommandIds.sortLinesDescending, CommandIds.sortLinesIgnoreCase],
+          [CommandIds.removeDuplicateLines, CommandIds.removeEmptyLines, CommandIds.trimTrailing],
+          [CommandIds.joinLines, CommandIds.duplicateLines],
+        ]),
+        _Sub((l) => l.menuCase, [
+          [CommandIds.upperCase, CommandIds.lowerCase, CommandIds.titleCase],
+          [
+            CommandIds.camelCase,
+            CommandIds.pascalCase,
+            CommandIds.snakeCase,
+            CommandIds.kebabCase,
+            CommandIds.constantCase,
+          ],
+        ]),
+      ],
     ],
   ),
   (
@@ -74,16 +99,22 @@ List<PlatformMenu> buildEditorMenus(AppLocalizations l10n, EditorMenuState state
     ],
   );
 
-  return [
-    for (final (label, groups) in _layout)
-      PlatformMenu(
-        label: label(l10n),
-        menus: [
-          for (final group in groups)
-            PlatformMenuItemGroup(members: [for (final id in group) id == _recentMenu ? recent() : item(id)]),
+  List<PlatformMenuItem> groupsOf(List<List<Object>> groups) => [
+    for (final group in groups)
+      PlatformMenuItemGroup(
+        members: [
+          for (final entry in group)
+            switch (entry) {
+              _recentMenu => recent(),
+              final String id => item(id),
+              final _Sub sub => PlatformMenu(label: sub.label(l10n), menus: groupsOf(sub.groups)),
+              _ => throw ArgumentError.value(entry),
+            },
         ],
       ),
   ];
+
+  return [for (final (label, groups) in _layout) PlatformMenu(label: label(l10n), menus: groupsOf(groups))];
 }
 
 /// 메뉴에 보일 경로: 파일 이름 — 폴더 이름.
