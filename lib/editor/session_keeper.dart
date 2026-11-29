@@ -13,7 +13,6 @@ import 'dart:io';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/document/backup.dart';
-import '../core/document/document_io.dart';
 import '../core/session/session_store.dart';
 import 'editor_document.dart';
 import 'file_language.dart';
@@ -104,8 +103,7 @@ class SessionKeeper {
         if (backup != null) {
           await fromBackup(backup, tab);
         } else if (tab.path case final path?) {
-          final loaded = await readDocument(path, defaultLineEnding: workspace.defaultFormat.lineEnding);
-          final doc = EditorDocument.fromLoaded(tab.id, loaded, lines: await EditorDocument.prepareLines(loaded.text));
+          final doc = await workspace.loadFile(tab.id, path);
           _applyLanguage(doc, tab.language);
           _applyCursor(doc, tab);
           _applyView(doc, tab);

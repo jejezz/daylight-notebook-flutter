@@ -269,7 +269,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
         ReadOnlyReason.lineTooLong => _l10n.readOnlyLineTooLong,
         ReadOnlyReason.tooLarge => _l10n.readOnlyTooLarge,
         ReadOnlyReason.noPermission => _l10n.readOnlyNoPermission,
-        ReadOnlyReason.locked || null => null,
+        ReadOnlyReason.locked || ReadOnlyReason.image || null => null,
       };
       if (notice != null && mounted) _snack(notice);
     } on FileSystemException catch (e) {
@@ -291,6 +291,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   /// 저장했으면 true.
   Future<bool> _save(EditorDocument doc, {bool saveAs = false}) async {
+    if (doc.viewOnly) return false; // 그림은 저장하지 않는다 (글이 없다).
     if (!saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) return false;
     var path = doc.path;
     if (path == null || saveAs) {
@@ -756,7 +757,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                             icon: const AppIcon(AppIcons.clipboardText),
                             onPressed: _fromClipboard,
                           ),
-                          if (_ws.active case final doc? when doc.hasViewer) ...[
+                          if (_ws.active case final doc? when doc.hasViewer && !doc.viewOnly) ...[
                             IconButton(
                               key: const ValueKey('preview-toggle'),
                               tooltip: doc.preview ? _l10n.actionEditSource : tip(CommandIds.markdownPreview),
@@ -840,7 +841,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                             ],
                           ),
                         ),
-                        if (_ws.active case final doc?) _statusBar(doc),
+                        // 그림은 줄·인코딩이 없다: 크기·배율은 뷰어가 보인다.
+                        if (_ws.active case final doc? when !doc.viewOnly) _statusBar(doc),
                       ],
                     ),
                   ),
@@ -1108,6 +1110,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   /// 보기 방식(W-01)에 따라 편집기, 뷰어, 또는 둘을 나란히. 편집기는 문서마다의 키로 옮겨 다녀 새로 만들지 않는다 —
   /// 보기로 바꿔도 가려 둘 뿐이라 돌아오면 커서·스크롤이 그대로다.
   Widget _documentBody(EditorDocument doc) {
+    // 그림 (W-02): 편집기 없이 뷰어만.
+    final imageViewer = doc.viewOnly ? viewerFor(doc) : null;
+    if (imageViewer != null) {
+      return ViewerPane(key: ValueKey('${doc.id}#image'), document: doc, viewer: imageViewer);
+    }
     final editor = _EditorView(key: _editorKey(doc), document: doc, onSave: () => _save(doc));
     final viewer = viewerFor(doc);
     if (viewer == null) return editor;

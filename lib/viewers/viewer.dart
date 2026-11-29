@@ -10,7 +10,9 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import '../editor/editor_document.dart';
+import 'image_view.dart';
 import 'markdown_view.dart';
+import 'svg_view.dart';
 
 enum ViewMode { edit, view, split }
 
@@ -43,8 +45,38 @@ class MarkdownViewer implements TextViewer {
   );
 }
 
+/// 그림 파일 (W-02). 글이 없어 [text] 를 쓰지 않는다.
+class ImageViewer implements TextViewer {
+  const ImageViewer();
+
+  @override
+  String get id => 'image';
+
+  @override
+  bool canView(EditorDocument doc) => doc.image != null && doc.path != null;
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
+      ImageView(key: ValueKey('${doc.id}#image'), path: doc.path!, kind: doc.image!, modified: doc.diskModified);
+}
+
+/// SVG (W-03): 이름이 `.svg` 인 글 문서.
+class SvgViewer implements TextViewer {
+  const SvgViewer();
+
+  @override
+  String get id => 'svg';
+
+  @override
+  bool canView(EditorDocument doc) => doc.image == null && (doc.path?.toLowerCase().endsWith('.svg') ?? false);
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
+      SvgView(key: ValueKey('${doc.id}#svg'), text: text);
+}
+
 /// 등록된 뷰어. 앞의 것이 먼저.
-const List<TextViewer> textViewers = [MarkdownViewer()];
+const List<TextViewer> textViewers = [ImageViewer(), SvgViewer(), MarkdownViewer()];
 
 /// [doc] 을 보일 뷰어. 없으면 null — 편집만 한다.
 TextViewer? viewerFor(EditorDocument doc) {

@@ -526,5 +526,8 @@
   "shortcutsSelectLine": "Select line",
   "shortcutsFindNext": "Find next/previous (in the find box)",
   "encodingOther": "Other encodings…",
-  "actionSplitPreview": "Preview Side by Side"
+  "actionSplitPreview": "Preview Side by Side",
+  "imageUnreadable": "Couldn't draw this image.",
+  "svgUnreadable": "Couldn't draw this SVG. The source is untouched — use 👁 to see it.",
+  "imageReadOnly": "Images are view-only."
 }

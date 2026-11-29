@@ -1841,6 +1841,24 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'나란히 미리 보기'**
   String get actionSplitPreview;
+
+  /// No description provided for @imageUnreadable.
+  ///
+  /// In ko, this message translates to:
+  /// **'그림을 그리지 못했습니다.'**
+  String get imageUnreadable;
+
+  /// No description provided for @svgUnreadable.
+  ///
+  /// In ko, this message translates to:
+  /// **'이 SVG 는 그리지 못했습니다. 원문은 그대로입니다 — 👁 로 원문을 보세요.'**
+  String get svgUnreadable;
+
+  /// No description provided for @imageReadOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'그림 파일은 보기만 합니다.'**
+  String get imageReadOnly;
 }
 
 class _AppLocalizationsDelegate

@@ -1058,4 +1058,13 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get actionSplitPreview => '나란히 미리 보기';
+
+  @override
+  String get imageUnreadable => '그림을 그리지 못했습니다.';
+
+  @override
+  String get svgUnreadable => '이 SVG 는 그리지 못했습니다. 원문은 그대로입니다 — 👁 로 원문을 보세요.';
+
+  @override
+  String get imageReadOnly => '그림 파일은 보기만 합니다.';
 }

@@ -1074,4 +1074,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get actionSplitPreview => 'Preview Side by Side';
+
+  @override
+  String get imageUnreadable => 'Couldn\'t draw this image.';
+
+  @override
+  String get svgUnreadable =>
+      'Couldn\'t draw this SVG. The source is untouched — use 👁 to see it.';
+
+  @override
+  String get imageReadOnly => 'Images are view-only.';
 }

@@ -48,7 +48,10 @@ enum ReadOnlyReason {
   noPermission,
 
   /// 사용자가 직접 잠갔다 (F-08).
-  locked;
+  locked,
+
+  /// 그림 파일 (W-02): 글이 없고 뷰어로만 본다.
+  image;
 
   /// 사용자가 풀 수 있는 이유인지. 나머지(바이너리·해석 실패·긴 줄·큰 파일)는 고치면 원래 바이트를 되살릴 수 없거나 편집기가 버티지 못한다.
   bool get canUnlock => this == noPermission || this == locked;

@@ -62,7 +62,8 @@
 | 단계 | 상태 |
 |---|---|
 | 1. 뷰어 등록부 → Markdown 나란히·동기화 (W-01) | 됨 (화면 확인 전): `lib/viewers/viewer.dart` — `TextViewer`(`canView`·`build`)와 등록 목록, 문서마다 `ViewMode`(편집·보기·나란히, 세션에 남김). `viewer_pane.dart` — 나란히일 때 입력이 멈추면(0.3초) 다시 그리고, 스크롤을 비율로 양쪽 맞춤. 편집기는 문서마다의 GlobalKey 로 옮겨 다녀 방식을 바꿔도 새로 만들지 않음. Markdown 미리 보기를 `lib/viewers/` 로 옮김 |
-| 2. 이미지·SVG (W-02, W-03) | 다음. 이진 파일 뷰어는 글이 아니라 바이트를 받는 따로 된 등록부가 필요 |
+| 2. 이미지·SVG (W-02, W-03) | 됨 (화면 확인 전): 그림은 앞 바이트로 알아봐(`core/document/image_kind.dart`) 글 없는 "보기만" 문서로 연다 (`EditorDocument.image`, `ReadOnlyReason.image`) — 따로 된 등록부 대신 같은 탭·세션·분할을 쓰고 뷰어 등록부의 `ImageViewer` 가 그린다. 열기·세션 복원은 `Workspace.loadFile` 하나로. SVG 는 글 뷰어(`flutter_svg` 2.5.1). 확대·이동은 `viewers/zoom_canvas.dart` |
+| 3. Hex (W-04) | 다음. 1 GB 파일에서 동작해야 해 파일 전체를 읽지 않는 가상 스크롤이 필요 |
 
 ### 새 컴퓨터에서 시작
 

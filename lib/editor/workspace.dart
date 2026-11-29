@@ -11,6 +11,7 @@ import 'package:flutter/foundation.dart';
 
 import '../core/document/backup.dart';
 import '../core/document/document_io.dart';
+import '../core/document/image_kind.dart';
 import '../core/document/safe_write.dart';
 import '../core/document/text_codec.dart';
 import '../core/document/text_format.dart';
@@ -186,8 +187,7 @@ class Workspace extends ChangeNotifier {
       activate(existing);
       return _documents[existing];
     }
-    final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
-    final doc = EditorDocument.fromLoaded(newBackupId(), loaded, lines: await EditorDocument.prepareLines(loaded.text));
+    final doc = await loadFile(newBackupId(), path);
     recent?.add(path);
     // 처음 연 것이 손대지 않은 빈 새 문서 하나뿐이면 그 자리를 쓴다.
     final blank = _documents.length == 1 && _documents.single.isUntitled && !_documents.single.dirty;
@@ -203,6 +203,17 @@ class Workspace extends ChangeNotifier {
       _split = null;
     }
     return _add(doc);
+  }
+
+  /// 파일을 문서로 읽는다: 그림(W-02)이면 글 없는 그림 문서, 아니면 글. 열기·세션 복원이 같이 쓴다.
+  Future<EditorDocument> loadFile(String id, String path) async {
+    final kind = await ImageKind.sniffFile(path);
+    if (kind != null) {
+      final stat = await File(path).stat();
+      return EditorDocument.image(id, path, kind, modified: stat.modified, length: stat.size);
+    }
+    final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
+    return EditorDocument.fromLoaded(id, loaded, lines: await EditorDocument.prepareLines(loaded.text));
   }
 
   /// [doc] 을 [path] (없으면 원래 경로)에 저장한다. 표현할 수 없는 글자가 있으면 [Unencodable],
@@ -237,6 +248,12 @@ class Workspace extends ChangeNotifier {
           continue;
         }
         final stamp = (modified: stat.modified, length: stat.size);
+        if (doc.viewOnly) {
+          // 그림은 고칠 수 없으니 바뀌면 그냥 다시 보인다.
+          if (doc.external == ExternalChange.deleted) doc.external = ExternalChange.none;
+          if (doc.diskModified != stat.modified || doc.diskLength != stat.size) doc.imageChanged(stat.modified, stat.size);
+          continue;
+        }
         final inSync =
             doc.diskModified != null &&
             stat.modified.isAtSameMomentAs(doc.diskModified!) &&
@@ -276,6 +293,11 @@ class Workspace extends ChangeNotifier {
   Future<void> reloadFromDisk(EditorDocument doc) async {
     final path = doc.path;
     if (path == null) return;
+    if (doc.viewOnly) {
+      final stat = await File(path).stat();
+      if (_documents.contains(doc)) doc.imageChanged(stat.modified, stat.size);
+      return;
+    }
     final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
     if (_documents.contains(doc)) doc.reloadFrom(loaded);
   }

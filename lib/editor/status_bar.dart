@@ -282,6 +282,8 @@ class StatusBar extends StatelessWidget {
     ReadOnlyReason.tooLarge => l10n.readOnlyTooLarge,
     ReadOnlyReason.noPermission => l10n.readOnlyNoPermission,
     ReadOnlyReason.locked => l10n.readOnlyLocked,
+    // 그림 문서에는 상태 줄이 없다.
+    ReadOnlyReason.image => l10n.imageReadOnly,
   };
 }
 

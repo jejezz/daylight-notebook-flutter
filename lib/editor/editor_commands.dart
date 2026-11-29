@@ -147,6 +147,8 @@ CommandRegistry editorCommands(EditorCommandHost h) {
   final ws = h.workspace;
   final doc = ws.active;
   final hasDoc = doc != null;
+  // 글 문서 (그림 W-02 은 뷰어로만 본다: 저장·찾기·줄 명령이 없다).
+  final textDoc = hasDoc && !doc.viewOnly;
   // 줄 작업·대소문자: 고칠 수 있는 문서에서만 (E-06, E-07).
   final editable = hasDoc && doc.readOnly == null;
   final language = doc?.language.id;
@@ -181,14 +183,14 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       id: CommandIds.save,
       label: (l) => l.actionSave,
       keys: const [CommandKey(_K.keyS, mod: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc(h.save),
     ),
     Command(
       id: CommandIds.saveAs,
       label: (l) => l.menuSaveAs,
       keys: const [CommandKey(_K.keyS, mod: true, shift: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => h.save(d, saveAs: true)),
     ),
     Command(
@@ -203,7 +205,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       id: CommandIds.find,
       label: (l) => l.menuFind,
       keys: const [CommandKey(_K.keyF, mod: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => d.find.findMode()),
     ),
     Command(
@@ -214,7 +216,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         // Notepad++ 와 같은 바꾸기 단축키 (macOS 의 ⌃H 는 지우기라 쓰지 않는다).
         CommandKey(_K.keyH, control: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => d.find.replaceMode()),
     ),
     Command(
@@ -222,7 +224,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuGoToLine,
       // macOS 도 ⌃G: ⌘G 는 macOS 에서 "다음 찾기"다.
       keys: const [CommandKey(_K.keyG, control: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc(h.goToLine),
     ),
     Command(
@@ -347,7 +349,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         CommandKey(_K.backslash, mod: true, shift: true),
         CommandKey(_K.keyB, control: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => goToMatchingBracket(d)),
     ),
     // 키보드 블록 선택 (S-03): Windows·Linux 는 Notepad++ 의 Alt+Shift+화살표 (editor_shortcuts.dart 가 비워 둔다),
@@ -359,7 +361,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         CommandKey(_K.arrowUp, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
         CommandKey(_K.arrowUp, alt: true, shift: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => extendBlock(d, AxisDirection.up)),
     ),
     Command(
@@ -369,7 +371,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         CommandKey(_K.arrowDown, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
         CommandKey(_K.arrowDown, alt: true, shift: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => extendBlock(d, AxisDirection.down)),
     ),
     Command(
@@ -379,7 +381,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         CommandKey(_K.arrowLeft, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
         CommandKey(_K.arrowLeft, alt: true, shift: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => extendBlock(d, AxisDirection.left)),
     ),
     Command(
@@ -389,7 +391,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         CommandKey(_K.arrowRight, mod: true, alt: true, shift: true, platform: KeyPlatform.mac),
         CommandKey(_K.arrowRight, alt: true, shift: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => extendBlock(d, AxisDirection.right)),
     ),
     // 북마크 (S-06): Notepad++ 와 같은 키. 북마크가 없으면 아무것도 하지 않는다 (북마크가 바뀔 때마다 단축키 표를
@@ -398,7 +400,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       id: CommandIds.toggleBookmark,
       label: (l) => l.menuToggleBookmark,
       keys: const [CommandKey(_K.f2, mod: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () =>
           withDoc((d) => d.toggleBookmark(realLineOf(d.controller.codeLines, d.controller.selection.extentIndex))),
     ),
@@ -406,26 +408,26 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       id: CommandIds.nextBookmark,
       label: (l) => l.menuNextBookmark,
       keys: const [CommandKey(_K.f2)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => goToBookmark(d)),
     ),
     Command(
       id: CommandIds.previousBookmark,
       label: (l) => l.menuPreviousBookmark,
       keys: const [CommandKey(_K.f2, shift: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => goToBookmark(d, backwards: true)),
     ),
     Command(
       id: CommandIds.clearBookmarks,
       label: (l) => l.menuClearBookmarks,
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => d.clearBookmarks()),
     ),
     Command(
       id: CommandIds.copyBookmarkedLines,
       label: (l) => l.menuCopyBookmarkedLines,
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc(h.copyBookmarkedLines),
     ),
     Command(
@@ -476,14 +478,14 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       id: CommandIds.foldAll,
       label: (l) => l.menuFoldAll,
       keys: const [CommandKey(_K.digit0, alt: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => foldAll(d.chunks)),
     ),
     Command(
       id: CommandIds.unfoldAll,
       label: (l) => l.menuUnfoldAll,
       keys: const [CommandKey(_K.digit0, alt: true, shift: true)],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => unfoldAll(d.controller, d.chunks)),
     ),
     Command(
@@ -495,7 +497,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
         CommandKey(_K.bracketLeft, mod: true, shift: true, platform: KeyPlatform.other),
         CommandKey(_K.bracketRight, mod: true, shift: true, platform: KeyPlatform.other),
       ],
-      enabled: hasDoc,
+      enabled: textDoc,
       run: () => withDoc((d) => toggleFoldAtCursor(d.controller, d.chunks)),
     ),
     Command(

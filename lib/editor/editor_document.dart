@@ -12,6 +12,7 @@ import 'package:flutter/widgets.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/document/document_io.dart';
+import '../core/document/image_kind.dart';
 import '../core/document/text_format.dart';
 import '../core/search/search_query.dart';
 import '../core/text/indent.dart';
@@ -47,6 +48,7 @@ class EditorDocument extends ChangeNotifier {
     FileLanguage? language,
     bool startDirty = false,
     CodeLines? lines,
+    this.image,
   }) : assert((path == null) != (untitledNumber == null)),
        // 큰 문서는 줄 목록을 다른 isolate 에서 미리 만들어 받는다 (prepareLines). 여기서 만들면 UI 가 멈춘다.
        controller = lines != null
@@ -59,6 +61,32 @@ class EditorDocument extends ChangeNotifier {
     _seen = controller.codeLines;
     _saved = startDirty ? null : _seen;
     controller.addListener(_onEdit);
+  }
+
+  /// 그림 파일 (W-02): 글이 없고 뷰어로만 본다. 고칠 수 없고 저장하지 않는다.
+  factory EditorDocument.image(String id, String path, ImageKind kind, {DateTime? modified, int? length}) =>
+      EditorDocument(
+        id: id,
+        path: path,
+        text: '',
+        format: const TextFormat(encoding: TextEncoding.utf8, lineEnding: LineEnding.lf),
+        readOnly: ReadOnlyReason.image,
+        diskModified: modified,
+        diskLength: length,
+        image: kind,
+      );
+
+  /// 그림이면 그 종류. 글 문서는 null.
+  final ImageKind? image;
+
+  /// 편집기 없이 뷰어로만 보는 문서 (그림).
+  bool get viewOnly => image != null;
+
+  /// 디스크의 그림이 바뀌었다: 뷰어가 다시 읽는다.
+  void imageChanged(DateTime modified, int length) {
+    diskModified = modified;
+    diskLength = length;
+    notifyListeners();
   }
 
   /// 디스크에서 읽은 문서로 만든다.
@@ -351,7 +379,7 @@ class EditorDocument extends ChangeNotifier {
   ViewMode _viewMode = ViewMode.edit;
 
   /// 보기 방식 (W-01, viewers/viewer.dart). 보일 뷰어가 없는 문서(언어를 바꾼 경우 등)는 늘 편집.
-  ViewMode get viewMode => viewerFor(this) == null ? ViewMode.edit : _viewMode;
+  ViewMode get viewMode => viewOnly ? ViewMode.view : (viewerFor(this) == null ? ViewMode.edit : _viewMode);
 
   /// 뷰어만 보는 중인지.
   bool get preview => viewMode == ViewMode.view;
@@ -366,13 +394,13 @@ class EditorDocument extends ChangeNotifier {
 
   /// 편집 ↔ 보기. 나란히 보던 중이면 보기로.
   void togglePreview() {
-    if (!hasViewer) return;
+    if (!hasViewer || viewOnly) return;
     setViewMode(_viewMode == ViewMode.view ? ViewMode.edit : ViewMode.view);
   }
 
   /// 편집 ↔ 나란히. 보기만 하던 중이면 나란히로.
   void toggleSplitPreview() {
-    if (!hasViewer) return;
+    if (!hasViewer || viewOnly) return;
     setViewMode(_viewMode == ViewMode.split ? ViewMode.edit : ViewMode.split);
   }
 
