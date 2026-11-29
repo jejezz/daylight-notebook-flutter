@@ -60,6 +60,11 @@
 	<string>$(PRODUCT_COPYRIGHT)</string>
 	<key>NSMainNibFile</key>
 	<string>MainMenu</string>
+	<!-- Skia, not Impeller (like windows/runner/main.cpp). Impeller's glyph atlas for Korean text kept
+	     16 MB of freed memory: empty window 104 -> 67 MB footprint, same startup and typing speed
+	     (docs/spikes/perf.md, PLAN.md decision 19). Ignored if Flutter drops Skia on macOS. -->
+	<key>FLTEnableImpeller</key>
+	<false/>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

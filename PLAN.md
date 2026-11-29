@@ -10,7 +10,7 @@
 |---|---|---|
 | 1 | ~~빌드·분석·시험 확인~~ macOS release 빌드·실행 확인함 (2026-11-29, 59 MB universal, 빈 창 약 134 MB). 이 Mac 의 Flutter 를 3.47.5 로 맞췄다 (2026-11-29, CI 와 같은 버전) | Mac |
 | 2 | 한글 IME 점검표 ([docs/spikes/ime.md](docs/spikes/ime.md)) | Mac, Windows |
-| 3 | ~~macOS 시작 시간, Finder 에서 파일 열기 이벤트~~ 실행 → 창 0.23 s(콜드 0.52 s), 빈 창 147 MB, 실행 중 1 MB 열기 요청 → 표시 0.09 s ([perf.md](docs/spikes/perf.md) "시작 시간과 실행 중 파일 열기") | Mac |
+| 3 | ~~macOS 시작 시간, Finder 에서 파일 열기 이벤트~~ 실행 → 창 0.23 s(콜드 0.52 s), 빈 창 125 MB (Skia, 결정 19; Impeller 147 MB), 실행 중 1 MB 열기 요청 → 표시 0.09 s ([perf.md](docs/spikes/perf.md) "시작 시간과 실행 중 파일 열기") | Mac |
 | 4 | 임시 아이콘 소품을 Icons8 글리프로 교체 | 어디서나 |
 | 5 | ~~서명 secrets 등록~~ 등록함. 수동 빌드 확인(게시 없음, 2026-11-29, `363a571`)에서 세 OS 모두 통과: macOS 서명·DMG·공증 Accepted(DMG 26 MB), Windows 설치 파일 14 MB, Linux tarball 16 MB. 남은 것: 첫 태그 `v0.1.0-rc.1` 로 게시까지 확인 (태그는 사용자) | GitHub |
 
@@ -78,14 +78,14 @@ M0 에서 Windows 기준 PC(Ryzen 7 3700X, 32 GB, RTX 3070, Windows 11)의 relea
 
 | 항목 | 목표 | M0 실측 | 상태 |
 |---|---|---|---|
-| 실행 → 입력 가능 | 1.0초 이하 | Windows 0.49초 (앱 골격, Skia; 디스크 캐시 데워진 상태). macOS 0.23초, 콜드 0.52초 (M1 앱) | 통과 |
+| 실행 → 입력 가능 | 1.0초 이하 | Windows 0.49초 (앱 골격, Skia; 디스크 캐시 데워진 상태). macOS 0.23초, 콜드 0.52초 (M1 앱; Skia 로도 0.23초) | 통과 |
 | 실행 중일 때 파일 열기 요청 → 표시 | 0.2초 이하 | Windows: 전달 0.06초 + 1 MB 열기 0.1초 (따로 잼). macOS: 합쳐서 1 MB 0.08–0.10초 (10 MB 0.42–0.48초) | macOS 통과, Windows 합쳐 다시 잴 것 |
 | 1 MB 파일 열기 | 0.2초 이하 | 0.09초 (위젯만) | 통과 |
 | 10 MB 파일 열기 | 1초 이하 | 0.67초 (위젯만) | 통과 |
 | 10 MB 문서에서 입력·커서 이동 (p95) | 한 프레임(16ms) 이하 | 편집 호출 22–25ms (Windows, M0) → macOS 앱 전체 1.6 ms, 입력 뒤 최대 멈춤 11 ms (M1) | macOS 통과, Windows 다시 잴 것 |
 | 100 MB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) | 편집기로는 6.3초 | **미달** → M4 |
 | 1 GB 파일 첫 화면 | 3초 이하 (읽기 전용 보기) | 재지 않음 | M4 |
-| 빈 창 메모리 | 150 MB 이하 | Windows 87 MB, macOS 147 MB (M1 앱) | 통과 — macOS 는 여유 3 MB |
+| 빈 창 메모리 | 150 MB 이하 | Windows 87 MB, macOS 125 MB (M1 앱, Skia — Impeller 일 때 147 MB, 결정 19) | 통과 |
 | Windows 설치 파일 | 40 MB 이하 | 14 MB (CI 빌드 확인, 2026-11-29, M1 `663d223`) | 통과 |
 
 참고: 이 PC 에 있는 형제 앱의 Windows release 폴더는 42–103 MB 다. Flutter 엔진 때문에 크기와 메모리에서 Notepad++ 만큼 작아지기는 어렵다. "가벼움"의 기준은 **체감 속도**에 두고, 크기는 의존성을 늘리지 않는 것으로 지킨다. 글꼴(SeoulNamsan 3종, 규약)이 약 12 MB 를 차지하므로 서브셋을 검토한다.
@@ -288,6 +288,7 @@ CP949 는 **자체 변환표**로 변환한다 ([docs/spikes/encoding.md](docs/s
 | 16 | 2026-11-29 | 들여쓰기 안내선(V-08)을 M2 에서 M1 으로 당김 (줄 번호 칸 정리와 함께, 사용자 요청). 줄 번호 칸은 편집기보다 조금 밝거나 어두운 배경 |
 | 17 | 2026-11-29 | 앱 안 UI 아이콘은 Phosphor Duotone (conventions-v1 이후 규약). `phosphor_flutter` 2.1.0 은 Flutter 3.47 에서 컴파일되지 않아(IconData 상속) 그 글꼴(MIT)을 앱에 두고 const IconData 로 쓴다. Material 아이콘은 쓰지 않는다 |
 | 18 | 2026-11-29 | 짧은 CP949 글이 올바른 UTF-8 이기도 할 때(`홍` = C8 AB): UTF-8 로 읽은 글에 라틴 확장 B·C1 제어 문자가 있으면 CP949, 아니면 2바이트 글자가 16개 이하일 때 UTF-8 로 두되 확신 없음(상태 줄에서 CP949 로 다시 열기). 표본 측정은 [encoding.md](docs/spikes/encoding.md) |
+| 19 | 2026-11-29 | macOS 도 Impeller 를 끄고 Skia(Metal)를 쓴다 (`Info.plist` 의 `FLTEnableImpeller` = false, Windows 와 같음). Impeller 의 한글 글리프 아틀라스가 빈 창에서 16 MB 를 쥐고 있었다: 빈 창 RSS 147 → 125 MB, footprint 104 → 66 MB. 시작·10 MB 열기·입력·찾기 속도는 같다 ([perf.md](docs/spikes/perf.md) "빈 창 메모리는 어디에 쓰나"). 글자 모양은 눈으로 확인. Flutter 가 macOS 의 Skia 를 없애면 이 설정은 무시된다 — Flutter 를 올릴 때마다 다시 잰다 |
 
 ### 아직 정하지 않은 것
 
