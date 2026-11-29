@@ -1,4 +1,4 @@
-// 세션: 열려 있던 탭과 순서, 지금 탭, 커서 (FEATURES.md F-04).
+// 세션: 열려 있던 탭과 순서, 지금 탭, 커서, 스크롤 위치 (FEATURES.md F-04).
 // 글은 여기에 없다. 저장하지 않은 글은 같은 id 의 백업(backup.dart)에 있고, 저장된 파일은 디스크에서 다시 읽는다.
 
 import 'dart:io';
@@ -15,6 +15,7 @@ class SessionTab {
     this.anchorLine,
     this.anchorColumn,
     this.language,
+    this.topLine,
   });
 
   /// 백업 id 와 같다.
@@ -33,6 +34,9 @@ class SessionTab {
   /// 사용자가 직접 고른 구문 강조 언어 id (V-01). 판별한 언어면 null — 다음 실행 때 다시 판별한다.
   final String? language;
 
+  /// 맨 위에 보이던 줄 (0부터, 실제 줄 번호). 줄 단위라 배율·글꼴이 바뀌어도 같은 곳이 보인다. 예전 세션에는 없다.
+  final int? topLine;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -42,6 +46,7 @@ class SessionTab {
     if (anchorLine != null) 'anchorLine': anchorLine,
     if (anchorColumn != null) 'anchorColumn': anchorColumn,
     if (language != null) 'language': language,
+    if (topLine != null) 'top': topLine,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -56,6 +61,7 @@ class SessionTab {
       anchorLine: n('anchorLine'),
       anchorColumn: n('anchorColumn'),
       language: j['language'] is String ? j['language'] as String : null,
+      topLine: n('top'),
     );
   }
 }
@@ -66,7 +72,11 @@ class Session {
   final List<SessionTab> tabs;
   final int active;
 
-  Map<String, Object?> toJson() => {'version': 1, 'active': active, 'tabs': [for (final t in tabs) t.toJson()]};
+  Map<String, Object?> toJson() => {
+    'version': 1,
+    'active': active,
+    'tabs': [for (final t in tabs) t.toJson()],
+  };
 
   static Session fromJson(Object? j) {
     if (j is! Map || j['tabs'] is! List) return const Session();

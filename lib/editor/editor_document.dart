@@ -156,8 +156,27 @@ class EditorDocument extends ChangeNotifier {
   Listenable get edits => _edits;
   final _edits = _Edits();
 
-  /// 세션에서 되살린 커서를 편집기가 처음 그려질 때 화면 가운데로 보여야 하는지.
+  /// 세션에서 되살린 커서를 편집기가 처음 그려질 때 화면 가운데로 보여야 하는지. 스크롤 위치가 없는 예전 세션에서만 쓴다.
   bool revealCursor = false;
+
+  /// 세션에서 되살린 맨 위 줄. 편집기가 처음 그려질 때 그 줄로 스크롤하고 지운다 (되살릴 때는 접힌 곳이 없어 실제 줄 = 표시 줄).
+  int? restoreTopLine;
+
+  /// 편집기가 지금 그린 줄 목록 (편집 화면이 넣는다). 편집기를 닫아도 마지막 값이 남아 다른 탭으로 옮겨도 위치를 기억한다.
+  CodeIndicatorValueNotifier? indicator;
+
+  /// 맨 위에 보이는 줄의 표시 번호 (접혀 있으면 실제 줄과 다르다). 그린 줄 가운데 반 넘게 보이는 첫 줄이다:
+  /// 편집기는 위쪽에 몇 픽셀만 걸친 줄도 그린다.
+  int get topIndex {
+    if (restoreTopLine case final line?) return line;
+    final paragraphs = indicator?.value?.paragraphs;
+    if (paragraphs == null || paragraphs.isEmpty) return 0;
+    // 줄 위치는 화면(편집 영역) 기준이다.
+    for (final p in paragraphs) {
+      if (p.bottom - p.height / 2 > 0) return p.index;
+    }
+    return paragraphs.last.index;
+  }
 
   CodeLines? _saved;
   late CodeLines _seen;
@@ -235,7 +254,10 @@ class EditorDocument extends ChangeNotifier {
     _formatChanged = false;
     mixedLineEndings = false;
     if (renamed && !_languageChosen) {
-      _language = FileLanguage.of(path, firstLine: controller.codeLines.length > 0 ? controller.codeLines[0].text : null);
+      _language = FileLanguage.of(
+        path,
+        firstLine: controller.codeLines.length > 0 ? controller.codeLines[0].text : null,
+      );
     }
     _syncedWithDisk(result.modified, result.byteLength);
     _saved = controller.codeLines;

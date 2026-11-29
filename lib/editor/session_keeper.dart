@@ -200,6 +200,7 @@ class SessionKeeper {
       language: d.chosenLanguageId,
       anchorLine: collapsed ? null : realLineOf(lines, s.baseIndex),
       anchorColumn: collapsed ? null : s.baseOffset,
+      topLine: realLineOf(lines, d.topIndex.clamp(0, lines.length - 1)),
     );
   }
 
@@ -228,7 +229,11 @@ class SessionKeeper {
       extentIndex: extentLine,
       extentOffset: extentColumn,
     );
-    doc.revealCursor = extentLine > 0 || extentColumn > 0;
+    if (tab.topLine case final top?) {
+      doc.restoreTopLine = top.clamp(0, count - 1);
+    } else {
+      doc.revealCursor = extentLine > 0 || extentColumn > 0;
+    }
   }
 }
 

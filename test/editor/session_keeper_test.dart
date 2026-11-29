@@ -88,7 +88,7 @@ void main() {
     expect(restored.controller.text, 'line one\nline two');
     expect(restored.controller.selection.extentIndex, 1);
     expect(restored.controller.selection.extentOffset, 4);
-    expect(restored.revealCursor, isTrue);
+    expect(restored.restoreTopLine, 0, reason: 'never drawn, so the top line is still the first');
     expect(b.workspace.newFile().untitledNumber, 3);
     b.kill();
   });
@@ -127,6 +127,52 @@ void main() {
     expect(docs[0].format, const TextFormat(encoding: TextEncoding.cp949, lineEnding: LineEnding.crlf));
     expect((docs[0].controller.selection.extentIndex, docs[0].controller.selection.extentOffset), (1, 2));
     expect(await b.backups(), isEmpty);
+    b.kill();
+  });
+
+  test('the top visible line comes back, also for a tab that was never shown', () async {
+    File(p('long.txt')).writeAsStringSync(List.generate(500, (i) => 'line $i').join('\n'));
+    File(p('other.txt')).writeAsStringSync('x');
+    final a = Run(root);
+    await a.keeper.restore();
+    (await a.workspace.open(p('long.txt'))).restoreTopLine = 120; // 편집기가 그 줄을 보이는 중인 것과 같다
+    await a.workspace.open(p('other.txt'));
+    await a.quit();
+    expect(File(p('session.json')).readAsStringSync(), contains('"top":120'));
+
+    // 다음 실행: long.txt 탭은 한 번도 그려지지 않고 다시 종료된다.
+    final b = Run(root);
+    await b.keeper.restore();
+    expect(b.workspace.documents.first.restoreTopLine, 120);
+    expect(
+      b.workspace.documents.first.revealCursor,
+      isFalse,
+      reason: 'the scroll position wins over centring the cursor',
+    );
+    await b.quit();
+
+    final c = Run(root);
+    await c.keeper.restore();
+    expect(c.workspace.documents.first.restoreTopLine, 120);
+    c.kill();
+  });
+
+  test('a session without a top line centres the cursor as before; a top line past the end is clamped', () async {
+    File(p('s.txt')).writeAsStringSync('a\nb\nc');
+    File(p('session.json'))
+        .writeAsStringSync('{"version":1,"active":0,"tabs":[{"id":"x","path":"${p('s.txt')}","line":2,"column":0}]}');
+    final a = Run(root);
+    await a.keeper.restore();
+    expect(a.workspace.documents.single.restoreTopLine, isNull);
+    expect(a.workspace.documents.single.revealCursor, isTrue);
+    a.kill();
+
+    File(p('session.json')).writeAsStringSync(
+      '{"version":1,"active":0,"tabs":[{"id":"x","path":"${p('s.txt')}","line":0,"column":0,"top":99}]}',
+    );
+    final b = Run(root);
+    await b.keeper.restore();
+    expect(b.workspace.documents.single.restoreTopLine, 2);
     b.kill();
   });
 

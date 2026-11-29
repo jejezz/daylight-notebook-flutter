@@ -4,7 +4,8 @@
 //   flutter build macos --release -t tool/perf/app_perf_main.dart
 //   DN_PERF="size=10 out=/tmp/perf_10.json" "build/macos/Build/Products/Release/Daylight Notebook.app/Contents/MacOS/Daylight Notebook"
 //
-// 옵션(DN_PERF, 공백으로 나눔): size=<MB> out=<json>. 측정 파일은 시스템 임시 폴더에 만든다(perf_main 과 같은 모양의 Dart 글).
+// 옵션(DN_PERF, 공백으로 나눔): size=<MB> out=<json>.
+// restore=<none|typical|heavy> 를 주면 그 대신 시작 때 세션 복원이 더하는 시간을 잰다 ([_measureRestore]). 측정 파일은 시스템 임시 폴더에 만든다(perf_main 과 같은 모양의 Dart 글).
 // 앱 데이터(세션·백업)도 임시 폴더를 쓰므로 실제 사용자 데이터는 건드리지 않는다.
 
 import 'dart:async';
@@ -43,6 +44,10 @@ Future<void> main() async {
   // ignore: invalid_use_of_visible_for_testing_member
   SharedPreferences.setMockInitialValues({});
   final settings = await EditorSettings.load();
+  if (options['restore'] case final scenario?) {
+    await _measureRestore(scenario, settings, options['out']);
+    exit(0);
+  }
   final root = Directory.systemTemp.createTempSync('dn_app_perf_');
   final workspace = Workspace(copies: SaveCopies(Directory('${root.path}/copies')));
   final keeper = SessionKeeper(
@@ -78,6 +83,85 @@ Future<void> main() async {
   keeper.dispose();
   root.deleteSync(recursive: true);
   exit(0);
+}
+
+/// 시작 때 세션 복원(F-04·F-05)이 첫 화면까지 더하는 시간. 앞 실행을 흉내 내 세션·백업을 만든 뒤
+/// 새 작업 공간으로 [SessionKeeper.restore] → 첫 프레임(지금 탭의 편집기 포함)까지 잰다.
+///
+/// - none: 세션 없음 (기준).
+/// - typical: 저장된 파일 8개(20–200 KB) + 저장 안 한 글 2개(50 KB). 지금 탭은 가운데 파일.
+/// - heavy: typical + 10 MB 파일(지금 탭) + 저장 안 한 1 MB.
+Future<void> _measureRestore(String scenario, EditorSettings settings, String? out) async {
+  final root = Directory.systemTemp.createTempSync('dn_restore_perf_');
+  final files = Directory('${root.path}/files')..createSync();
+  SessionKeeper keeperAt(Workspace ws) => SessionKeeper(
+    workspace: ws,
+    sessions: SessionStore(File('${root.path}/session.json')),
+    backups: BackupStore(Directory('${root.path}/backups')),
+  );
+  String text(int bytes, String tag) {
+    final line = '  final value = "$tag"; // 한글 주석도 섞는다 — 줄 하나의 보통 너비\n';
+    return line * (bytes ~/ line.length + 1);
+  }
+
+  // 앞 실행.
+  if (scenario != 'none') {
+    final before = Workspace(copies: SaveCopies(Directory('${root.path}/copies')));
+    final keeper = keeperAt(before);
+    await keeper.restore();
+    for (var i = 0; i < 8; i++) {
+      final f = File('${files.path}/file_$i.dart')..writeAsStringSync(text(20 * 1024 + i * 25 * 1024, 'f$i'));
+      await before.open(f.path);
+    }
+    for (var i = 0; i < 2; i++) {
+      before.newFile().controller.text = text(50 * 1024, 'u$i');
+    }
+    if (scenario == 'heavy') {
+      before.newFile().controller.text = text(1024 * 1024, 'big unsaved');
+      final big = File('${files.path}/big.dart')..writeAsStringSync(text(10 * 1024 * 1024, 'big'));
+      await before.open(big.path);
+    } else {
+      before.activate(4);
+    }
+    await keeper.flush();
+    keeper.dispose();
+    before.dispose();
+  }
+
+  // 이번 실행.
+  final workspace = Workspace(copies: SaveCopies(Directory('${root.path}/copies')));
+  final keeper = keeperAt(workspace);
+  final watch = Stopwatch()..start();
+  final report = await keeper.restore();
+  final restoreMs = watch.elapsedMicroseconds / 1000;
+  runApp(
+    EditorSettingsScope(
+      settings: settings,
+      child: MaterialApp(
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.light(dense: true),
+        locale: const Locale('ko'),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: WorkspaceScreen(workspace: workspace, onAbout: () {}),
+      ),
+    ),
+  );
+  await SchedulerBinding.instance.endOfFrame;
+  final firstFrameMs = watch.elapsedMicroseconds / 1000;
+  await windowManager.show();
+  final result = {
+    'scenario': scenario,
+    'tabs': report.tabs,
+    'unsaved': report.unsaved,
+    'restore_ms': _Probe._round(restoreMs),
+    'restore_to_first_frame_ms': _Probe._round(firstFrameMs),
+  };
+  stdout.writeln(jsonEncode(result));
+  if (out != null) File(out).writeAsStringSync(const JsonEncoder.withIndent(' ').convert(result));
+  await Future<void>.delayed(const Duration(milliseconds: 500));
+  keeper.dispose();
+  root.deleteSync(recursive: true);
 }
 
 /// UI isolate 가 타이머를 돌리지 못한 가장 긴 시간 — 화면이 멈춘 시간.
@@ -157,7 +241,12 @@ class _Probe {
     await Future<void>.delayed(const Duration(milliseconds: 800));
     stall.take();
 
-    Future<void> repeat(String name, int count, void Function() action, {Duration gap = const Duration(milliseconds: 120)}) async {
+    Future<void> repeat(
+      String name,
+      int count,
+      void Function() action, {
+      Duration gap = const Duration(milliseconds: 120),
+    }) async {
       final sync = <double>[], frame = <double>[], stalls = <double>[];
       for (var i = 0; i < count; i++) {
         stall.take();

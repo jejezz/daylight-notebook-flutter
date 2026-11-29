@@ -854,10 +854,28 @@ class _EditorView extends StatelessWidget {
   final EditorDocument document;
   final VoidCallback onSave;
 
+  /// 세션에서 되살린 맨 위 줄로 스크롤한다. 줄 높이는 처음 배치한 줄에서 얻으므로 배치가 끝날 때까지 몇 프레임 기다린다.
+  /// 줄을 접지 않고 줄 바꿈이 없으므로 줄 n 의 위치는 n × 줄 높이다.
+  static void _scrollToRestoredTop(EditorDocument document, [int tries = 5]) {
+    final line = document.restoreTopLine;
+    if (line == null) return;
+    final paragraphs = document.indicator?.value?.paragraphs;
+    final vertical = document.scroll.verticalScroller;
+    if (paragraphs == null || paragraphs.isEmpty || !vertical.hasClients) {
+      if (tries > 0) WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRestoredTop(document, tries - 1));
+      return;
+    }
+    document.restoreTopLine = null;
+    final position = vertical.position;
+    vertical.jumpTo((line * paragraphs.first.preferredLineHeight).clamp(0, position.maxScrollExtent));
+  }
+
   @override
   Widget build(BuildContext context) {
-    if (document.revealCursor) {
-      // 세션에서 되살린 커서: 편집기가 배치된 뒤 그 줄을 화면에 보인다 (스크롤 위치 대신).
+    if (document.restoreTopLine != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRestoredTop(document));
+    } else if (document.revealCursor) {
+      // 스크롤 위치가 없는 예전 세션: 편집기가 배치된 뒤 커서 줄을 화면에 보인다.
       document.revealCursor = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => document.controller.makeCursorCenterIfInvisible());
     }
@@ -889,6 +907,7 @@ class _EditorView extends StatelessWidget {
         style: colors.style(language: document.language, highlightOn: normal, zoom: zoom, editorFont: font),
         indicatorBuilder: (context, editing, chunks, notifier) {
           document.chunks = chunks;
+          document.indicator = notifier;
           // 줄 번호 칸: 편집기보다 조금 밝거나 어두운 배경, 앞뒤 여백, 접기 표시, 오른쪽 경계선. 끝에 들여쓰기 안내선(폭 0).
           return Row(
             children: [
