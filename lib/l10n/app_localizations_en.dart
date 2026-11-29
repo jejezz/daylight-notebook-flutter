@@ -854,4 +854,41 @@ class AppLocalizationsEn extends AppLocalizations {
   String formatMismatchedTag(String found, String expected) {
     return 'expected </$expected>, found </$found>';
   }
+
+  @override
+  String get statusIndentTooltip => 'Indentation';
+
+  @override
+  String get statusIndentTabs => 'Tabs';
+
+  @override
+  String statusIndentSpaces(int count) {
+    return 'Spaces: $count';
+  }
+
+  @override
+  String get indentUseTabs => 'Indent Using Tabs';
+
+  @override
+  String indentUseSpaces(int count) {
+    return 'Indent Using $count Spaces';
+  }
+
+  @override
+  String get indentConvertToTabs => 'Convert Indentation to Tabs';
+
+  @override
+  String get indentConvertToSpaces => 'Convert Indentation to Spaces';
+
+  @override
+  String indentConverted(int count) {
+    return 'Changed the indentation of $count lines';
+  }
+
+  @override
+  String get settingsDefaultIndent => 'Default indentation';
+
+  @override
+  String get settingsDefaultIndentHelp =>
+      'Used for new documents and files without indented lines. Indented files keep their own.';
 }

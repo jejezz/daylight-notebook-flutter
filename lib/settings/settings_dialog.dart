@@ -6,6 +6,7 @@
 // (서비스별 설정 등)은 [SettingsSection]에 더한다.
 // [Daylight Notebook] "편집기" 구역(색 테마, 글꼴·줄 간격·합자)을 더했다.
 
+import '../core/text/indent.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
@@ -274,6 +275,33 @@ class _EditorSection extends StatelessWidget {
           title: Text(l10n.settingsEditorLigatures),
           value: settings.font.ligatures,
           onChanged: settings.setLigatures,
+        ),
+        _Heading(l10n.settingsDefaultIndent),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            for (final style in const [
+              IndentStyle.tabs(),
+              IndentStyle.spaces(2),
+              IndentStyle.spaces(4),
+              IndentStyle.spaces(8),
+            ])
+              ChoiceChip(
+                key: ValueKey('editor-indent-${style.encode()}'),
+                selected: settings.defaultIndent == style,
+                showCheckmark: false,
+                label: Text(style.useTabs ? l10n.statusIndentTabs : l10n.statusIndentSpaces(style.size)),
+                onSelected: (_) => settings.setDefaultIndent(style),
+              ),
+          ],
+        ),
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            l10n.settingsDefaultIndentHelp,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+          ),
         ),
         _Heading(l10n.settingsEditorPreview),
         _EditorPreview(settings: settings),

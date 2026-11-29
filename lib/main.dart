@@ -23,6 +23,7 @@ import 'core/document/safe_write.dart';
 import 'core/platform/open_requests.dart';
 import 'core/session/recent_files.dart';
 import 'core/session/session_store.dart';
+import 'editor/editor_document.dart';
 import 'editor/editor_menus.dart';
 import 'editor/editor_settings.dart';
 import 'editor/session_keeper.dart';
@@ -52,6 +53,9 @@ Future<void> main(List<String> args) async {
 
   final settings = await AppSettings.load();
   final editorSettings = await EditorSettings.load();
+  // 들여 쓴 줄이 없는 문서의 들여쓰기 (E-05): 설정을 따른다.
+  EditorDocument.defaultIndent = editorSettings.defaultIndent;
+  editorSettings.addListener(() => EditorDocument.defaultIndent = editorSettings.defaultIndent);
   // 데스크톱이 아니거나 UPDATE_SERVER 가 비어 있으면 null — 업데이트 확인 없음.
   final updates = await UpdateService.create();
   // UpdateScope 는 MaterialApp 위에 둔다 — 정보 창이 이것을 읽어 "업데이트 확인" 단추를 붙인다.

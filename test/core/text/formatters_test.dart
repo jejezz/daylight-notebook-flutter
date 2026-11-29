@@ -82,4 +82,29 @@ void main() {
       expect(detectIndent('flat', fallback: '    '), '    ');
     });
   });
+
+  group('indent style', () {
+    test('detects tabs and space widths; nothing indented gives null', () {
+      expect(detectIndentStyle('{\n\t"a": 1\n}'), const IndentStyle.tabs());
+      expect(detectIndentStyle('def f():\n    if x:\n        y()\n    return'), const IndentStyle.spaces(4));
+      expect(detectIndentStyle('flat\ntext'), isNull);
+      expect(detectIndentStyle(''), isNull);
+    });
+
+    test('settings names round-trip; bad ones are ignored', () {
+      for (final s in [const IndentStyle.tabs(), const IndentStyle.spaces(2), const IndentStyle.spaces(4)]) {
+        expect(IndentStyle.decode(s.encode()), s);
+      }
+      expect(IndentStyle.decode('space0'), isNull);
+      expect(IndentStyle.decode(null), isNull);
+    });
+
+    test('reindent converts leading whitespace by visual width, leaves inner tabs alone', () {
+      final (spaces, n) = reindent('\tif x:\n\t\ty\t# note\nz', const IndentStyle.spaces(4), tabSize: 4);
+      expect((spaces, n), ('    if x:\n        y\t# note\nz', 2));
+      final (tabs, _) = reindent('    a\n      b\n  \tc', const IndentStyle.tabs(), tabSize: 4);
+      expect(tabs, '\ta\n\t  b\n\tc');
+      expect(reindent('no indent', const IndentStyle.tabs(), tabSize: 4).$2, 0);
+    });
+  });
 }

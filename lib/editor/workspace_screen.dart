@@ -843,6 +843,16 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     onLanguage: doc.chooseLanguage,
     onEncoding: (action) => _onEncoding(doc, action),
     onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
+    onIndent: (action) {
+      switch (action) {
+        case UseIndent(:final style):
+          doc.setIndent(style);
+        case ConvertIndent(:final style):
+          final lines = doc.convertIndentation(style);
+          _snack(_l10n.indentConverted(lines));
+      }
+      doc.focusNode.requestFocus();
+    },
     onPosition: () => _goToLine(doc),
     zoomPercent: EditorSettingsScope.maybeOf(context)?.zoomPercent,
     onResetZoom: () => _zoom((s) => s.resetZoom()),

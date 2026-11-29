@@ -5,10 +5,11 @@
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../core/text/indent.dart';
 import 'editor_theme.dart';
 
 class EditorSettings extends ChangeNotifier {
-  EditorSettings._(this._prefs, this._colorTheme, this._zoom, this._font);
+  EditorSettings._(this._prefs, this._colorTheme, this._zoom, this._font, this._defaultIndent);
 
   static const colorThemeKey = 'editor_color_theme';
   static const zoomKey = 'editor_zoom';
@@ -18,11 +19,13 @@ class EditorSettings extends ChangeNotifier {
   static const fontFamilyKey = 'editor_font_family';
   static const lineHeightKey = 'editor_line_height';
   static const ligaturesKey = 'editor_ligatures';
+  static const indentKey = 'editor_indent';
 
   final SharedPreferences _prefs;
   EditorColorTheme _colorTheme;
   double _zoom;
   EditorFont _font;
+  IndentStyle _defaultIndent;
 
   static Future<EditorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -36,7 +39,18 @@ class EditorSettings extends ChangeNotifier {
         lineHeight: _roundHeight(prefs.getDouble(lineHeightKey) ?? EditorFont.defaultLineHeight),
         ligatures: prefs.getBool(ligaturesKey) ?? false,
       ),
+      IndentStyle.decode(prefs.getString(indentKey)) ?? const IndentStyle.spaces(4),
     );
+  }
+
+  /// 들여 쓴 줄이 없는 문서(새 문서 포함)의 들여쓰기 (E-05). 들여 쓴 파일은 그 파일의 것을 따른다.
+  IndentStyle get defaultIndent => _defaultIndent;
+
+  void setDefaultIndent(IndentStyle style) {
+    if (style == _defaultIndent) return;
+    _defaultIndent = style;
+    notifyListeners();
+    _prefs.setString(indentKey, style.encode()).ignore();
   }
 
   /// 편집기 글자 배율. 1.0 이 기본. 편집기 본문과 줄 번호에만 곱한다 (앱의 다른 글자는 그대로).

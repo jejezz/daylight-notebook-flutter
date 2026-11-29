@@ -37,7 +37,7 @@
 
 | 단계 | 상태 |
 |---|---|
-| 2. 줄 작업·변환·들여쓰기·정렬·자동 완성 (E-05~09) | 일부: 줄 작업(E-06: 정렬 셋, 중복·빈 줄·줄 끝 공백 지우기, 합치기 ⌘J, 복제 ⌘⇧D)과 대소문자·이름 표기(E-07: 대·소문자 ⌘⇧U·⌘U, 낱말 첫 글자, camel·Pascal·snake·kebab·CONSTANT) — `lib/core/text/line_ops.dart`(순수 함수), `lib/editor/edit_ops.dart`(편집 한 번·결과 선택·접힌 곳 펴기), 명령 등록부·편집 메뉴 하위 메뉴. 줄 옮기기·지우기·선택은 포크에 이미 있다(⌥↑↓, ⌘D, ⌘L). JSON·XML 정렬(E-09: `lib/core/text/formatters.dart` — Taskbench `formatJson` 을 바탕으로 하되 값이 바뀌지 않게 토큰을 그대로 두는 방식으로, XML 새로, JSON 한 줄로, ⇧⌥F, 실패하면 줄·열 알림), 문서 들여쓰기 판별(`indent.dart`, E-05 의 첫 부분). **남은 것**: 탭/공백 설정·변환과 편집기 들여쓰기에 쓰기(E-05), 단어 자동 완성(E-08), Windows·Linux 에서 메뉴 없는 항목 — 명령 팔레트(3단계) |
+| 2. 줄 작업·변환·들여쓰기·정렬·자동 완성 (E-05~09) | 일부: 줄 작업(E-06: 정렬 셋, 중복·빈 줄·줄 끝 공백 지우기, 합치기 ⌘J, 복제 ⌘⇧D)과 대소문자·이름 표기(E-07: 대·소문자 ⌘⇧U·⌘U, 낱말 첫 글자, camel·Pascal·snake·kebab·CONSTANT) — `lib/core/text/line_ops.dart`(순수 함수), `lib/editor/edit_ops.dart`(편집 한 번·결과 선택·접힌 곳 펴기), 명령 등록부·편집 메뉴 하위 메뉴. 줄 옮기기·지우기·선택은 포크에 이미 있다(⌥↑↓, ⌘D, ⌘L). JSON·XML 정렬(E-09: `lib/core/text/formatters.dart` — Taskbench `formatJson` 을 바탕으로 하되 값이 바뀌지 않게 토큰을 그대로 두는 방식으로, XML 새로, JSON 한 줄로, ⇧⌥F, 실패하면 줄·열 알림), 문서 들여쓰기 판별(`indent.dart`, E-05 의 첫 부분). 탭/공백(E-05: 포크 0.10.0+6 `CodeLineOptions.useTabs`·탭을 세는 들여쓰기·바꿀 수 있는 옵션; 문서별 판별, 설정 "새 문서의 들여쓰기", 상태 줄 칸에서 방식 바꾸기·탭↔공백 바꾸기 — `IndentStyle`·`reindent`). 앱은 포크 staging 커밋 `e6e37ab` 을 쓴다. **남은 것**: 포크 `staging → main` 병합과 태그 `v0.10.0+6`, 문서별로 고른 들여쓰기를 세션에 남기기, 단어 자동 완성(E-08), Windows·Linux 에서 메뉴 없는 항목 — 명령 팔레트(3단계) |
 
 ### 새 컴퓨터에서 시작
 

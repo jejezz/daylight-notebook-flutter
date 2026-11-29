@@ -2,6 +2,8 @@
 // 언어·인코딩·줄끝은 눌러서 바꾼다 (V-01 직접 지정, C-04 다른 인코딩으로 다시 열기·변환, C-07 줄끝 변환).
 // 커서가 움직일 때마다 다시 그리므로 글 전체를 만들지 않는다: 선택 길이도 선택한 줄만 센다.
 
+import '../core/text/indent.dart';
+
 import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -32,6 +34,22 @@ class SaveAs extends EncodingAction {
   final bool bom;
 }
 
+/// 들여쓰기 메뉴에서 고른 것 (E-05).
+sealed class IndentAction {
+  const IndentAction(this.style);
+  final IndentStyle style;
+}
+
+/// 방식만 바꾼다.
+final class UseIndent extends IndentAction {
+  const UseIndent(super.style);
+}
+
+/// 줄 앞의 들여쓰기를 그 방식으로 다시 쓴다.
+final class ConvertIndent extends IndentAction {
+  const ConvertIndent(super.style);
+}
+
 class StatusBar extends StatelessWidget {
   const StatusBar({
     super.key,
@@ -39,6 +57,7 @@ class StatusBar extends StatelessWidget {
     required this.onLanguage,
     required this.onEncoding,
     required this.onLineEnding,
+    this.onIndent,
     this.onPosition,
     this.zoomPercent,
     this.onResetZoom,
@@ -48,6 +67,9 @@ class StatusBar extends StatelessWidget {
   final ValueChanged<FileLanguage> onLanguage;
   final ValueChanged<EncodingAction> onEncoding;
   final ValueChanged<LineEnding> onLineEnding;
+
+  /// 들여쓰기 칸의 메뉴 (E-05). 없으면 칸을 보이지 않는다.
+  final ValueChanged<IndentAction>? onIndent;
 
   /// 위치를 누르면 줄 이동 (S-05).
   final VoidCallback? onPosition;
@@ -101,6 +123,7 @@ class StatusBar extends StatelessWidget {
                 ),
               if (doc.readOnly != null) _Badge(l10n.statusReadOnly, tooltip: _readOnlyReason(l10n, doc.readOnly!)),
               if (_large(doc)) _Badge(l10n.statusLargeFile, tooltip: l10n.statusLargeFileTooltip),
+              if (onIndent != null) _indent(l10n, doc),
               _language(l10n, doc),
               _encoding(l10n, doc, scheme),
               _lineEnding(l10n, doc, scheme),
@@ -177,6 +200,37 @@ class StatusBar extends StatelessWidget {
     );
   }
 
+  Widget _indent(AppLocalizations l10n, EditorDocument doc) {
+    final current = doc.indent;
+    final editable = doc.readOnly == null;
+    return PopupMenuButton<IndentAction>(
+      key: const ValueKey('status-indent'),
+      tooltip: l10n.statusIndentTooltip,
+      onSelected: onIndent,
+      itemBuilder: (context) => [
+        for (final style in const [
+          IndentStyle.tabs(),
+          IndentStyle.spaces(2),
+          IndentStyle.spaces(4),
+          IndentStyle.spaces(8),
+        ])
+          _checkItem<IndentAction>(
+            UseIndent(style.useTabs ? IndentStyle.tabs(current.size) : style),
+            style.useTabs ? l10n.indentUseTabs : l10n.indentUseSpaces(style.size),
+            checked: style.useTabs ? current.useTabs : (!current.useTabs && current.size == style.size),
+          ),
+        const PopupMenuDivider(),
+        _item<IndentAction>(ConvertIndent(IndentStyle.tabs(current.size)), l10n.indentConvertToTabs, enabled: editable),
+        _item<IndentAction>(
+          ConvertIndent(IndentStyle.spaces(current.size)),
+          l10n.indentConvertToSpaces,
+          enabled: editable,
+        ),
+      ],
+      child: _Cell(child: Text(current.useTabs ? l10n.statusIndentTabs : l10n.statusIndentSpaces(current.size))),
+    );
+  }
+
   Widget _lineEnding(AppLocalizations l10n, EditorDocument doc, ColorScheme scheme) {
     return PopupMenuButton<LineEnding>(
       tooltip: doc.mixedLineEndings
@@ -185,8 +239,7 @@ class StatusBar extends StatelessWidget {
       initialValue: doc.format.lineEnding,
       onSelected: onLineEnding,
       itemBuilder: (context) => [
-        for (final e in LineEnding.values)
-          _checkItem(e, e.label, checked: e == doc.format.lineEnding),
+        for (final e in LineEnding.values) _checkItem(e, e.label, checked: e == doc.format.lineEnding),
       ],
       child: _Cell(
         child: Row(
@@ -276,8 +329,10 @@ class _Cell extends StatelessWidget {
   final Widget child;
 
   @override
-  Widget build(BuildContext context) =>
-      Padding(padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm), child: Center(child: child));
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+    child: Center(child: child),
+  );
 }
 
 class _Badge extends StatelessWidget {
@@ -295,10 +350,7 @@ class _Badge extends StatelessWidget {
         margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 4),
         padding: const EdgeInsets.symmetric(horizontal: 6),
         alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: scheme.tertiaryContainer,
-          borderRadius: BorderRadius.circular(4),
-        ),
+        decoration: BoxDecoration(color: scheme.tertiaryContainer, borderRadius: BorderRadius.circular(4)),
         child: Text(text, style: TextStyle(color: scheme.onTertiaryContainer, fontSize: 11)),
       ),
     );

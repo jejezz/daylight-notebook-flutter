@@ -13,6 +13,7 @@ import 'package:re_editor/re_editor.dart';
 import '../core/document/document_io.dart';
 import '../core/document/text_format.dart';
 import '../core/search/search_query.dart';
+import '../core/text/indent.dart';
 import 'file_language.dart';
 
 /// 디스크의 파일이 앱 밖에서 어떻게 달라졌는가 (F-06).
@@ -48,6 +49,9 @@ class EditorDocument extends ChangeNotifier {
            ? CodeLineEditingController(codeLines: lines)
            : CodeLineEditingController.fromText(text) {
     _language = language ?? FileLanguage.of(path, firstLine: _firstLine(text));
+    // 들여쓰기 (E-05): 파일이 쓰는 것, 들여 쓴 줄이 없으면 설정의 기본값.
+    _indent = detectIndentStyle(text) ?? defaultIndent;
+    controller.options = _optionsFor(_indent);
     _seen = controller.codeLines;
     _saved = startDirty ? null : _seen;
     controller.addListener(_onEdit);
@@ -85,6 +89,51 @@ class EditorDocument extends ChangeNotifier {
   final CodeLineEditingController controller;
 
   /// 이 문서의 찾기·바꾸기 (Q-01). 탭이 들고 있어 단축키가 포커스와 상관없이 찾기 줄을 열 수 있다.
+  /// 들여 쓴 줄이 없는 문서의 들여쓰기 (설정 "새 문서의 들여쓰기"). 앱이 시작할 때와 설정이 바뀔 때 맞춘다.
+  static IndentStyle defaultIndent = const IndentStyle.spaces(4);
+
+  /// 이 문서의 들여쓰기 (E-05). Tab·Enter·들여쓰기·내어쓰기·정렬이 쓴다.
+  IndentStyle get indent => _indent;
+  late IndentStyle _indent;
+
+  /// 들여쓰기 방식만 바꾼다 (글은 그대로).
+  void setIndent(IndentStyle style) {
+    if (style == _indent) return;
+    _indent = style;
+    controller.options = _optionsFor(style);
+    notifyListeners();
+  }
+
+  /// 줄 앞의 들여쓰기를 [to] 방식으로 다시 쓰고(실행 취소 한 번) 그 방식을 쓴다. 바뀐 줄 수.
+  int convertIndentation(IndentStyle to) {
+    final (text, changed) = reindent(controller.text, to, tabSize: _indent.size);
+    if (changed > 0) {
+      // 접힌 문서는 줄 번호가 보이는 줄 기준이라 먼저 편다.
+      for (var guard = 0; guard < 100000 && controller.codeLines.lineCount != controller.codeLines.length; guard++) {
+        final current = controller.codeLines;
+        var i = current.length - 1;
+        while (i >= 0 && !current[i].chunkParent) {
+          i--;
+        }
+        if (i < 0) break;
+        controller.expandChunk(i);
+      }
+      final all = controller.codeLines;
+      controller.runRevocableOp(
+        () => controller.replaceSelection(
+          text,
+          CodeLineSelection(baseIndex: 0, baseOffset: 0, extentIndex: all.length - 1, extentOffset: all.last.length),
+        ),
+      );
+      controller.selection = const CodeLineSelection.collapsed(index: 0, offset: 0);
+    }
+    setIndent(to);
+    return changed;
+  }
+
+  CodeLineOptions _optionsFor(IndentStyle s) =>
+      controller.options.copyWith(indentSize: s.useTabs ? controller.options.indentSize : s.size, useTabs: s.useTabs);
+
   late final CodeFindController find = CodeFindController(controller)
     ..regExpBuilder = findRegExp
     ..replacementBuilder = findReplacement;

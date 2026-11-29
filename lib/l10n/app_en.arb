@@ -458,5 +458,15 @@
   "formatFailed": "Could not format: line {line}, column {column} — {reason}",
   "formatUnexpected": "unexpected ‘{found}’",
   "formatUnexpectedEnd": "the text ends too early",
-  "formatMismatchedTag": "expected </{expected}>, found </{found}>"
+  "formatMismatchedTag": "expected </{expected}>, found </{found}>",
+  "statusIndentTooltip": "Indentation",
+  "statusIndentTabs": "Tabs",
+  "statusIndentSpaces": "Spaces: {count}",
+  "indentUseTabs": "Indent Using Tabs",
+  "indentUseSpaces": "Indent Using {count} Spaces",
+  "indentConvertToTabs": "Convert Indentation to Tabs",
+  "indentConvertToSpaces": "Convert Indentation to Spaces",
+  "indentConverted": "Changed the indentation of {count} lines",
+  "settingsDefaultIndent": "Default indentation",
+  "settingsDefaultIndentHelp": "Used for new documents and files without indented lines. Indented files keep their own."
 }

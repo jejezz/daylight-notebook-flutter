@@ -838,4 +838,41 @@ class AppLocalizationsKo extends AppLocalizations {
   String formatMismatchedTag(String found, String expected) {
     return '</$expected> 가 와야 하는데 </$found> 입니다';
   }
+
+  @override
+  String get statusIndentTooltip => '들여쓰기';
+
+  @override
+  String get statusIndentTabs => '탭';
+
+  @override
+  String statusIndentSpaces(int count) {
+    return '공백 $count';
+  }
+
+  @override
+  String get indentUseTabs => '탭으로 들여쓰기';
+
+  @override
+  String indentUseSpaces(int count) {
+    return '공백 $count칸으로 들여쓰기';
+  }
+
+  @override
+  String get indentConvertToTabs => '들여쓰기를 탭으로 바꾸기';
+
+  @override
+  String get indentConvertToSpaces => '들여쓰기를 공백으로 바꾸기';
+
+  @override
+  String indentConverted(int count) {
+    return '줄 $count개의 들여쓰기를 바꿨습니다';
+  }
+
+  @override
+  String get settingsDefaultIndent => '새 문서의 들여쓰기';
+
+  @override
+  String get settingsDefaultIndentHelp =>
+      '들여 쓴 줄이 없는 파일과 새 문서에 쓴다. 들여 쓴 파일은 그 파일의 방식을 따른다.';
 }

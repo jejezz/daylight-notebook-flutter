@@ -487,5 +487,18 @@
   "@formatUnexpected": {"placeholders": {"found": {"type": "String"}}},
   "formatUnexpectedEnd": "글이 도중에 끝났습니다",
   "formatMismatchedTag": "</{expected}> 가 와야 하는데 </{found}> 입니다",
-  "@formatMismatchedTag": {"placeholders": {"found": {"type": "String"}, "expected": {"type": "String"}}}
+  "@formatMismatchedTag": {"placeholders": {"found": {"type": "String"}, "expected": {"type": "String"}}},
+  "statusIndentTooltip": "들여쓰기",
+  "statusIndentTabs": "탭",
+  "statusIndentSpaces": "공백 {count}",
+  "@statusIndentSpaces": {"placeholders": {"count": {"type": "int"}}},
+  "indentUseTabs": "탭으로 들여쓰기",
+  "indentUseSpaces": "공백 {count}칸으로 들여쓰기",
+  "@indentUseSpaces": {"placeholders": {"count": {"type": "int"}}},
+  "indentConvertToTabs": "들여쓰기를 탭으로 바꾸기",
+  "indentConvertToSpaces": "들여쓰기를 공백으로 바꾸기",
+  "indentConverted": "줄 {count}개의 들여쓰기를 바꿨습니다",
+  "@indentConverted": {"placeholders": {"count": {"type": "int"}}},
+  "settingsDefaultIndent": "새 문서의 들여쓰기",
+  "settingsDefaultIndentHelp": "들여 쓴 줄이 없는 파일과 새 문서에 쓴다. 들여 쓴 파일은 그 파일의 방식을 따른다."
 }

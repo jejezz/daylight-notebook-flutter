@@ -9,7 +9,6 @@ import 'package:re_editor/re_editor.dart';
 
 import '../core/document/text_codec.dart';
 import '../core/text/formatters.dart';
-import '../core/text/indent.dart';
 import '../core/text/line_ops.dart';
 import 'editor_document.dart';
 
@@ -105,7 +104,7 @@ FormatFailure? formatIn(EditorDocument doc, {bool compact = false}) {
           extentOffset: s.end.offset,
         );
   final text = _textOf(c, range);
-  final indent = detectIndent(c.text);
+  final indent = doc.indent.unit;
   final result = doc.language.id == 'xml'
       ? formatXml(text, indent: indent)
       : formatJson(text, indent: indent, compact: compact);

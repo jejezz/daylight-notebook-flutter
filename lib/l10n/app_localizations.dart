@@ -1433,6 +1433,66 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'</{expected}> 가 와야 하는데 </{found}> 입니다'**
   String formatMismatchedTag(String found, String expected);
+
+  /// No description provided for @statusIndentTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'들여쓰기'**
+  String get statusIndentTooltip;
+
+  /// No description provided for @statusIndentTabs.
+  ///
+  /// In ko, this message translates to:
+  /// **'탭'**
+  String get statusIndentTabs;
+
+  /// No description provided for @statusIndentSpaces.
+  ///
+  /// In ko, this message translates to:
+  /// **'공백 {count}'**
+  String statusIndentSpaces(int count);
+
+  /// No description provided for @indentUseTabs.
+  ///
+  /// In ko, this message translates to:
+  /// **'탭으로 들여쓰기'**
+  String get indentUseTabs;
+
+  /// No description provided for @indentUseSpaces.
+  ///
+  /// In ko, this message translates to:
+  /// **'공백 {count}칸으로 들여쓰기'**
+  String indentUseSpaces(int count);
+
+  /// No description provided for @indentConvertToTabs.
+  ///
+  /// In ko, this message translates to:
+  /// **'들여쓰기를 탭으로 바꾸기'**
+  String get indentConvertToTabs;
+
+  /// No description provided for @indentConvertToSpaces.
+  ///
+  /// In ko, this message translates to:
+  /// **'들여쓰기를 공백으로 바꾸기'**
+  String get indentConvertToSpaces;
+
+  /// No description provided for @indentConverted.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 {count}개의 들여쓰기를 바꿨습니다'**
+  String indentConverted(int count);
+
+  /// No description provided for @settingsDefaultIndent.
+  ///
+  /// In ko, this message translates to:
+  /// **'새 문서의 들여쓰기'**
+  String get settingsDefaultIndent;
+
+  /// No description provided for @settingsDefaultIndentHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'들여 쓴 줄이 없는 파일과 새 문서에 쓴다. 들여 쓴 파일은 그 파일의 방식을 따른다.'**
+  String get settingsDefaultIndentHelp;
 }
 
 class _AppLocalizationsDelegate

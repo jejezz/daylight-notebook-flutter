@@ -97,7 +97,7 @@ void main() {
       final d = typed('x = {"a":[1,2]};', 'json');
       d.controller.selection = sel(0, 4, 0, 15);
       expect(formatIn(d), isNull);
-      expect(d.controller.text, 'x = {\n  "a": [\n    1,\n    2\n  ]\n};');
+      expect(d.controller.text, 'x = {\n    "a": [\n        1,\n        2\n    ]\n};', reason: 'no indented lines: the default (4 spaces)');
       final c = typed('{\n  "a": 1\n}', 'json');
       formatIn(c, compact: true);
       expect(c.controller.text, '{"a":1}');
@@ -106,7 +106,7 @@ void main() {
     test('XML documents use the XML formatter', () {
       final d = typed('<a><b>t</b></a>', 'xml');
       expect(formatIn(d), isNull);
-      expect(d.controller.text, '<a>\n  <b>t</b>\n</a>');
+      expect(d.controller.text, '<a>\n    <b>t</b>\n</a>');
     });
 
     test('an error leaves the text alone and puts the cursor on it (document line and column)', () {
