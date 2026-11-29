@@ -15,6 +15,7 @@ import '../editor/folding.dart';
 import 'compare_view.dart';
 import 'csv_view.dart';
 import 'hex_view.dart';
+import 'huge_text_view.dart';
 import 'image_view.dart';
 import 'markdown_view.dart';
 import 'structure_view.dart';
@@ -94,6 +95,26 @@ class CompareViewer implements TextViewer {
   @override
   Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
       CompareView(key: ValueKey('${doc.id}#compare'), data: doc.compare!);
+}
+
+/// 초대형 글 (W-09): 50 MB 넘는 글 파일. 파일에서 직접 읽는다.
+class HugeTextViewer implements TextViewer {
+  const HugeTextViewer();
+
+  @override
+  String get id => 'huge';
+
+  @override
+  bool canView(EditorDocument doc) => doc.huge != null && doc.path != null;
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) => HugeTextView(
+    key: ValueKey('${doc.id}#huge'),
+    path: doc.path!,
+    file: doc.huge!,
+    length: doc.diskLength ?? 0,
+    modified: doc.diskModified,
+  );
 }
 
 /// CSV·TSV (W-05): 이름이 `.csv`·`.tsv`·`.tab` 인 글 문서.
@@ -181,6 +202,7 @@ class SvgViewer implements TextViewer {
 /// 등록된 뷰어. 앞의 것이 먼저.
 const List<TextViewer> textViewers = [
   CompareViewer(),
+  HugeTextViewer(),
   HexViewer(),
   ImageViewer(),
   CsvViewer(),

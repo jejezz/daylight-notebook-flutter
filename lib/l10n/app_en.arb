@@ -575,5 +575,13 @@
   "compareSame": "Both sides are the same.",
   "compareSummary": "{count} differences · {removed} removed · {added} added",
   "compareTruncated": "Too many differences for the shortest comparison.",
-  "comparePosition": "{index}/{count}"
+  "comparePosition": "{index}/{count}",
+  "hugeGoToHint": "Go to line",
+  "hugeLineNotYet": "That line isn't indexed yet.",
+  "hugeBadLine": "Enter a line number from 1 to {count}.",
+  "hugeCopied": "Copied {count} lines.",
+  "hugeLines": "{count} lines",
+  "hugeIndexing": "Indexing lines… {percent}%",
+  "hugeEncodingTooltip": "Encoding (detected from the start of the file)",
+  "readOnlyTooLargeShort": "Read-only"
 }

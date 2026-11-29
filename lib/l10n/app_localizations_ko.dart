@@ -1223,4 +1223,36 @@ class AppLocalizationsKo extends AppLocalizations {
   String comparePosition(int index, int count) {
     return '$index/$count';
   }
+
+  @override
+  String get hugeGoToHint => '줄로 가기';
+
+  @override
+  String get hugeLineNotYet => '그 줄은 아직 색인하지 않았습니다.';
+
+  @override
+  String hugeBadLine(int count) {
+    return '1–$count 사이의 줄 번호를 적어 주세요.';
+  }
+
+  @override
+  String hugeCopied(int count) {
+    return '$count줄을 복사했습니다.';
+  }
+
+  @override
+  String hugeLines(String count) {
+    return '$count줄';
+  }
+
+  @override
+  String hugeIndexing(int percent) {
+    return '줄 색인 중… $percent%';
+  }
+
+  @override
+  String get hugeEncodingTooltip => '인코딩 (앞부분으로 정했습니다)';
+
+  @override
+  String get readOnlyTooLargeShort => '읽기 전용';
 }

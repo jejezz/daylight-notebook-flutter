@@ -11,12 +11,14 @@ import 'package:flutter/foundation.dart';
 
 import '../core/document/backup.dart';
 import '../core/document/document_io.dart';
+import '../core/document/huge_text.dart';
 import '../core/document/image_kind.dart';
 import '../core/document/safe_write.dart';
 import '../core/document/text_codec.dart';
 import '../core/document/text_format.dart';
 import '../core/session/recent_files.dart';
 import 'compare_data.dart';
+import 'huge_file.dart';
 import 'editor_document.dart';
 import '../explorer/folder_sidebar_state.dart';
 
@@ -213,16 +215,27 @@ class Workspace extends ChangeNotifier {
   /// 파일을 문서로 읽는다: 그림(W-02)이면 그림 문서, 바이너리면 Hex 문서(W-04), 아니면 글. 열기·세션 복원이 같이 쓴다.
   /// [hex] 가 true 면 무엇이든 Hex 로, false 면 무엇이든 글로 (보기 메뉴의 "Hex 로 보기"·"글로 보기").
   Future<EditorDocument> loadFile(String id, String path, {bool? hex}) async {
-    if (hex != false) {
-      final (head, stat) = await _head(path);
-      if (stat != null) {
-        if (hex == true) return EditorDocument.hex(id, path, modified: stat.modified, length: stat.size);
+    final (head, stat) = await _head(path);
+    if (stat != null) {
+      if (hex == true) return EditorDocument.hex(id, path, modified: stat.modified, length: stat.size);
+      if (hex == null) {
         if (ImageKind.sniff(head) case final kind?) {
           return EditorDocument.image(id, path, kind, modified: stat.modified, length: stat.size);
         }
         if (looksBinary(head, fileLength: stat.size)) {
           return EditorDocument.hex(id, path, modified: stat.modified, length: stat.size);
         }
+      }
+      // 초대형 글 (W-09, PLAN.md §4.3): 편집기 없이 줄 색인으로 읽기 전용.
+      if (sizeClassOf(stat.size) == SizeClass.huge) {
+        final e = detectHugeEncoding(head);
+        return EditorDocument.huge(
+          id,
+          path,
+          HugeFile(e.encoding, bomLength: e.bomLength, confident: e.confident),
+          modified: stat.modified,
+          length: stat.size,
+        );
       }
     }
     final loaded = await readDocument(path, defaultLineEnding: defaultFormat.lineEnding);
@@ -287,9 +300,11 @@ class Workspace extends ChangeNotifier {
         }
         final stamp = (modified: stat.modified, length: stat.size);
         if (doc.viewOnly) {
-          // 그림은 고칠 수 없으니 바뀌면 그냥 다시 보인다.
+          // 보기만 하는 문서(그림·Hex·초대형)는 고칠 수 없으니 바뀌면 그냥 다시 보인다.
           if (doc.external == ExternalChange.deleted) doc.external = ExternalChange.none;
-          if (doc.diskModified != stat.modified || doc.diskLength != stat.size) doc.diskChanged(stat.modified, stat.size);
+          if (doc.diskModified != stat.modified || doc.diskLength != stat.size) {
+            doc.diskChanged(stat.modified, stat.size);
+          }
           continue;
         }
         final inSync =

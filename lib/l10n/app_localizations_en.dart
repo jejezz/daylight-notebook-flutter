@@ -1242,4 +1242,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String comparePosition(int index, int count) {
     return '$index/$count';
   }
+
+  @override
+  String get hugeGoToHint => 'Go to line';
+
+  @override
+  String get hugeLineNotYet => 'That line isn\'t indexed yet.';
+
+  @override
+  String hugeBadLine(int count) {
+    return 'Enter a line number from 1 to $count.';
+  }
+
+  @override
+  String hugeCopied(int count) {
+    return 'Copied $count lines.';
+  }
+
+  @override
+  String hugeLines(String count) {
+    return '$count lines';
+  }
+
+  @override
+  String hugeIndexing(int percent) {
+    return 'Indexing lines… $percent%';
+  }
+
+  @override
+  String get hugeEncodingTooltip =>
+      'Encoding (detected from the start of the file)';
+
+  @override
+  String get readOnlyTooLargeShort => 'Read-only';
 }

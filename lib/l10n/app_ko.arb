@@ -619,5 +619,17 @@
   "@compareSummary": {"placeholders": {"count": {"type": "int"}, "removed": {"type": "int"}, "added": {"type": "int"}}},
   "compareTruncated": "다른 곳이 너무 많아 가장 짧은 비교는 아닙니다.",
   "comparePosition": "{index}/{count}",
-  "@comparePosition": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}}
+  "@comparePosition": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
+  "hugeGoToHint": "줄로 가기",
+  "hugeLineNotYet": "그 줄은 아직 색인하지 않았습니다.",
+  "hugeBadLine": "1–{count} 사이의 줄 번호를 적어 주세요.",
+  "@hugeBadLine": {"placeholders": {"count": {"type": "int"}}},
+  "hugeCopied": "{count}줄을 복사했습니다.",
+  "@hugeCopied": {"placeholders": {"count": {"type": "int"}}},
+  "hugeLines": "{count}줄",
+  "@hugeLines": {"placeholders": {"count": {"type": "String"}}},
+  "hugeIndexing": "줄 색인 중… {percent}%",
+  "@hugeIndexing": {"placeholders": {"percent": {"type": "int"}}},
+  "hugeEncodingTooltip": "인코딩 (앞부분으로 정했습니다)",
+  "readOnlyTooLargeShort": "읽기 전용"
 }

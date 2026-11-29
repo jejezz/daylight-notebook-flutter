@@ -18,6 +18,7 @@ import '../core/search/search_query.dart';
 import '../core/text/indent.dart';
 import '../core/text/word_index.dart';
 import 'compare_data.dart';
+import 'huge_file.dart';
 import 'file_language.dart';
 import 'folding.dart';
 import '../viewers/viewer.dart';
@@ -52,6 +53,7 @@ class EditorDocument extends ChangeNotifier {
     this.image,
     this.hex = false,
     this.compare,
+    this.huge,
   }) : assert((path == null) != (untitledNumber == null)),
        // 큰 문서는 줄 목록을 다른 isolate 에서 미리 만들어 받는다 (prepareLines). 여기서 만들면 UI 가 멈춘다.
        controller = lines != null
@@ -106,6 +108,22 @@ class EditorDocument extends ChangeNotifier {
   /// 비교 탭이면 그 내용.
   final CompareData? compare;
 
+  /// 초대형 글 (W-09): 편집기 없이 줄 색인으로 읽기 전용. 파일에서 직접 읽는다.
+  factory EditorDocument.huge(String id, String path, HugeFile file, {DateTime? modified, int? length}) =>
+      EditorDocument(
+        id: id,
+        path: path,
+        text: '',
+        format: TextFormat(encoding: file.encoding, lineEnding: LineEnding.lf),
+        readOnly: ReadOnlyReason.tooLarge,
+        diskModified: modified,
+        diskLength: length,
+        huge: file,
+      );
+
+  /// 초대형 글이면 그 읽기 정보.
+  final HugeFile? huge;
+
   /// 그림이면 그 종류. 글 문서는 null.
   final ImageKind? image;
 
@@ -113,7 +131,7 @@ class EditorDocument extends ChangeNotifier {
   final bool hex;
 
   /// 편집기 없이 뷰어로만 보는 문서 (그림, Hex).
-  bool get viewOnly => image != null || hex || compare != null;
+  bool get viewOnly => image != null || hex || compare != null || huge != null;
 
   /// 디스크의 파일이 바뀌었다 (보기만 하는 문서): 뷰어가 다시 읽는다.
   void diskChanged(DateTime modified, int length) {

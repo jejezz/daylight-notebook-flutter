@@ -2135,6 +2135,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{index}/{count}'**
   String comparePosition(int index, int count);
+
+  /// No description provided for @hugeGoToHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄로 가기'**
+  String get hugeGoToHint;
+
+  /// No description provided for @hugeLineNotYet.
+  ///
+  /// In ko, this message translates to:
+  /// **'그 줄은 아직 색인하지 않았습니다.'**
+  String get hugeLineNotYet;
+
+  /// No description provided for @hugeBadLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'1–{count} 사이의 줄 번호를 적어 주세요.'**
+  String hugeBadLine(int count);
+
+  /// No description provided for @hugeCopied.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}줄을 복사했습니다.'**
+  String hugeCopied(int count);
+
+  /// No description provided for @hugeLines.
+  ///
+  /// In ko, this message translates to:
+  /// **'{count}줄'**
+  String hugeLines(String count);
+
+  /// No description provided for @hugeIndexing.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 색인 중… {percent}%'**
+  String hugeIndexing(int percent);
+
+  /// No description provided for @hugeEncodingTooltip.
+  ///
+  /// In ko, this message translates to:
+  /// **'인코딩 (앞부분으로 정했습니다)'**
+  String get hugeEncodingTooltip;
+
+  /// No description provided for @readOnlyTooLargeShort.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽기 전용'**
+  String get readOnlyTooLargeShort;
 }
 
 class _AppLocalizationsDelegate
