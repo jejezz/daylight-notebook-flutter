@@ -384,4 +384,30 @@ void main() {
     expect((await a.backups()).single.meta.format.lineEnding, LineEnding.crlf);
     a.kill();
   });
+
+  test('the sidebar folder, visibility and width come back; a folder that is gone is dropped', () async {
+    Directory(p('proj')).createSync();
+    final a = Run(root);
+    await a.keeper.restore();
+    a.workspace.sidebar
+      ..open(p('proj'))
+      ..setWidth(300);
+    await a.quit();
+
+    final b = Run(root);
+    await b.keeper.restore();
+    expect(b.workspace.sidebar.folder, p('proj'));
+    expect(b.workspace.sidebar.visible, isTrue);
+    expect(b.workspace.sidebar.width, 300);
+    b.workspace.sidebar.setVisible(false);
+    await b.quit();
+
+    Directory(p('proj')).deleteSync();
+    final c = Run(root);
+    await c.keeper.restore();
+    expect(c.workspace.sidebar.folder, isNull);
+    expect(c.workspace.sidebar.visible, isFalse);
+    expect(c.workspace.sidebar.width, 300);
+    c.kill();
+  });
 }

@@ -28,6 +28,7 @@ import 'editor_theme.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
+import '../explorer/folder_sidebar.dart';
 import 'bookmark_margin.dart';
 import 'bracket_highlight.dart';
 import 'editor_shortcuts.dart';
@@ -128,7 +129,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     _ws.recent?.addListener(_publishMenus);
     _publishMenus();
     // 앱 밖의 변경: 창에 돌아올 때 바로, 그리고 몇 초마다 (stat 만 하므로 가볍다).
-    _lifecycle = AppLifecycleListener(onResume: _ws.checkDisk);
+    _lifecycle = AppLifecycleListener(
+      onResume: () {
+        _ws.checkDisk();
+        // 앱 밖에서 파일이 생기거나 지워졌을 수 있다.
+        if (_ws.sidebar.visible) _ws.sidebar.refresh();
+      },
+    );
     if (widget.diskCheckInterval case final interval?) {
       _diskTimer = Timer.periodic(interval, (_) => _ws.checkDisk());
     }
@@ -220,18 +227,16 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     await widget.bringToFront?.call();
   }
 
-  /// 여러 파일을 차례로 연다. 폴더는 폴더 사이드바(F-09, M2) 전까지 건너뛰고 알린다.
+  /// 여러 파일을 차례로 연다. 폴더는 폴더 사이드바(F-09)에 연다 (여럿이면 마지막 것).
   Future<void> _openAll(List<({String path, bool folder})> items) async {
-    var skippedFolder = false;
     for (final item in items) {
       if (item.folder || await FileSystemEntity.isDirectory(item.path)) {
-        skippedFolder = true;
+        _ws.sidebar.open(item.path);
         continue;
       }
       if (!mounted) return;
       await _openPath(item.path);
     }
-    if (skippedFolder && mounted) _snack(_l10n.dropFolderSkipped);
   }
 
   Future<void> _openPath(String path) async {
@@ -276,6 +281,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       if (!mounted) return false;
       switch (result) {
         case Saved():
+          // 새 파일이면 사이드바에 보이게.
+          if (_ws.sidebar.visible) _ws.sidebar.refresh();
           return true;
         case Unencodable(:final character, :final line, :final column):
           _error(_l10n.saveUnencodable(character, doc.format.encodingLabel, line + 1, column + 1), null);
@@ -417,7 +424,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   void findInFolder() {
     final doc = _ws.active;
     _folderSearch.prefill(
-      fallbackFolder: doc?.path == null ? null : File(doc!.path!).parent.path,
+      // 사이드바에 연 폴더, 없으면 지금 문서의 폴더.
+      fallbackFolder: _ws.sidebar.folder ?? (doc?.path == null ? null : File(doc!.path!).parent.path),
       selection: doc?.controller.selectedText,
     );
     setState(() => _folderSearchOpen = true);
@@ -539,6 +547,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     final text = bookmarkedText(doc);
     unawaited(Clipboard.setData(ClipboardData(text: text)));
     _snack(_l10n.bookmarksCopied(doc.bookmarks.length));
+  }
+
+  @override
+  void openFolder() => unawaited(_pickSidebarFolder());
+
+  @override
+  void toggleSidebar() => _ws.sidebar.toggle();
+
+  Future<void> _pickSidebarFolder() async {
+    final picked = await widget.pickFolder(_ws.sidebar.folder);
+    if (picked != null) _ws.sidebar.open(picked);
   }
 
   void _closeFolderSearch() {
@@ -667,16 +686,40 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                     body: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Expanded(child: _ws.isEmpty ? _startView(context) : _editorView(context)),
-                        if (_folderSearchOpen)
-                          FolderSearchPanel(
-                            controller: _folderSearch,
-                            onOpen: (file, line, column, length) => unawaited(_openAt(file, line, column, length)),
-                            onReplaceAll: () => unawaited(_replaceAllInFolder()),
-                            onClose: _closeFolderSearch,
-                            onPickFolder: () =>
-                                widget.pickFolder(_folderSearch.folder.text.isEmpty ? null : _folderSearch.folder.text),
+                        Expanded(
+                          // 폴더 사이드바(F-09)는 왼쪽, 편집 영역과 폴더 찾기 패널은 오른쪽, 상태 줄은 맨 아래 전체 폭.
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (_ws.sidebar.visible)
+                                FolderSidebar(
+                                  state: _ws.sidebar,
+                                  activePath: _ws.active?.path,
+                                  onOpenFile: (path) => unawaited(_openPath(path)),
+                                  onOpenFolder: () => unawaited(_pickSidebarFolder()),
+                                ),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                                  children: [
+                                    Expanded(child: _ws.isEmpty ? _startView(context) : _editorView(context)),
+                                    if (_folderSearchOpen)
+                                      FolderSearchPanel(
+                                        controller: _folderSearch,
+                                        onOpen: (file, line, column, length) =>
+                                            unawaited(_openAt(file, line, column, length)),
+                                        onReplaceAll: () => unawaited(_replaceAllInFolder()),
+                                        onClose: _closeFolderSearch,
+                                        onPickFolder: () => widget.pickFolder(
+                                          _folderSearch.folder.text.isEmpty ? null : _folderSearch.folder.text,
+                                        ),
+                                      ),
+                                  ],
+                                ),
+                              ),
+                            ],
                           ),
+                        ),
                         if (_ws.active case final doc?) _statusBar(doc),
                       ],
                     ),

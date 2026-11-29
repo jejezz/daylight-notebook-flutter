@@ -305,9 +305,6 @@ class AppLocalizationsKo extends AppLocalizations {
   String get dropRelease => '놓으면 엽니다';
 
   @override
-  String get dropFolderSkipped => '폴더는 아직 열 수 없습니다. 파일만 열었습니다.';
-
-  @override
   String get recentTitle => '최근 파일';
 
   @override
@@ -959,4 +956,22 @@ class AppLocalizationsKo extends AppLocalizations {
   String saveDenied(String name) {
     return '$name 에 저장할 권한이 없습니다. 다른 이름으로 저장하세요.';
   }
+
+  @override
+  String get sidebarTitle => '폴더';
+
+  @override
+  String get sidebarOpenFolder => '폴더 열기…';
+
+  @override
+  String get sidebarRefresh => '다시 읽기';
+
+  @override
+  String get sidebarClose => '사이드바 닫기';
+
+  @override
+  String get sidebarEmpty => '폴더를 열면 여기에 파일이 보입니다. 폴더를 창에 끌어다 놓아도 됩니다.';
+
+  @override
+  String get menuToggleSidebar => '폴더 사이드바 보이기·숨기기';
 }

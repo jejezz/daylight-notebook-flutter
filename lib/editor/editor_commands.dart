@@ -66,6 +66,8 @@ abstract final class CommandIds {
   static const settings = 'app.settings';
   static const commandPalette = 'app.commandPalette';
   static const quickOpen = 'file.quickOpen';
+  static const openFolder = 'file.openFolder';
+  static const toggleSidebar = 'view.toggleSidebar';
 }
 
 /// 명령이 부르는 화면의 동작. 편집 화면(WorkspaceScreen)이 채운다. 시험은 가짜로 채운다.
@@ -92,6 +94,12 @@ abstract interface class EditorCommandHost {
 
   /// 빠른 파일 전환(S-08): 열린 탭과 최근 파일.
   void quickOpen();
+
+  /// 폴더 사이드바(F-09)에 폴더를 연다.
+  void openFolder();
+
+  /// 폴더 사이드바를 보이고 숨긴다.
+  void toggleSidebar();
 
   /// 북마크한 줄을 클립보드에 (S-06).
   void copyBookmarkedLines(EditorDocument doc);
@@ -476,6 +484,14 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuQuickOpen,
       keys: const [CommandKey(_K.keyP, mod: true)],
       run: h.quickOpen,
+    ),
+    // 폴더 사이드바 (F-09): VS Code 의 탐색기와 같은 ⌘⇧E.
+    Command(id: CommandIds.openFolder, label: (l) => l.sidebarOpenFolder, run: h.openFolder),
+    Command(
+      id: CommandIds.toggleSidebar,
+      label: (l) => l.menuToggleSidebar,
+      keys: const [CommandKey(_K.keyE, mod: true, shift: true)],
+      run: h.toggleSidebar,
     ),
     Command(
       id: CommandIds.settings,

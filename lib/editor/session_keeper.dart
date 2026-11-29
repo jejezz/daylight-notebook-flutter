@@ -8,6 +8,7 @@
 // 앱을 닫을 때 "저장할까요?"를 묻지 않는다. 저장하지 않은 글은 백업으로 남아 다음 실행 때 그대로 돌아온다.
 
 import 'dart:async';
+import 'dart:io';
 
 import 'package:re_editor/re_editor.dart';
 
@@ -18,6 +19,7 @@ import 'editor_document.dart';
 import 'file_language.dart';
 import 'folding.dart';
 import 'workspace.dart';
+import '../explorer/folder_sidebar_state.dart';
 
 /// 시작 때 되살린 결과. 화면이 한 번 알린다.
 class RestoreReport {
@@ -113,6 +115,13 @@ class SessionKeeper {
       }
     }
 
+    // 폴더 사이드바 (F-09): 폴더가 아직 있을 때만.
+    final folder = session.folder;
+    workspace.sidebar.restore(
+      folder: folder != null && await Directory(folder).exists() ? folder : null,
+      visible: session.sidebar,
+      width: session.sidebarWidth,
+    );
     workspace.adopt(docs, active: active.clamp(0, docs.isEmpty ? 0 : docs.length - 1));
     _start();
     return RestoreReport(tabs: docs.length, unsaved: unsaved, changedOnDisk: changed, missing: missing);
@@ -128,7 +137,11 @@ class SessionKeeper {
   Session currentSession() {
     final docs = workspace.documents;
     final active = workspace.active;
+    final sidebar = workspace.sidebar;
     return Session(
+      folder: sidebar.folder,
+      sidebar: sidebar.visible,
+      sidebarWidth: sidebar.width == FolderSidebarState.defaultWidth ? null : sidebar.width,
       active: active == null ? 0 : docs.indexOf(active),
       tabs: [
         for (final d in docs)

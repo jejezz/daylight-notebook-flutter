@@ -40,7 +40,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
     (l) => l.menuFile,
     [
       [CommandIds.newFile, CommandIds.open, CommandIds.importClipboard, _recentMenu],
-      [CommandIds.quickOpen],
+      [CommandIds.quickOpen, CommandIds.openFolder],
       [CommandIds.save, CommandIds.saveAs, CommandIds.toggleReadOnly],
       [CommandIds.closeTab, CommandIds.reopenClosed],
     ],
@@ -87,7 +87,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
       [CommandIds.zoomIn, CommandIds.zoomOut, CommandIds.zoomReset],
       [CommandIds.foldAll, CommandIds.unfoldAll, CommandIds.toggleFold],
       [CommandIds.markdownPreview],
-      [CommandIds.commandPalette],
+      [CommandIds.commandPalette, CommandIds.toggleSidebar],
     ],
   ),
 ];

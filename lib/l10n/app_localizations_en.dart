@@ -315,10 +315,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dropRelease => 'Release to open';
 
   @override
-  String get dropFolderSkipped =>
-      'Folders can\'t be opened yet. Only the files were opened.';
-
-  @override
   String get recentTitle => 'Recent files';
 
   @override
@@ -975,4 +971,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String saveDenied(String name) {
     return 'No permission to save $name. Save it under another name.';
   }
+
+  @override
+  String get sidebarTitle => 'Folder';
+
+  @override
+  String get sidebarOpenFolder => 'Open Folder…';
+
+  @override
+  String get sidebarRefresh => 'Refresh';
+
+  @override
+  String get sidebarClose => 'Close sidebar';
+
+  @override
+  String get sidebarEmpty =>
+      'Open a folder to see its files here. You can also drop a folder onto the window.';
+
+  @override
+  String get menuToggleSidebar => 'Show/Hide Folder Sidebar';
 }

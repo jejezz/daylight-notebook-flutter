@@ -51,6 +51,10 @@ class FakeHost implements EditorCommandHost {
   @override
   void quickOpen() => calls.add('quickOpen');
   @override
+  void openFolder() => calls.add('openFolder');
+  @override
+  void toggleSidebar() => calls.add('toggleSidebar');
+  @override
   void copyBookmarkedLines(EditorDocument doc) => calls.add('copyBookmarks');
 }
 

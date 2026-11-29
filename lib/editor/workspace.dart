@@ -12,11 +12,18 @@ import '../core/document/text_codec.dart';
 import '../core/document/text_format.dart';
 import '../core/session/recent_files.dart';
 import 'editor_document.dart';
+import '../explorer/folder_sidebar_state.dart';
 
 class Workspace extends ChangeNotifier {
-  Workspace({required this.copies, this.recent, bool? windows}) : _windows = windows ?? Platform.isWindows;
+  Workspace({required this.copies, this.recent, bool? windows}) : _windows = windows ?? Platform.isWindows {
+    // 사이드바가 바뀌면 세션을 다시 쓰게 알린다.
+    sidebar.addListener(notifyListeners);
+  }
 
   final SaveCopies copies;
+
+  /// 폴더 사이드바 (F-09).
+  final sidebar = FolderSidebarState();
 
   /// 열거나 저장한 파일을 적는다 (F-07). 시험에서는 없을 수 있다.
   final RecentFiles? recent;
@@ -260,6 +267,9 @@ class Workspace extends ChangeNotifier {
 
   @override
   void dispose() {
+    sidebar
+      ..removeListener(notifyListeners)
+      ..dispose();
     for (final d in _documents) {
       d.removeListener(notifyListeners);
       d.dispose();

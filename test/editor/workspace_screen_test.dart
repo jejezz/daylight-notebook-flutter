@@ -170,7 +170,7 @@ void main() {
       expect(find.text('놓으면 엽니다'), findsNothing);
     });
 
-    testWidgets('dropped files open in tabs; folders are skipped with a notice', (tester) async {
+    testWidgets('dropped files open in tabs; a dropped folder opens in the sidebar', (tester) async {
       final a = File('${root.path}/a.txt')..writeAsStringSync('A');
       final b = File('${root.path}/b.md')..writeAsStringSync('B');
       final folder = Directory('${root.path}/folder')..createSync();
@@ -193,7 +193,9 @@ void main() {
       await settle(tester);
       expect([for (final d in ws.documents) d.fileName], ['a.txt', 'b.md']);
       expect(find.text('놓으면 엽니다'), findsNothing);
-      expect(find.text('폴더는 아직 열 수 없습니다. 파일만 열었습니다.'), findsOneWidget);
+      expect(ws.sidebar.folder, folder.path);
+      expect(ws.sidebar.visible, isTrue);
+      expect(find.byKey(const ValueKey('folder-sidebar')), findsOneWidget);
     });
 
     testWidgets('dropping onto an open editor adds a tab', (tester) async {

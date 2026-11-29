@@ -208,7 +208,6 @@
   "commonCopy": "Copy",
   "homeEmptySubtitle": "or open, create or import one below",
   "dropRelease": "Release to open",
-  "dropFolderSkipped": "Folders can't be opened yet. Only the files were opened.",
   "recentTitle": "Recent files",
   "recentRemove": "Remove from list",
   "restoredUnsaved": "Restored {count} unsaved document(s).",
@@ -494,5 +493,11 @@
   "menuToggleReadOnly": "Toggle Read-Only",
   "readOnlyNoPermission": "You don't have permission to write this file. Click to edit it anyway, then save it under another name.",
   "readOnlyLocked": "Locked as read-only. Click to unlock.",
-  "saveDenied": "No permission to save {name}. Save it under another name."
+  "saveDenied": "No permission to save {name}. Save it under another name.",
+  "sidebarTitle": "Folder",
+  "sidebarOpenFolder": "Open Folder…",
+  "sidebarRefresh": "Refresh",
+  "sidebarClose": "Close sidebar",
+  "sidebarEmpty": "Open a folder to see its files here. You can also drop a folder onto the window.",
+  "menuToggleSidebar": "Show/Hide Folder Sidebar"
 }

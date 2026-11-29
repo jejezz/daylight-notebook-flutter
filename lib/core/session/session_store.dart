@@ -89,22 +89,36 @@ class SessionTab {
 }
 
 class Session {
-  const Session({this.tabs = const [], this.active = 0});
+  const Session({this.tabs = const [], this.active = 0, this.folder, this.sidebar = false, this.sidebarWidth});
 
   final List<SessionTab> tabs;
   final int active;
+
+  /// 폴더 사이드바 (F-09): 연 폴더, 보였는지, 폭.
+  final String? folder;
+  final bool sidebar;
+  final double? sidebarWidth;
 
   Map<String, Object?> toJson() => {
     'version': 1,
     'active': active,
     'tabs': [for (final t in tabs) t.toJson()],
+    if (folder != null) 'folder': folder,
+    if (sidebar) 'sidebar': true,
+    if (sidebarWidth != null) 'sidebarWidth': sidebarWidth,
   };
 
   static Session fromJson(Object? j) {
     if (j is! Map || j['tabs'] is! List) return const Session();
     final tabs = [for (final t in j['tabs'] as List) ?SessionTab.fromJson(t)];
     final active = j['active'] is int ? j['active'] as int : 0;
-    return Session(tabs: tabs, active: tabs.isEmpty ? 0 : active.clamp(0, tabs.length - 1));
+    return Session(
+      tabs: tabs,
+      active: tabs.isEmpty ? 0 : active.clamp(0, tabs.length - 1),
+      folder: j['folder'] is String ? j['folder'] as String : null,
+      sidebar: j['sidebar'] == true,
+      sidebarWidth: j['sidebarWidth'] is num ? (j['sidebarWidth'] as num).toDouble() : null,
+    );
   }
 }
 

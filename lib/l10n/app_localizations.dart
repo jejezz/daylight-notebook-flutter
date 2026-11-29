@@ -607,12 +607,6 @@ abstract class AppLocalizations {
   /// **'놓으면 엽니다'**
   String get dropRelease;
 
-  /// No description provided for @dropFolderSkipped.
-  ///
-  /// In ko, this message translates to:
-  /// **'폴더는 아직 열 수 없습니다. 파일만 열었습니다.'**
-  String get dropFolderSkipped;
-
   /// No description provided for @recentTitle.
   ///
   /// In ko, this message translates to:
@@ -1649,6 +1643,42 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{name} 에 저장할 권한이 없습니다. 다른 이름으로 저장하세요.'**
   String saveDenied(String name);
+
+  /// No description provided for @sidebarTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더'**
+  String get sidebarTitle;
+
+  /// No description provided for @sidebarOpenFolder.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더 열기…'**
+  String get sidebarOpenFolder;
+
+  /// No description provided for @sidebarRefresh.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 읽기'**
+  String get sidebarRefresh;
+
+  /// No description provided for @sidebarClose.
+  ///
+  /// In ko, this message translates to:
+  /// **'사이드바 닫기'**
+  String get sidebarClose;
+
+  /// No description provided for @sidebarEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더를 열면 여기에 파일이 보입니다. 폴더를 창에 끌어다 놓아도 됩니다.'**
+  String get sidebarEmpty;
+
+  /// No description provided for @menuToggleSidebar.
+  ///
+  /// In ko, this message translates to:
+  /// **'폴더 사이드바 보이기·숨기기'**
+  String get menuToggleSidebar;
 }
 
 class _AppLocalizationsDelegate

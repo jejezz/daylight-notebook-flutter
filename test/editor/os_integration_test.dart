@@ -114,7 +114,8 @@ void main() {
       await settle(tester);
       expect(ws.active!.fileName, 'finder.txt');
       expect(fronted, 1);
-      expect(find.text('폴더는 아직 열 수 없습니다. 파일만 열었습니다.'), findsOneWidget);
+      // 폴더는 사이드바에 열린다 (F-09).
+      expect(ws.sidebar.folder, root.path);
     });
 
     testWidgets('the menu hub follows the open document', (tester) async {
