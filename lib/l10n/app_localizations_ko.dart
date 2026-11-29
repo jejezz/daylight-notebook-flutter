@@ -1170,4 +1170,57 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get treeRevealError => '원문의 그 자리로';
+
+  @override
+  String get menuCompare => '비교…';
+
+  @override
+  String compareWith(String name) {
+    return '$name 와(과) 비교';
+  }
+
+  @override
+  String get compareSaved => '디스크에 저장된 것';
+
+  @override
+  String get compareFile => '파일 고르기…';
+
+  @override
+  String get compareNoTabs => '다른 탭이 없습니다. 파일을 골라 비교하세요.';
+
+  @override
+  String compareSavedTitle(String name) {
+    return '$name (저장된 것)';
+  }
+
+  @override
+  String get compareNext => '다음 차이';
+
+  @override
+  String get comparePrevious => '이전 차이';
+
+  @override
+  String get compareSwap => '좌우 바꾸기';
+
+  @override
+  String get compareRefresh => '다시 비교';
+
+  @override
+  String get compareIgnoreWhitespace => '공백 무시';
+
+  @override
+  String get compareSame => '두 쪽이 같습니다.';
+
+  @override
+  String compareSummary(int count, int removed, int added) {
+    return '차이 $count곳 · 지운 줄 $removed · 넣은 줄 $added';
+  }
+
+  @override
+  String get compareTruncated => '다른 곳이 너무 많아 가장 짧은 비교는 아닙니다.';
+
+  @override
+  String comparePosition(int index, int count) {
+    return '$index/$count';
+  }
 }

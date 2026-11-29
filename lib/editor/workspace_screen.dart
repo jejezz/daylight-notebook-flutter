@@ -45,6 +45,8 @@ import 'indent_guides.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
 import 'word_complete.dart';
+import 'compare_data.dart';
+import 'compare_picker.dart';
 import 'encoding_picker.dart';
 import 'shortcut_list.dart';
 import 'whitespace_marks.dart';
@@ -413,7 +415,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   String _describe(Object e) => e is FileSystemException ? (e.osError?.message ?? e.message) : '$e';
 
-  String _title(EditorDocument doc) => doc.fileName ?? _l10n.untitledName(doc.untitledNumber ?? 0);
+  String _title(EditorDocument doc) =>
+      doc.compare?.title ?? doc.fileName ?? _l10n.untitledName(doc.untitledNumber ?? 0);
 
   // ── 화면 ──────────────────────────────────────────────
 
@@ -659,6 +662,69 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     } on FileSystemException catch (e) {
       if (mounted) _error(_l10n.openFailed(_describe(e)), e);
     }
+  }
+
+  @override
+  void compareWith(EditorDocument doc) => unawaited(_compare(doc));
+
+  /// 비교할 다른 쪽을 고르고 비교 탭을 연다 (W-07).
+  Future<void> _compare(EditorDocument doc) async {
+    final others = [
+      for (final d in _ws.documents)
+        if (!identical(d, doc) && !d.viewOnly) d,
+    ];
+    final choice = await showComparePicker(context, current: doc, others: others, titleOf: _title);
+    if (choice == null || !mounted) return;
+    final left = _sideOf(doc);
+    final CompareSide right;
+    try {
+      switch (choice) {
+        case CompareWithTab(:final document):
+          right = _sideOf(document);
+        case CompareWithSaved():
+          right = await _diskSide(doc.path!, saved: true);
+        case CompareWithFile():
+          final path = await widget.pickOpen();
+          if (path == null || !mounted) return;
+          right = await _diskSide(path);
+      }
+    } on FileSystemException catch (e) {
+      if (mounted) _error(_l10n.openFailed(_describe(e)), e);
+      return;
+    }
+    if (!mounted) return;
+    _ws.openCompare(CompareData(left, right, reload: _reloadSides));
+  }
+
+  CompareSide _sideOf(EditorDocument d) =>
+      CompareSide(title: _title(d), text: d.controller.text, path: d.path, documentId: d.id);
+
+  Future<CompareSide> _diskSide(String path, {bool saved = false}) async {
+    final loaded = await readDocument(path, defaultLineEnding: _ws.defaultFormat.lineEnding);
+    final name = path.split(RegExp(r'[/\\]')).last;
+    return CompareSide(title: saved ? _l10n.compareSavedTitle(name) : name, text: loaded.text, path: path);
+  }
+
+  /// 다시 비교: 그 탭이 아직 열려 있으면 지금 글, 아니면 디스크 (디스크에서 가져온 쪽은 늘 디스크).
+  Future<(CompareSide, CompareSide)> _reloadSides(CompareSide left, CompareSide right) async {
+    Future<CompareSide> again(CompareSide s) async {
+      final id = s.documentId;
+      if (id != null) {
+        for (final d in _ws.documents) {
+          if (d.id == id) return _sideOf(d);
+        }
+      }
+      final path = s.path;
+      if (path == null) return s; // 닫힌 이름 없는 탭: 마지막 글 그대로
+      try {
+        final fresh = await _diskSide(path);
+        return CompareSide(title: s.title, text: fresh.text, path: path);
+      } on FileSystemException {
+        return s;
+      }
+    }
+
+    return (await again(left), await again(right));
   }
 
   @override

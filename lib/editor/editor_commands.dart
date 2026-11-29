@@ -66,6 +66,7 @@ abstract final class CommandIds {
   static const splitPreview = 'view.splitPreview';
   static const openAsHex = 'view.openAsHex';
   static const openAsText = 'view.openAsText';
+  static const compare = 'view.compare';
   static const settings = 'app.settings';
   static const commandPalette = 'app.commandPalette';
   static const quickOpen = 'file.quickOpen';
@@ -122,6 +123,9 @@ abstract interface class EditorCommandHost {
 
   /// 지금 파일을 Hex 로([hex]) 또는 글로 다시 연다 (W-04).
   void reopenAs(EditorDocument doc, {required bool hex});
+
+  /// 지금 탭을 다른 것과 비교한다 (W-07).
+  void compareWith(EditorDocument doc);
 
   /// 공백·탭 보기를 켜고 끈다 (V-09).
   void toggleWhitespace();
@@ -512,6 +516,13 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyM, mod: true, shift: true)],
       enabled: doc?.hasViewer ?? false,
       run: () => withDoc((d) => d.togglePreview()),
+    ),
+    // 비교 (W-07): 지금 글 탭과 다른 탭·저장된 것·파일.
+    Command(
+      id: CommandIds.compare,
+      label: (l) => l.menuCompare,
+      enabled: textDoc,
+      run: () => withDoc(h.compareWith),
     ),
     // Hex (W-04): 저장된 파일을 Hex 로, Hex 로 보던 것을 글로. 고친 글은 먼저 저장해야 한다.
     Command(

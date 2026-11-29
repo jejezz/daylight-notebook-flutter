@@ -61,6 +61,8 @@ class FakeHost implements EditorCommandHost {
   @override
   void reopenAs(EditorDocument doc, {required bool hex}) => calls.add(hex ? 'hex' : 'text');
   @override
+  void compareWith(EditorDocument doc) => calls.add('compare');
+  @override
   void toggleWhitespace() => calls.add('whitespace');
   @override
   void toggleLineEnds() => calls.add('lineEnds');

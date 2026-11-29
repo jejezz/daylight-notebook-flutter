@@ -66,7 +66,7 @@
 | 3. Hex (W-04) | 됨 (화면 확인 전): `core/document/hex_source.dart` — 64 KB 쪽을 보일 때 읽고 최근 64쪽만 기억, 찾기는 isolate 에서 4 MB 씩 (돌아서 찾기); 바이너리 판별 `looksBinary`(앞 64 KB, decodeText 와 같은 규칙). Hex 문서(`EditorDocument.hex`, 보기만), 보기 메뉴 Hex 로 보기·글로 보기, 세션 `view: hex`. `viewers/hex_view.dart` — 줄 높이 고정 ListView, 고르기·키·오프셋 가기·찾기. 듬성한 1 GB 파일 시험에서 열기·끝으로 가기 3초 안 |
 | 4. CSV (W-05) | 됨 (화면 확인 전): `core/text/csv.dart` — RFC 4180 나누기(닫히지 않은 따옴표 알림), 구분자 감지(줄마다 같은 수), 칸 비교(숫자·글자·빈칸 뒤). `viewers/csv_view.dart` — 머리글 위·행 번호(와 고정한 첫 열) 왼쪽, 머리글 눌러 정렬, 칸 값 보기, 구분자·머리글 바꾸기, 줄 높이 고정 ListView, 512 KB 넘으면 isolate |
 | 5. JSON/XML 트리 (W-06) | 됨 (화면 확인 전): `core/text/tree.dart` — 정렬기와 같은 방식(값 그대로, 실패는 위치·종류)으로 마디 나무, 원문 위치, JSONPath·XPath. `viewers/structure_view.dart` — 펼친 마디만 줄로, 모두 펴기·접기, 경로 복사, 원문으로(`revealOffset`), 오류 위치로. 다시 읽어도 펼친 모양을 경로로 지킴 |
-| 6. 비교 (W-07) | 다음 |
+| 6. 비교 (W-07) | 됨 (화면 확인 전): `core/text/diff.dart` — Myers 줄 비교(앞뒤 같은 줄 먼저 떼기, 줄을 정수로, 되짚기 기록은 단계마다 2d+1 칸 Int32, 3000 단계 넘으면 나머지를 통째로), 바뀐 줄 안의 다른 부분. 비교 탭(`EditorDocument.comparison`, `CompareData` — 연 순간의 글, 다시 비교). 보기 메뉴 비교…(열린 탭·저장된 것·파일). `viewers/compare_view.dart` — 맞춘 줄, 색, 다음·이전(F7), 공백 무시, 좌우 바꾸기. **M3 끝** — 남은 확인: 실제 화면, 뷰어를 더한 뒤 시작 시간 다시 재기 |
 
 ### 새 컴퓨터에서 시작
 

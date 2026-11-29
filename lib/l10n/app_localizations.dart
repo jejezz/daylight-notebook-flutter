@@ -2045,6 +2045,96 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'원문의 그 자리로'**
   String get treeRevealError;
+
+  /// No description provided for @menuCompare.
+  ///
+  /// In ko, this message translates to:
+  /// **'비교…'**
+  String get menuCompare;
+
+  /// No description provided for @compareWith.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 와(과) 비교'**
+  String compareWith(String name);
+
+  /// No description provided for @compareSaved.
+  ///
+  /// In ko, this message translates to:
+  /// **'디스크에 저장된 것'**
+  String get compareSaved;
+
+  /// No description provided for @compareFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 고르기…'**
+  String get compareFile;
+
+  /// No description provided for @compareNoTabs.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 탭이 없습니다. 파일을 골라 비교하세요.'**
+  String get compareNoTabs;
+
+  /// No description provided for @compareSavedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} (저장된 것)'**
+  String compareSavedTitle(String name);
+
+  /// No description provided for @compareNext.
+  ///
+  /// In ko, this message translates to:
+  /// **'다음 차이'**
+  String get compareNext;
+
+  /// No description provided for @comparePrevious.
+  ///
+  /// In ko, this message translates to:
+  /// **'이전 차이'**
+  String get comparePrevious;
+
+  /// No description provided for @compareSwap.
+  ///
+  /// In ko, this message translates to:
+  /// **'좌우 바꾸기'**
+  String get compareSwap;
+
+  /// No description provided for @compareRefresh.
+  ///
+  /// In ko, this message translates to:
+  /// **'다시 비교'**
+  String get compareRefresh;
+
+  /// No description provided for @compareIgnoreWhitespace.
+  ///
+  /// In ko, this message translates to:
+  /// **'공백 무시'**
+  String get compareIgnoreWhitespace;
+
+  /// No description provided for @compareSame.
+  ///
+  /// In ko, this message translates to:
+  /// **'두 쪽이 같습니다.'**
+  String get compareSame;
+
+  /// No description provided for @compareSummary.
+  ///
+  /// In ko, this message translates to:
+  /// **'차이 {count}곳 · 지운 줄 {removed} · 넣은 줄 {added}'**
+  String compareSummary(int count, int removed, int added);
+
+  /// No description provided for @compareTruncated.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 곳이 너무 많아 가장 짧은 비교는 아닙니다.'**
+  String get compareTruncated;
+
+  /// No description provided for @comparePosition.
+  ///
+  /// In ko, this message translates to:
+  /// **'{index}/{count}'**
+  String comparePosition(int index, int count);
 }
 
 class _AppLocalizationsDelegate

@@ -17,6 +17,7 @@ import '../core/document/text_format.dart';
 import '../core/search/search_query.dart';
 import '../core/text/indent.dart';
 import '../core/text/word_index.dart';
+import 'compare_data.dart';
 import 'file_language.dart';
 import 'folding.dart';
 import '../viewers/viewer.dart';
@@ -50,6 +51,7 @@ class EditorDocument extends ChangeNotifier {
     CodeLines? lines,
     this.image,
     this.hex = false,
+    this.compare,
   }) : assert((path == null) != (untitledNumber == null)),
        // 큰 문서는 줄 목록을 다른 isolate 에서 미리 만들어 받는다 (prepareLines). 여기서 만들면 UI 가 멈춘다.
        controller = lines != null
@@ -62,6 +64,8 @@ class EditorDocument extends ChangeNotifier {
     _seen = controller.codeLines;
     _saved = startDirty ? null : _seen;
     controller.addListener(_onEdit);
+    // 비교 탭: 좌우를 바꾸면 탭 이름이 바뀐다.
+    compare?.addListener(notifyListeners);
   }
 
   /// 그림 파일 (W-02): 글이 없고 뷰어로만 본다. 고칠 수 없고 저장하지 않는다.
@@ -89,6 +93,19 @@ class EditorDocument extends ChangeNotifier {
     hex: true,
   );
 
+  /// 두 글의 비교 (W-07): 이름 없는 보기만 문서. 세션에 남지 않는다 (이름 없고 고치지 않은 문서라).
+  factory EditorDocument.comparison(String id, CompareData data) => EditorDocument(
+    id: id,
+    untitledNumber: 0,
+    text: '',
+    format: const TextFormat(encoding: TextEncoding.utf8, lineEnding: LineEnding.lf),
+    readOnly: ReadOnlyReason.image,
+    compare: data,
+  );
+
+  /// 비교 탭이면 그 내용.
+  final CompareData? compare;
+
   /// 그림이면 그 종류. 글 문서는 null.
   final ImageKind? image;
 
@@ -96,7 +113,7 @@ class EditorDocument extends ChangeNotifier {
   final bool hex;
 
   /// 편집기 없이 뷰어로만 보는 문서 (그림, Hex).
-  bool get viewOnly => image != null || hex;
+  bool get viewOnly => image != null || hex || compare != null;
 
   /// 디스크의 파일이 바뀌었다 (보기만 하는 문서): 뷰어가 다시 읽는다.
   void diskChanged(DateTime modified, int length) {
@@ -611,6 +628,7 @@ class EditorDocument extends ChangeNotifier {
   @override
   void dispose() {
     _wordsTimer?.cancel();
+    compare?.dispose();
     _disposed = true;
     controller.removeListener(_onEdit);
     try {

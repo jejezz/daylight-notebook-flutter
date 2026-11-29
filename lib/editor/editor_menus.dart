@@ -90,6 +90,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
       [CommandIds.showWhitespace, CommandIds.showLineEnds],
       [CommandIds.markdownPreview, CommandIds.splitPreview],
       [CommandIds.openAsHex, CommandIds.openAsText],
+      [CommandIds.compare],
       [
         _Sub((l) => l.menuSplit, [
           [CommandIds.moveToOtherPane, CommandIds.focusOtherPane],

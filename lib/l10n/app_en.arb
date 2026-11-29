@@ -560,5 +560,20 @@
   "treePathCopied": "Path copied.",
   "treeHint": "Click a node for its path; double-click to go to it in the source.",
   "treeError": "Couldn't read it: line {line}, column {column} — {reason}",
-  "treeRevealError": "Go there in the source"
+  "treeRevealError": "Go there in the source",
+  "menuCompare": "Compare…",
+  "compareWith": "Compare {name} with",
+  "compareSaved": "The saved file on disk",
+  "compareFile": "Choose a file…",
+  "compareNoTabs": "No other tabs. Choose a file to compare.",
+  "compareSavedTitle": "{name} (saved)",
+  "compareNext": "Next Difference",
+  "comparePrevious": "Previous Difference",
+  "compareSwap": "Swap Sides",
+  "compareRefresh": "Compare Again",
+  "compareIgnoreWhitespace": "Ignore whitespace",
+  "compareSame": "Both sides are the same.",
+  "compareSummary": "{count} differences · {removed} removed · {added} added",
+  "compareTruncated": "Too many differences for the shortest comparison.",
+  "comparePosition": "{index}/{count}"
 }

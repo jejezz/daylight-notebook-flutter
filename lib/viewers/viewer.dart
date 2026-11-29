@@ -12,6 +12,7 @@ import 'package:re_editor/re_editor.dart';
 
 import '../editor/editor_document.dart';
 import '../editor/folding.dart';
+import 'compare_view.dart';
 import 'csv_view.dart';
 import 'hex_view.dart';
 import 'image_view.dart';
@@ -78,6 +79,21 @@ class HexViewer implements TextViewer {
   @override
   Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
       HexView(key: ValueKey('${doc.id}#hex'), path: doc.path!, length: doc.diskLength ?? 0, modified: doc.diskModified);
+}
+
+/// 비교 (W-07): 비교 탭.
+class CompareViewer implements TextViewer {
+  const CompareViewer();
+
+  @override
+  String get id => 'compare';
+
+  @override
+  bool canView(EditorDocument doc) => doc.compare != null;
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
+      CompareView(key: ValueKey('${doc.id}#compare'), data: doc.compare!);
 }
 
 /// CSV·TSV (W-05): 이름이 `.csv`·`.tsv`·`.tab` 인 글 문서.
@@ -164,6 +180,7 @@ class SvgViewer implements TextViewer {
 
 /// 등록된 뷰어. 앞의 것이 먼저.
 const List<TextViewer> textViewers = [
+  CompareViewer(),
   HexViewer(),
   ImageViewer(),
   CsvViewer(),

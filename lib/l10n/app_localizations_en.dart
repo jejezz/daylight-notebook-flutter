@@ -1188,4 +1188,58 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get treeRevealError => 'Go there in the source';
+
+  @override
+  String get menuCompare => 'Compare…';
+
+  @override
+  String compareWith(String name) {
+    return 'Compare $name with';
+  }
+
+  @override
+  String get compareSaved => 'The saved file on disk';
+
+  @override
+  String get compareFile => 'Choose a file…';
+
+  @override
+  String get compareNoTabs => 'No other tabs. Choose a file to compare.';
+
+  @override
+  String compareSavedTitle(String name) {
+    return '$name (saved)';
+  }
+
+  @override
+  String get compareNext => 'Next Difference';
+
+  @override
+  String get comparePrevious => 'Previous Difference';
+
+  @override
+  String get compareSwap => 'Swap Sides';
+
+  @override
+  String get compareRefresh => 'Compare Again';
+
+  @override
+  String get compareIgnoreWhitespace => 'Ignore whitespace';
+
+  @override
+  String get compareSame => 'Both sides are the same.';
+
+  @override
+  String compareSummary(int count, int removed, int added) {
+    return '$count differences · $removed removed · $added added';
+  }
+
+  @override
+  String get compareTruncated =>
+      'Too many differences for the shortest comparison.';
+
+  @override
+  String comparePosition(int index, int count) {
+    return '$index/$count';
+  }
 }

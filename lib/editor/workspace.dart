@@ -16,6 +16,7 @@ import '../core/document/safe_write.dart';
 import '../core/document/text_codec.dart';
 import '../core/document/text_format.dart';
 import '../core/session/recent_files.dart';
+import 'compare_data.dart';
 import 'editor_document.dart';
 import '../explorer/folder_sidebar_state.dart';
 
@@ -190,7 +191,11 @@ class Workspace extends ChangeNotifier {
     final doc = await loadFile(newBackupId(), path);
     recent?.add(path);
     // 처음 연 것이 손대지 않은 빈 새 문서 하나뿐이면 그 자리를 쓴다.
-    final blank = _documents.length == 1 && _documents.single.isUntitled && !_documents.single.dirty;
+    final blank =
+        _documents.length == 1 &&
+        _documents.single.isUntitled &&
+        !_documents.single.dirty &&
+        !_documents.single.viewOnly;
     if (blank && _documents.single.controller.text.isEmpty) {
       final old = _documents.removeAt(0);
       old.removeListener(notifyListeners);
@@ -245,6 +250,9 @@ class Workspace extends ChangeNotifier {
     if (!_documents.contains(doc) || path == null) throw ArgumentError('not an open file');
     return _replace(doc, await loadFile(newBackupId(), path, hex: hex));
   }
+
+  /// 비교 탭을 연다 (W-07). 포커스가 있는 영역의 지금 탭 뒤에.
+  EditorDocument openCompare(CompareData data) => _add(EditorDocument.comparison(newBackupId(), data));
 
   /// [doc] 을 [path] (없으면 원래 경로)에 저장한다. 표현할 수 없는 글자가 있으면 [Unencodable],
   /// I/O 실패는 [SaveException].
