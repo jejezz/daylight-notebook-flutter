@@ -544,5 +544,13 @@
   "hexSearching": "Searching…",
   "hexEmpty": "Empty file.",
   "hexOffset": "Offset",
-  "hexSelectedBytes": "{count} bytes"
+  "hexSelectedBytes": "{count} bytes",
+  "csvDelimiter": "Delimiter",
+  "csvTab": "Tab",
+  "csvHeader": "First row is header",
+  "csvFreeze": "Freeze first column",
+  "csvSize": "{rows} rows × {columns} columns",
+  "csvUnclosed": "A quote opened in row {row} never closes — the rest is one cell.",
+  "csvCell": "Row {row}, column {column}",
+  "csvEmpty": "Empty table."
 }

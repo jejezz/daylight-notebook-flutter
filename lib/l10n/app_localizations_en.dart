@@ -1131,4 +1131,34 @@ class AppLocalizationsEn extends AppLocalizations {
   String hexSelectedBytes(int count) {
     return '$count bytes';
   }
+
+  @override
+  String get csvDelimiter => 'Delimiter';
+
+  @override
+  String get csvTab => 'Tab';
+
+  @override
+  String get csvHeader => 'First row is header';
+
+  @override
+  String get csvFreeze => 'Freeze first column';
+
+  @override
+  String csvSize(int rows, int columns) {
+    return '$rows rows × $columns columns';
+  }
+
+  @override
+  String csvUnclosed(int row) {
+    return 'A quote opened in row $row never closes — the rest is one cell.';
+  }
+
+  @override
+  String csvCell(int row, int column) {
+    return 'Row $row, column $column';
+  }
+
+  @override
+  String get csvEmpty => 'Empty table.';
 }

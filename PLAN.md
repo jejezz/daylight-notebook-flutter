@@ -64,7 +64,8 @@
 | 1. 뷰어 등록부 → Markdown 나란히·동기화 (W-01) | 됨 (화면 확인 전): `lib/viewers/viewer.dart` — `TextViewer`(`canView`·`build`)와 등록 목록, 문서마다 `ViewMode`(편집·보기·나란히, 세션에 남김). `viewer_pane.dart` — 나란히일 때 입력이 멈추면(0.3초) 다시 그리고, 스크롤을 비율로 양쪽 맞춤. 편집기는 문서마다의 GlobalKey 로 옮겨 다녀 방식을 바꿔도 새로 만들지 않음. Markdown 미리 보기를 `lib/viewers/` 로 옮김 |
 | 2. 이미지·SVG (W-02, W-03) | 됨 (화면 확인 전): 그림은 앞 바이트로 알아봐(`core/document/image_kind.dart`) 글 없는 "보기만" 문서로 연다 (`EditorDocument.image`, `ReadOnlyReason.image`) — 따로 된 등록부 대신 같은 탭·세션·분할을 쓰고 뷰어 등록부의 `ImageViewer` 가 그린다. 열기·세션 복원은 `Workspace.loadFile` 하나로. SVG 는 글 뷰어(`flutter_svg` 2.5.1). 확대·이동은 `viewers/zoom_canvas.dart` |
 | 3. Hex (W-04) | 됨 (화면 확인 전): `core/document/hex_source.dart` — 64 KB 쪽을 보일 때 읽고 최근 64쪽만 기억, 찾기는 isolate 에서 4 MB 씩 (돌아서 찾기); 바이너리 판별 `looksBinary`(앞 64 KB, decodeText 와 같은 규칙). Hex 문서(`EditorDocument.hex`, 보기만), 보기 메뉴 Hex 로 보기·글로 보기, 세션 `view: hex`. `viewers/hex_view.dart` — 줄 높이 고정 ListView, 고르기·키·오프셋 가기·찾기. 듬성한 1 GB 파일 시험에서 열기·끝으로 가기 3초 안 |
-| 4. CSV (W-05) | 다음 |
+| 4. CSV (W-05) | 됨 (화면 확인 전): `core/text/csv.dart` — RFC 4180 나누기(닫히지 않은 따옴표 알림), 구분자 감지(줄마다 같은 수), 칸 비교(숫자·글자·빈칸 뒤). `viewers/csv_view.dart` — 머리글 위·행 번호(와 고정한 첫 열) 왼쪽, 머리글 눌러 정렬, 칸 값 보기, 구분자·머리글 바꾸기, 줄 높이 고정 ListView, 512 KB 넘으면 isolate |
+| 5. JSON/XML 트리 (W-06) | 다음 |
 
 ### 새 컴퓨터에서 시작
 

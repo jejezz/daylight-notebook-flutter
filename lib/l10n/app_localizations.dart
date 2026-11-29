@@ -1949,6 +1949,54 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'{count}바이트'**
   String hexSelectedBytes(int count);
+
+  /// No description provided for @csvDelimiter.
+  ///
+  /// In ko, this message translates to:
+  /// **'구분자'**
+  String get csvDelimiter;
+
+  /// No description provided for @csvTab.
+  ///
+  /// In ko, this message translates to:
+  /// **'탭'**
+  String get csvTab;
+
+  /// No description provided for @csvHeader.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 줄은 머리글'**
+  String get csvHeader;
+
+  /// No description provided for @csvFreeze.
+  ///
+  /// In ko, this message translates to:
+  /// **'첫 열 고정'**
+  String get csvFreeze;
+
+  /// No description provided for @csvSize.
+  ///
+  /// In ko, this message translates to:
+  /// **'{rows}행 × {columns}열'**
+  String csvSize(int rows, int columns);
+
+  /// No description provided for @csvUnclosed.
+  ///
+  /// In ko, this message translates to:
+  /// **'{row}행의 따옴표가 닫히지 않았습니다 — 끝까지 한 칸으로 봅니다.'**
+  String csvUnclosed(int row);
+
+  /// No description provided for @csvCell.
+  ///
+  /// In ko, this message translates to:
+  /// **'{row}행 {column}열'**
+  String csvCell(int row, int column);
+
+  /// No description provided for @csvEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'빈 표입니다.'**
+  String get csvEmpty;
 }
 
 class _AppLocalizationsDelegate

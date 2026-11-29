@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/widgets.dart';
 
 import '../editor/editor_document.dart';
+import 'csv_view.dart';
 import 'hex_view.dart';
 import 'image_view.dart';
 import 'markdown_view.dart';
@@ -76,6 +77,26 @@ class HexViewer implements TextViewer {
       HexView(key: ValueKey('${doc.id}#hex'), path: doc.path!, length: doc.diskLength ?? 0, modified: doc.diskModified);
 }
 
+/// CSV·TSV (W-05): 이름이 `.csv`·`.tsv`·`.tab` 인 글 문서.
+class CsvViewer implements TextViewer {
+  const CsvViewer();
+
+  @override
+  String get id => 'csv';
+
+  static bool _isTsv(String path) => path.endsWith('.tsv') || path.endsWith('.tab');
+
+  @override
+  bool canView(EditorDocument doc) {
+    final p = doc.path?.toLowerCase();
+    return doc.image == null && !doc.hex && p != null && (p.endsWith('.csv') || _isTsv(p));
+  }
+
+  @override
+  Widget build(BuildContext context, EditorDocument doc, String text, {ScrollController? scroll}) =>
+      CsvView(key: ValueKey('${doc.id}#csv'), text: text, preferTab: _isTsv(doc.path!.toLowerCase()), scroll: scroll);
+}
+
 /// SVG (W-03): 이름이 `.svg` 인 글 문서.
 class SvgViewer implements TextViewer {
   const SvgViewer();
@@ -92,7 +113,7 @@ class SvgViewer implements TextViewer {
 }
 
 /// 등록된 뷰어. 앞의 것이 먼저.
-const List<TextViewer> textViewers = [HexViewer(), ImageViewer(), SvgViewer(), MarkdownViewer()];
+const List<TextViewer> textViewers = [HexViewer(), ImageViewer(), CsvViewer(), SvgViewer(), MarkdownViewer()];
 
 /// [doc] 을 보일 뷰어. 없으면 null — 편집만 한다.
 TextViewer? viewerFor(EditorDocument doc) {

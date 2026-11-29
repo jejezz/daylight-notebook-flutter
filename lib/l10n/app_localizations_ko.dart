@@ -1114,4 +1114,34 @@ class AppLocalizationsKo extends AppLocalizations {
   String hexSelectedBytes(int count) {
     return '$count바이트';
   }
+
+  @override
+  String get csvDelimiter => '구분자';
+
+  @override
+  String get csvTab => '탭';
+
+  @override
+  String get csvHeader => '첫 줄은 머리글';
+
+  @override
+  String get csvFreeze => '첫 열 고정';
+
+  @override
+  String csvSize(int rows, int columns) {
+    return '$rows행 × $columns열';
+  }
+
+  @override
+  String csvUnclosed(int row) {
+    return '$row행의 따옴표가 닫히지 않았습니다 — 끝까지 한 칸으로 봅니다.';
+  }
+
+  @override
+  String csvCell(int row, int column) {
+    return '$row행 $column열';
+  }
+
+  @override
+  String get csvEmpty => '빈 표입니다.';
 }
