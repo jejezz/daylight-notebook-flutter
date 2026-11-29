@@ -37,11 +37,11 @@ Flutter 엔진을 띄우기 **전에** 러너(C++)가 정한다.
 
 ## 앱에 옮김 (M1, 2026-11-29)
 
-- Windows: `windows/runner/single_instance.h`, `flutter_window.cpp`·`main.cpp`. 채널 이름만 `art.zoomon.daylightnotebook/open` 으로 바꿨다. **이 Mac 에서는 빌드하지 못했다** — Windows 에서 빌드·실행 확인이 필요하다.
+- Windows: `windows/runner/single_instance.h`, `flutter_window.cpp`·`main.cpp`. 채널 이름만 `art.zoomon.daylightnotebook/open` 으로 바꿨다. CI 빌드 확인(2026-11-29, `663d223`)에서 `/WX` 로 컴파일됨. Windows 에서 실행 확인이 필요하다.
 - macOS: `macos/Runner/AppDelegate.swift` 의 `application(_:open:)`, `Info.plist` 의 `CFBundleDocumentTypes`. `open -a` 로 콜드 시작(한글·공백 이름)과 실행 중 열기를 확인했다 (프로세스 1개).
 - Dart: `lib/core/platform/open_requests.dart`. 화면이 붙기 전에 온 요청은 쌓아 둔다.
-- Linux: `linux/runner/my_application.cc` — 템플릿의 `G_APPLICATION_NON_UNIQUE` 를 빼고 `G_APPLICATION_HANDLES_COMMAND_LINE`. 둘째 실행의 명령줄은 GApplication 이 D-Bus 로 첫 실행에 넘기고, 첫 실행이 보낸 쪽의 작업 폴더 기준 절대 경로로 바꿔 같은 채널로 넘긴 뒤 창을 앞으로. 파일 없이 다시 실행하면 창만 앞으로. D-Bus 세션이 없으면 그냥 혼자 실행된다. **이 Mac 에서는 빌드하지 못했다.**
-- Windows 파일 연결: `installer/windows/app.iss` 의 `[Registry]` — 앱의 ProgID 와 확장자별 `OpenWithProgids`, `Applications\daylight_notebook.exe\SupportedTypes`. "연결 프로그램" 목록에만 들어가고 기본 앱은 바꾸지 않는다 (macOS 의 `LSHandlerRank=Alternate` 와 같다). 제거하면 지운다. 우클릭 "Daylight Notebook 으로 편집"(O-05)은 M2.
+- Linux: `linux/runner/my_application.cc` — 템플릿의 `G_APPLICATION_NON_UNIQUE` 를 빼고 `G_APPLICATION_HANDLES_COMMAND_LINE`. 둘째 실행의 명령줄은 GApplication 이 D-Bus 로 첫 실행에 넘기고, 첫 실행이 보낸 쪽의 작업 폴더 기준 절대 경로로 바꿔 같은 채널로 넘긴 뒤 창을 앞으로. 파일 없이 다시 실행하면 창만 앞으로. D-Bus 세션이 없으면 그냥 혼자 실행된다. CI 빌드 확인에서 컴파일됨. 실기기 실행 확인이 필요하다.
+- Windows 파일 연결: `installer/windows/app.iss` 의 `[Registry]` — 앱의 ProgID 와 확장자별 `OpenWithProgids`, `Applications\daylight_notebook.exe\SupportedTypes`. "연결 프로그램" 목록에만 들어가고 기본 앱은 바꾸지 않는다 (macOS 의 `LSHandlerRank=Alternate` 와 같다). 제거하면 지운다. CI 에서 Inno Setup 컴파일 통과(설치 파일 14 MB). 우클릭 "Daylight Notebook 으로 편집"(O-05)은 M2.
 
 ## 남은 확인
 
