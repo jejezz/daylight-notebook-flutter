@@ -35,6 +35,12 @@ Flutter 엔진을 띄우기 **전에** 러너(C++)가 정한다.
 - Windows 는 **러너에서 직접 처리**한다. 패키지를 쓰지 않는다. Dart 에서 처리하면 둘째 프로세스도 엔진을 띄워야 해 약 0.5초가 든다 (추정).
 - M1 에서 `windows/runner/` 로 옮기고, mutex·속성 이름은 시험과 같은 값을 쓴다.
 
+## 앱에 옮김 (M1, 2026-11-29)
+
+- Windows: `windows/runner/single_instance.h`, `flutter_window.cpp`·`main.cpp`. 채널 이름만 `art.zoomon.daylightnotebook/open` 으로 바꿨다. **이 Mac 에서는 빌드하지 못했다** — Windows 에서 빌드·실행 확인이 필요하다.
+- macOS: `macos/Runner/AppDelegate.swift` 의 `application(_:open:)`, `Info.plist` 의 `CFBundleDocumentTypes`. `open -a` 로 콜드 시작(한글·공백 이름)과 실행 중 열기를 확인했다 (프로세스 1개).
+- Dart: `lib/core/platform/open_requests.dart`. 화면이 붙기 전에 온 요청은 쌓아 둔다.
+
 ## 남은 확인
 
 | 항목 | 메모 |

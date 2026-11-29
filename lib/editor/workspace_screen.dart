@@ -14,11 +14,13 @@ import 'package:re_editor/re_editor.dart';
 import '../app_identity.dart';
 import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
+import '../core/platform/open_requests.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
 import '../window/focus_tint.dart';
 import 'editor_document.dart';
+import 'editor_menus.dart';
 import 'editor_settings.dart';
 import 'editor_theme.dart';
 import 'editor_zoom.dart';
@@ -51,6 +53,9 @@ class WorkspaceScreen extends StatefulWidget {
     this.pickSave = _pickSave,
     this.readClipboard = _readClipboard,
     this.restoreReport,
+    this.openRequests,
+    this.bringToFront,
+    this.menuHub,
   });
 
   final Workspace workspace;
@@ -61,6 +66,15 @@ class WorkspaceScreen extends StatefulWidget {
 
   /// 시작 때 세션에서 되살린 결과. 알릴 것이 있으면 첫 화면에서 한 번 알린다.
   final RestoreReport? restoreReport;
+
+  /// OS 가 보낸 파일 열기 요청 (Finder, 연결 프로그램, 둘째 실행). 없으면 받지 않는다 (시험).
+  final OpenRequests? openRequests;
+
+  /// 요청을 받았을 때 창을 앞으로 (데스크톱).
+  final Future<void> Function()? bringToFront;
+
+  /// macOS 메뉴 막대에 지금 동작을 올리는 곳 (O-07).
+  final EditorMenuHub? menuHub;
 
   @override
   State<WorkspaceScreen> createState() => _WorkspaceScreenState();
@@ -77,6 +91,10 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   @override
   void initState() {
     super.initState();
+    widget.openRequests?.attach(_onOpenRequest);
+    _ws.addListener(_publishMenus);
+    _ws.recent?.addListener(_publishMenus);
+    _publishMenus();
     final report = widget.restoreReport;
     if (report != null && report.worthTelling) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -99,11 +117,32 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
   }
 
   /// 끌어다 놓은 것을 연다. 폴더는 폴더 사이드바(F-09, M2) 전까지 건너뛰고 알린다.
+  @override
+  void dispose() {
+    widget.openRequests?.detach();
+    _ws.removeListener(_publishMenus);
+    _ws.recent?.removeListener(_publishMenus);
+    super.dispose();
+  }
+
   Future<void> _onDrop(DropDoneDetails details) async {
     setState(() => _dragging = false);
+    await _openAll([
+      for (final item in details.files) (path: item.path, folder: item is DropItemDirectory),
+    ]);
+  }
+
+  /// OS 가 보낸 요청: 끌어다 놓기와 같게 열고, 창을 앞으로 가져온다.
+  Future<void> _onOpenRequest(List<String> paths) async {
+    await _openAll([for (final p in paths) (path: p, folder: false)]);
+    await widget.bringToFront?.call();
+  }
+
+  /// 여러 파일을 차례로 연다. 폴더는 폴더 사이드바(F-09, M2) 전까지 건너뛰고 알린다.
+  Future<void> _openAll(List<({String path, bool folder})> items) async {
     var skippedFolder = false;
-    for (final item in details.files) {
-      if (item is DropItemDirectory || await FileSystemEntity.isDirectory(item.path)) {
+    for (final item in items) {
+      if (item.folder || await FileSystemEntity.isDirectory(item.path)) {
         skippedFolder = true;
         continue;
       }
@@ -273,6 +312,35 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> {
         key(LogicalKeyboardKey.keyW): () => _close(active),
       },
     };
+  }
+
+  /// 지금 할 수 있는 동작을 메뉴 막대에 올린다. 탭·문서·최근 파일이 바뀔 때마다 부른다.
+  void _publishMenus() {
+    final hub = widget.menuHub;
+    if (hub == null) return;
+    final doc = _ws.active;
+    final actions = EditorMenuActions(
+      newFile: _newFile,
+      open: _open,
+      fromClipboard: _fromClipboard,
+      recent: _ws.recent?.paths ?? const [],
+      openRecent: _openPath,
+      save: doc == null ? null : () => _save(doc),
+      saveAs: doc == null ? null : () => _save(doc, saveAs: true),
+      closeTab: doc == null ? null : () => _close(doc),
+      find: doc?.find.findMode,
+      replace: doc?.find.replaceMode,
+      goToLine: doc == null ? null : () => _goToLine(doc),
+      foldAll: doc == null ? null : () => foldAll(doc.chunks),
+      unfoldAll: doc == null ? null : () => unfoldAll(doc.controller, doc.chunks),
+      zoomIn: () => _zoom((s) => s.zoomIn()),
+      zoomOut: () => _zoom((s) => s.zoomOut()),
+      zoomReset: () => _zoom((s) => s.resetZoom()),
+    );
+    // 화면을 그리는 중에 다른 위젯(메뉴 막대)을 다시 그리게 하지 않는다.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) hub.value = actions;
+    });
   }
 
   @override

@@ -362,5 +362,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "menuFile": "파일",
+  "menuEdit": "편집",
+  "menuView": "보기",
+  "menuOpen": "열기…",
+  "menuSaveAs": "다른 이름으로 저장…",
+  "menuRecentEmpty": "최근 파일 없음",
+  "menuFind": "찾기",
+  "menuReplace": "바꾸기",
+  "menuGoToLine": "줄로 이동…",
+  "menuZoomIn": "확대",
+  "menuZoomOut": "축소",
+  "menuZoomReset": "기본 크기",
+  "menuFoldAll": "모두 접기",
+  "menuUnfoldAll": "모두 펴기"
 }

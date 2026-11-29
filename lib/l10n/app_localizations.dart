@@ -918,6 +918,90 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'미리 보기'**
   String get settingsEditorPreview;
+
+  /// No description provided for @menuFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일'**
+  String get menuFile;
+
+  /// No description provided for @menuEdit.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집'**
+  String get menuEdit;
+
+  /// No description provided for @menuView.
+  ///
+  /// In ko, this message translates to:
+  /// **'보기'**
+  String get menuView;
+
+  /// No description provided for @menuOpen.
+  ///
+  /// In ko, this message translates to:
+  /// **'열기…'**
+  String get menuOpen;
+
+  /// No description provided for @menuSaveAs.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 이름으로 저장…'**
+  String get menuSaveAs;
+
+  /// No description provided for @menuRecentEmpty.
+  ///
+  /// In ko, this message translates to:
+  /// **'최근 파일 없음'**
+  String get menuRecentEmpty;
+
+  /// No description provided for @menuFind.
+  ///
+  /// In ko, this message translates to:
+  /// **'찾기'**
+  String get menuFind;
+
+  /// No description provided for @menuReplace.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꾸기'**
+  String get menuReplace;
+
+  /// No description provided for @menuGoToLine.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄로 이동…'**
+  String get menuGoToLine;
+
+  /// No description provided for @menuZoomIn.
+  ///
+  /// In ko, this message translates to:
+  /// **'확대'**
+  String get menuZoomIn;
+
+  /// No description provided for @menuZoomOut.
+  ///
+  /// In ko, this message translates to:
+  /// **'축소'**
+  String get menuZoomOut;
+
+  /// No description provided for @menuZoomReset.
+  ///
+  /// In ko, this message translates to:
+  /// **'기본 크기'**
+  String get menuZoomReset;
+
+  /// No description provided for @menuFoldAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 접기'**
+  String get menuFoldAll;
+
+  /// No description provided for @menuUnfoldAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 펴기'**
+  String get menuUnfoldAll;
 }
 
 class _AppLocalizationsDelegate

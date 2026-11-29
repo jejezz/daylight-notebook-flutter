@@ -20,8 +20,10 @@ import 'about/extra_licenses.dart';
 import 'app_identity.dart';
 import 'core/document/backup.dart';
 import 'core/document/safe_write.dart';
+import 'core/platform/open_requests.dart';
 import 'core/session/recent_files.dart';
 import 'core/session/session_store.dart';
+import 'editor/editor_menus.dart';
 import 'editor/editor_settings.dart';
 import 'editor/session_keeper.dart';
 import 'editor/workspace.dart';
@@ -35,7 +37,7 @@ import 'window/window_placement.dart';
 
 final bool _isDesktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   registerExtraLicenses();
 
@@ -68,6 +70,9 @@ Future<void> main() async {
   );
   // 첫 화면 전에 되살린다: 시작 화면이 잠깐 보였다가 탭으로 바뀌는 깜빡임을 막는다.
   final report = await keeper.restore();
+  // OS 가 보낸 파일 열기 요청 (O-02, O-03). 화면이 붙기 전에 온 요청은 쌓아 둔다.
+  final openRequests = OpenRequests();
+  unawaited(openRequests.start(args));
   runApp(
     UpdateScope(
       service: updates,
@@ -77,6 +82,7 @@ Future<void> main() async {
         workspace: workspace,
         keeper: keeper,
         restoreReport: report,
+        openRequests: openRequests,
         updates: updates,
       ),
     ),
@@ -86,6 +92,13 @@ Future<void> main() async {
     final show = showWindow;
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(show()));
   }
+}
+
+/// 파일 열기 요청을 받았을 때 창을 앞으로. 최소화돼 있으면 되살린다.
+Future<void> _bringToFront() async {
+  if (await windowManager.isMinimized()) await windowManager.restore();
+  await windowManager.show();
+  await windowManager.focus();
 }
 
 /// 다음 프레임이 그려질 때까지 기다린다. 지금 막 레이아웃이 바뀌어 다시 그려야 할 프레임이
@@ -136,6 +149,7 @@ class App extends StatefulWidget {
     required this.workspace,
     this.keeper,
     this.restoreReport,
+    this.openRequests,
     this.updates,
   });
 
@@ -148,6 +162,7 @@ class App extends StatefulWidget {
   /// 세션·백업. 앱을 닫을 때 바로 쓰게 한다.
   final SessionKeeper? keeper;
   final RestoreReport? restoreReport;
+  final OpenRequests? openRequests;
   final UpdateService? updates;
 
   @override
@@ -158,6 +173,9 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
   late final AppLifecycleListener _exitListener;
+
+  /// 편집 화면이 지금 동작을 올리면 macOS 메뉴 막대가 파일·편집·보기 메뉴를 만든다 (O-07).
+  final _menus = EditorMenuHub();
 
   @override
   void initState() {
@@ -182,6 +200,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   @override
   void dispose() {
     _exitListener.dispose();
+    _menus.dispose();
     widget.settings.removeListener(_syncWindowBrightness);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -235,12 +254,25 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           localeResolutionCallback: AppSettings.resolveLocale,
-          builder: (context, child) => AppMenuBar(
-            onAbout: _showAbout,
-            onCheckForUpdates: widget.updates == null ? null : _checkForUpdates,
-            child: child!,
+          builder: (context, child) => ListenableBuilder(
+            listenable: _menus,
+            builder: (context, _) => AppMenuBar(
+              onAbout: _showAbout,
+              onCheckForUpdates: widget.updates == null ? null : _checkForUpdates,
+              extraMenus: _menus.value == null
+                  ? const []
+                  : buildEditorMenus(AppLocalizations.of(context), _menus.value!),
+              child: child!,
+            ),
           ),
-          home: WorkspaceScreen(workspace: widget.workspace, onAbout: _showAbout, restoreReport: widget.restoreReport),
+          home: WorkspaceScreen(
+            workspace: widget.workspace,
+            onAbout: _showAbout,
+            restoreReport: widget.restoreReport,
+            openRequests: widget.openRequests,
+            bringToFront: _isDesktop ? _bringToFront : null,
+            menuHub: _menus,
+          ),
         ),
       ),
     );

@@ -497,4 +497,46 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEditorPreview => 'Preview';
+
+  @override
+  String get menuFile => 'File';
+
+  @override
+  String get menuEdit => 'Edit';
+
+  @override
+  String get menuView => 'View';
+
+  @override
+  String get menuOpen => 'Open…';
+
+  @override
+  String get menuSaveAs => 'Save As…';
+
+  @override
+  String get menuRecentEmpty => 'No recent files';
+
+  @override
+  String get menuFind => 'Find';
+
+  @override
+  String get menuReplace => 'Replace';
+
+  @override
+  String get menuGoToLine => 'Go to Line…';
+
+  @override
+  String get menuZoomIn => 'Zoom In';
+
+  @override
+  String get menuZoomOut => 'Zoom Out';
+
+  @override
+  String get menuZoomReset => 'Actual Size';
+
+  @override
+  String get menuFoldAll => 'Fold All';
+
+  @override
+  String get menuUnfoldAll => 'Unfold All';
 }

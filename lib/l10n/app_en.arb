@@ -345,5 +345,19 @@
         "type": "String"
       }
     }
-  }
+  },
+  "menuFile": "File",
+  "menuEdit": "Edit",
+  "menuView": "View",
+  "menuOpen": "Open…",
+  "menuSaveAs": "Save As…",
+  "menuRecentEmpty": "No recent files",
+  "menuFind": "Find",
+  "menuReplace": "Replace",
+  "menuGoToLine": "Go to Line…",
+  "menuZoomIn": "Zoom In",
+  "menuZoomOut": "Zoom Out",
+  "menuZoomReset": "Actual Size",
+  "menuFoldAll": "Fold All",
+  "menuUnfoldAll": "Unfold All"
 }

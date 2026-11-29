@@ -482,4 +482,46 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsEditorPreview => '미리 보기';
+
+  @override
+  String get menuFile => '파일';
+
+  @override
+  String get menuEdit => '편집';
+
+  @override
+  String get menuView => '보기';
+
+  @override
+  String get menuOpen => '열기…';
+
+  @override
+  String get menuSaveAs => '다른 이름으로 저장…';
+
+  @override
+  String get menuRecentEmpty => '최근 파일 없음';
+
+  @override
+  String get menuFind => '찾기';
+
+  @override
+  String get menuReplace => '바꾸기';
+
+  @override
+  String get menuGoToLine => '줄로 이동…';
+
+  @override
+  String get menuZoomIn => '확대';
+
+  @override
+  String get menuZoomOut => '축소';
+
+  @override
+  String get menuZoomReset => '기본 크기';
+
+  @override
+  String get menuFoldAll => '모두 접기';
+
+  @override
+  String get menuUnfoldAll => '모두 펴기';
 }

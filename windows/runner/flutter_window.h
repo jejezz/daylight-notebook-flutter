@@ -4,7 +4,12 @@
 #include <flutter/dart_project.h>
 #include <flutter/flutter_view_controller.h>
 
+#include <flutter/method_channel.h>
+#include <flutter/standard_method_codec.h>
+
 #include <memory>
+#include <string>
+#include <vector>
 
 #include "win32_window.h"
 
@@ -28,6 +33,13 @@ class FlutterWindow : public Win32Window {
 
   // The Flutter instance hosted by this window.
   std::unique_ptr<flutter::FlutterViewController> flutter_controller_;
+
+  // File open requests (lib/core/platform/open_requests.dart). Requests that
+  // arrive before Dart says it is ready wait in pending_.
+  void Deliver();
+  std::unique_ptr<flutter::MethodChannel<flutter::EncodableValue>> channel_;
+  std::vector<std::string> pending_;
+  bool dart_ready_ = false;
 };
 
 #endif  // RUNNER_FLUTTER_WINDOW_H_
