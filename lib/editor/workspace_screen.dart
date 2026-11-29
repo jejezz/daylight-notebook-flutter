@@ -16,6 +16,7 @@ import '../app_identity.dart';
 import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
 import '../core/platform/open_requests.dart';
+import '../core/platform/open_target.dart';
 import '../core/platform/shell_actions.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
@@ -228,9 +229,20 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     await _openAll([for (final item in details.files) (path: item.path, folder: item is DropItemDirectory)]);
   }
 
-  /// OS 가 보낸 요청: 끌어다 놓기와 같게 열고, 창을 앞으로 가져온다.
-  Future<void> _onOpenRequest(List<String> paths) async {
-    await _openAll([for (final p in paths) (path: p, folder: false)]);
+  /// OS 가 보낸 요청: 끌어다 놓기와 같게 열고, 창을 앞으로 가져온다. 명령줄의 `파일:줄:열`(O-04)은 그 자리로 간다.
+  Future<void> _onOpenRequest(List<String> args) async {
+    for (final target in args.map(OpenTarget.parse)) {
+      if (!mounted) return;
+      final line = target.line;
+      if (line == null) {
+        await _openAll([(path: target.path, folder: false)]);
+        continue;
+      }
+      await _openPath(target.path);
+      final doc = _ws.active;
+      if (!mounted || doc == null || doc.path != target.path) continue;
+      _selectAt(doc, line - 1, (target.column ?? 1) - 1, 0);
+    }
     await widget.bringToFront?.call();
   }
 
@@ -671,6 +683,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     if (!mounted) return;
     final doc = _ws.active;
     if (doc == null || (open != null ? doc != open : doc.path != file.path)) return;
+    _selectAt(doc, line, column, length);
+  }
+
+  /// [line]·[column] (0부터)에서 [length] 글자를 고르고 보이게 한다. 범위 밖이면 끝으로. 접힌 곳은 편다.
+  void _selectAt(EditorDocument doc, int line, int column, int length) {
     final c = doc.controller;
     final l = revealLine(c, doc.chunks, line.clamp(0, c.codeLines.lineCount - 1)).clamp(0, c.codeLines.length - 1);
     final start = column.clamp(0, c.codeLines[l].length);

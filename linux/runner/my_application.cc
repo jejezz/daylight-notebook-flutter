@@ -158,11 +158,14 @@ static gint my_application_command_line(GApplication* application,
     for (gint i = 1; i < argc; i++) {
       // Options (flutter run adds some) are not files, as in pathsFromArgs.
       if (argv[i][0] == '\0' || argv[i][0] == '-') continue;
-      // Relative to the directory of the launch that sent them.
-      g_autoptr(GFile) file =
-          g_application_command_line_create_file_for_arg(command_line, argv[i]);
-      gchar* path = g_file_get_path(file);
-      if (path != nullptr) g_ptr_array_add(self->pending_paths, path);
+      // Relative to the directory of the launch that sent them. Joined by hand,
+      // not with g_application_command_line_create_file_for_arg: that reads
+      // "notes.txt:12" (FEATURES.md O-04) as a URI with the scheme "notes.txt".
+      const gchar* cwd = g_application_command_line_get_cwd(command_line);
+      gchar* path = g_path_is_absolute(argv[i]) || cwd == nullptr
+                        ? g_strdup(argv[i])
+                        : g_build_filename(cwd, argv[i], nullptr);
+      g_ptr_array_add(self->pending_paths, path);
     }
     flush_open_requests(self);
     gtk_window_present(self->window);

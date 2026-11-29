@@ -118,6 +118,30 @@ void main() {
       expect(ws.sidebar.folder, root.path);
     });
 
+    testWidgets('file:line:column on the command line opens the file with the cursor there (O-04)', (tester) async {
+      final file = File('${root.path}/cli.txt')..writeAsStringSync('one\ntwo\nthree words\n');
+      final requests = OpenRequests();
+      await tester.runAsync(() => requests.start(['--debug', '${file.path}:3:7']));
+      await tester.pumpWidget(
+        MaterialApp(
+          locale: const Locale('ko'),
+          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          supportedLocales: AppLocalizations.supportedLocales,
+          home: WorkspaceScreen(workspace: ws, onAbout: () {}, openRequests: requests),
+        ),
+      );
+      // 화면이 붙을 때(initState) 받은 요청이라 시험의 가짜 시간 안에서 돈다: 진짜 파일 읽기와 번갈아 기다린다.
+      for (var i = 0; i < 50 && ws.documents.isEmpty; i++) {
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
+        await tester.pump();
+      }
+      await settle(tester);
+      expect(ws.active!.fileName, 'cli.txt');
+      final s = ws.active!.controller.selection;
+      expect((s.extentIndex, s.extentOffset), (2, 6));
+      await tester.pump(const Duration(milliseconds: 600));
+    });
+
     testWidgets('the menu hub follows the open document', (tester) async {
       final hub = EditorMenuHub();
       await tester.pumpWidget(

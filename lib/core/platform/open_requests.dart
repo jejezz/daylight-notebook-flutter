@@ -59,7 +59,7 @@ class OpenRequests {
   }
 
   /// 명령줄 인자 가운데 파일 경로. `-` 로 시작하는 선택지(flutter run 이 붙이는 것 등)는 뺀다.
-  /// `파일:줄:열` 형식(O-04)은 M2 에서 더한다.
+  /// `파일:줄:열` 형식(O-04)은 그대로 넘기고 화면이 [OpenTarget.parse] 로 푼다.
   static List<String> pathsFromArgs(List<String> args) => [
     for (final a in args)
       if (a.isNotEmpty && !a.startsWith('-')) a,
