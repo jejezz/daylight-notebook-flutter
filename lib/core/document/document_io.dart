@@ -43,6 +43,15 @@ enum ReadOnlyReason {
 
   /// [SizeClass.huge]. M4 의 대용량 보기 전까지는 알린 뒤 읽기 전용 편집기로 연다.
   tooLarge,
+
+  /// 파일에 쓸 권한이 없다 (F-08). 풀어서 고칠 수 있지만 저장은 다른 이름으로 해야 한다.
+  noPermission,
+
+  /// 사용자가 직접 잠갔다 (F-08).
+  locked;
+
+  /// 사용자가 풀 수 있는 이유인지. 나머지(바이너리·해석 실패·긴 줄·큰 파일)는 고치면 원래 바이트를 되살릴 수 없거나 편집기가 버티지 못한다.
+  bool get canUnlock => this == noPermission || this == locked;
 }
 
 class LoadedDocument {
@@ -51,10 +60,14 @@ class LoadedDocument {
     required this.decoded,
     required this.byteLength,
     required this.modified,
+    this.writable = true,
   });
 
   final String path;
   final DecodedText decoded;
+
+  /// 열 때 쓸 수 있었는지 (F-08).
+  final bool writable;
   final int byteLength;
 
   /// 외부 변경 감지(F-06)의 기준.
@@ -78,6 +91,7 @@ class LoadedDocument {
     }
     if (sizeClass == SizeClass.huge) return ReadOnlyReason.tooLarge;
     if (decoded.lines.longestLine > DocumentLimits.hugeLine) return ReadOnlyReason.lineTooLong;
+    if (!writable) return ReadOnlyReason.noPermission;
     return null;
   }
 }
@@ -102,7 +116,32 @@ Future<LoadedDocument> readDocument(
   } else {
     decoded = decodeText(await file.readAsBytes(), encoding: encoding, defaultLineEnding: defaultLineEnding);
   }
-  return LoadedDocument(path: path, decoded: decoded, byteLength: stat.size, modified: stat.modified);
+  return LoadedDocument(
+    path: path,
+    decoded: decoded,
+    byteLength: stat.size,
+    modified: stat.modified,
+    writable: await _canWrite(file),
+  );
+}
+
+/// 쓰기로 열 수 있는지 본다 — 이어 쓰기로 열었다 닫기만 하고 아무것도 쓰지 않는다 (파일도 수정 시각도 그대로).
+/// 권한이 없거나, Windows 의 읽기 전용 속성이거나, 다른 프로그램이 잠갔으면 false (어느 쪽이든 저장이 안 된다).
+Future<bool> _canWrite(File file) async {
+  try {
+    final raf = await file.open(mode: FileMode.append);
+    await raf.close();
+    return true;
+  } on FileSystemException {
+    return false;
+  }
+}
+
+/// 권한 때문에 실패했는지 (EPERM, EACCES, EROFS, Windows 의 ERROR_ACCESS_DENIED).
+bool isPermissionDenied(Object error) {
+  final code = error is FileSystemException ? error.osError?.errorCode : null;
+  if (code == null) return false;
+  return Platform.isWindows ? code == 5 : (code == 1 || code == 13 || code == 30);
 }
 
 sealed class SaveResult {

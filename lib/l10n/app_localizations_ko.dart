@@ -944,4 +944,19 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get menuBlockRight => '블록 선택 오른쪽으로 넓히기';
+
+  @override
+  String get menuToggleReadOnly => '읽기 전용 켜기·끄기';
+
+  @override
+  String get readOnlyNoPermission =>
+      '쓰기 권한이 없는 파일입니다. 눌러서 고칠 수 있게 할 수 있지만 저장은 다른 이름으로 하세요.';
+
+  @override
+  String get readOnlyLocked => '직접 읽기 전용으로 잠갔습니다. 눌러서 풀기.';
+
+  @override
+  String saveDenied(String name) {
+    return '$name 에 저장할 권한이 없습니다. 다른 이름으로 저장하세요.';
+  }
 }

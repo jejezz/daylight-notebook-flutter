@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/text/brackets.dart';
+import 'indent_guides.dart';
 
 class BracketHighlight extends StatelessWidget {
   const BracketHighlight({
@@ -64,7 +65,7 @@ class _BracketPainter extends CustomPainter {
     final pair = _pair;
     final paragraphs = indicator.value?.paragraphs;
     if (pair == null || paragraphs == null) return;
-    final scroll = horizontal.hasClients ? horizontal.offset : 0.0;
+    final scroll = horizontalOffset(horizontal);
     final fill = Paint()..color = color.withValues(alpha: 0.22);
     final stroke = Paint()
       ..color = color.withValues(alpha: 0.6)

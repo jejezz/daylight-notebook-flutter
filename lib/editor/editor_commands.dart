@@ -44,6 +44,7 @@ abstract final class CommandIds {
   static const constantCase = 'edit.constantCase';
   static const formatDocument = 'edit.formatDocument';
   static const goToMatchingBracket = 'edit.goToMatchingBracket';
+  static const toggleReadOnly = 'edit.toggleReadOnly';
   static const blockUp = 'edit.blockSelectUp';
   static const blockDown = 'edit.blockSelectDown';
   static const blockLeft = 'edit.blockSelectLeft';
@@ -287,6 +288,13 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuConstantCase,
       enabled: editable,
       run: () => withDoc((d) => changeCaseIn(d, TextCase.constant)),
+    ),
+    // 읽기 전용 켜기·끄기 (F-08).
+    Command(
+      id: CommandIds.toggleReadOnly,
+      label: (l) => l.menuToggleReadOnly,
+      enabled: doc != null && doc.canToggleReadOnly,
+      run: () => withDoc((d) => d.toggleReadOnly()),
     ),
     // 짝 괄호로 (S-07): VS Code 의 ⌘⇧\, Windows·Linux 는 Notepad++ 의 Ctrl+B 도.
     Command(

@@ -960,4 +960,19 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get menuBlockRight => 'Extend Block Right';
+
+  @override
+  String get menuToggleReadOnly => 'Toggle Read-Only';
+
+  @override
+  String get readOnlyNoPermission =>
+      'You don\'t have permission to write this file. Click to edit it anyway, then save it under another name.';
+
+  @override
+  String get readOnlyLocked => 'Locked as read-only. Click to unlock.';
+
+  @override
+  String saveDenied(String name) {
+    return 'No permission to save $name. Save it under another name.';
+  }
 }

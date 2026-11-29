@@ -322,6 +322,17 @@ class EditorDocument extends ChangeNotifier {
 
   TextFormat format;
   ReadOnlyReason? readOnly;
+
+  /// 읽기 전용을 켜고 끌 수 있는지 (F-08): 고칠 수 있는 문서이거나, 풀 수 있는 이유로 읽기 전용일 때.
+  bool get canToggleReadOnly => readOnly == null || readOnly!.canUnlock;
+
+  /// 직접 잠그거나 푼다. 쓰기 권한이 없는 파일도 풀 수 있다 (저장은 다른 이름으로).
+  void toggleReadOnly() {
+    if (!canToggleReadOnly) return;
+    readOnly = readOnly == null ? ReadOnlyReason.locked : null;
+    notifyListeners();
+  }
+
   bool mixedLineEndings;
   bool longLines;
   DateTime? diskModified;
@@ -491,7 +502,8 @@ class EditorDocument extends ChangeNotifier {
   void reloadFrom(LoadedDocument loaded) {
     controller.text = loaded.text;
     format = loaded.format;
-    readOnly = loaded.readOnly;
+    // 직접 잠근 것은 다시 읽어도 남긴다.
+    readOnly = readOnly == ReadOnlyReason.locked && loaded.readOnly == null ? ReadOnlyReason.locked : loaded.readOnly;
     mixedLineEndings = loaded.decoded.lines.mixed;
     longLines = loaded.hasLongLines;
     encodingConfident = loaded.decoded.confident;

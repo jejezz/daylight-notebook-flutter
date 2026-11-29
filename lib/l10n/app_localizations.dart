@@ -1625,6 +1625,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'블록 선택 오른쪽으로 넓히기'**
   String get menuBlockRight;
+
+  /// No description provided for @menuToggleReadOnly.
+  ///
+  /// In ko, this message translates to:
+  /// **'읽기 전용 켜기·끄기'**
+  String get menuToggleReadOnly;
+
+  /// No description provided for @readOnlyNoPermission.
+  ///
+  /// In ko, this message translates to:
+  /// **'쓰기 권한이 없는 파일입니다. 눌러서 고칠 수 있게 할 수 있지만 저장은 다른 이름으로 하세요.'**
+  String get readOnlyNoPermission;
+
+  /// No description provided for @readOnlyLocked.
+  ///
+  /// In ko, this message translates to:
+  /// **'직접 읽기 전용으로 잠갔습니다. 눌러서 풀기.'**
+  String get readOnlyLocked;
+
+  /// No description provided for @saveDenied.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 에 저장할 권한이 없습니다. 다른 이름으로 저장하세요.'**
+  String saveDenied(String name);
 }
 
 class _AppLocalizationsDelegate

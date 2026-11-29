@@ -490,5 +490,9 @@
   "menuBlockUp": "Extend Block Up",
   "menuBlockDown": "Extend Block Down",
   "menuBlockLeft": "Extend Block Left",
-  "menuBlockRight": "Extend Block Right"
+  "menuBlockRight": "Extend Block Right",
+  "menuToggleReadOnly": "Toggle Read-Only",
+  "readOnlyNoPermission": "You don't have permission to write this file. Click to edit it anyway, then save it under another name.",
+  "readOnlyLocked": "Locked as read-only. Click to unlock.",
+  "saveDenied": "No permission to save {name}. Save it under another name."
 }

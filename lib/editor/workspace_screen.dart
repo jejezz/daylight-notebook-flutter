@@ -242,7 +242,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
         ReadOnlyReason.undecodable => _l10n.readOnlyUndecodable,
         ReadOnlyReason.lineTooLong => _l10n.readOnlyLineTooLong,
         ReadOnlyReason.tooLarge => _l10n.readOnlyTooLarge,
-        null => null,
+        ReadOnlyReason.noPermission => _l10n.readOnlyNoPermission,
+        ReadOnlyReason.locked || null => null,
       };
       if (notice != null && mounted) _snack(notice);
     } on FileSystemException catch (e) {
@@ -281,6 +282,20 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
           return false;
       }
     } on SaveException catch (e) {
+      if (!mounted) return false;
+      if (isPermissionDenied(e.cause)) {
+        // 쓰기 권한이 없다 (F-08): 다른 이름으로 저장하게 한다.
+        ScaffoldMessenger.of(context)
+          ..hideCurrentSnackBar()
+          ..showSnackBar(
+            SnackBar(
+              content: Text(_l10n.saveDenied(path.split(RegExp(r'[/\\]')).last)),
+              duration: const Duration(seconds: 8),
+              action: SnackBarAction(label: _l10n.menuSaveAs, onPressed: () => unawaited(_save(doc, saveAs: true))),
+            ),
+          );
+        return false;
+      }
       _error(_l10n.saveFailed(_describe(e.cause)), e);
       return false;
     }
@@ -911,6 +926,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     onLanguage: doc.chooseLanguage,
     onEncoding: (action) => _onEncoding(doc, action),
     onLineEnding: (ending) => doc.changeFormat(doc.format.copyWith(lineEnding: ending)),
+    onToggleReadOnly: doc.toggleReadOnly,
     onIndent: (action) {
       switch (action) {
         case UseIndent(:final style):
@@ -1187,14 +1203,15 @@ class _EditorView extends StatelessWidget {
         },
       ),
     );
-    // 단어 자동 완성 (E-08): 설정이 켜져 있고, 고칠 수 있는 보통 크기 문서에서.
-    if ((settings?.wordCompletion ?? true) && normal && document.readOnly == null) {
-      return CodeAutocomplete(
-        viewBuilder: wordCompletionView,
-        promptsBuilder: WordPromptsBuilder(document),
-        child: view,
-      );
-    }
-    return view;
+    // 단어 자동 완성 (E-08): 설정이 켜져 있고, 고칠 수 있는 보통 크기 문서에서. 감싸기는 늘 한다 — 조건에 따라 감쌌다
+    // 말았다 하면 위젯 모양이 바뀌어 편집기가 새로 만들어진다 (읽기 전용을 켜고 끌 때 그리는 도중 오류가 났다).
+    return CodeAutocomplete(
+      viewBuilder: wordCompletionView,
+      promptsBuilder: WordPromptsBuilder(
+        document,
+        enabled: (settings?.wordCompletion ?? true) && normal && document.readOnly == null,
+      ),
+      child: view,
+    );
   }
 }

@@ -144,7 +144,7 @@ class _GuidePainter extends CustomPainter {
       _unitFor = codeLines;
       _unit = detectIndentUnit(_firstLines(codeLines));
     }
-    final scroll = horizontal.hasClients ? horizontal.offset : 0.0;
+    final scroll = horizontalOffset(horizontal);
     final step = _unit * charWidth;
     final paint = Paint()..strokeWidth = 1.2;
     final count = codeLines.length;
@@ -170,4 +170,12 @@ class _GuidePainter extends CustomPainter {
       old.editing != editing ||
       old.indicator != indicator ||
       old.colors != colors;
+}
+
+/// 가로 스크롤 위치. 편집기를 고칠 수 있게↔읽기 전용으로 바꾸는 순간 한 프레임 동안 스크롤 보기가 둘 붙어 있어
+/// [ScrollController.offset] 이 assert 로 멈춘다 — 그때는 마지막에 붙은 것을 쓴다.
+double horizontalOffset(ScrollController c) {
+  final positions = c.positions;
+  if (positions.isEmpty) return 0;
+  return positions.last.pixels;
 }

@@ -11,13 +11,17 @@ import 'editor_document.dart';
 
 /// 낱말 [minPrefix] 자 이상을 쓰면 제안한다.
 class WordPromptsBuilder implements CodeAutocompletePromptsBuilder {
-  WordPromptsBuilder(this.document, {this.minPrefix = 2});
+  WordPromptsBuilder(this.document, {this.minPrefix = 2, this.enabled = true});
 
   final EditorDocument document;
   final int minPrefix;
 
+  /// 꺼져 있으면 아무것도 제안하지 않는다 (설정, 큰 파일, 읽기 전용).
+  final bool enabled;
+
   @override
   CodeAutocompleteEditingValue? build(BuildContext context, CodeLine codeLine, CodeLineSelection selection) {
+    if (!enabled) return null;
     final prefix = wordBefore(codeLine.text, selection.extentOffset);
     if (prefix == null || prefix.length < minPrefix) return null;
     final words = document.words.complete(prefix);

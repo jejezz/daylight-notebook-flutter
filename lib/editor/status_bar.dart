@@ -58,6 +58,7 @@ class StatusBar extends StatelessWidget {
     required this.onEncoding,
     required this.onLineEnding,
     this.onIndent,
+    this.onToggleReadOnly,
     this.onPosition,
     this.zoomPercent,
     this.onResetZoom,
@@ -70,6 +71,9 @@ class StatusBar extends StatelessWidget {
 
   /// 들여쓰기 칸의 메뉴 (E-05). 없으면 칸을 보이지 않는다.
   final ValueChanged<IndentAction>? onIndent;
+
+  /// 읽기 전용 표시를 누르면 (풀 수 있는 이유일 때) 켜고 끈다 (F-08).
+  final VoidCallback? onToggleReadOnly;
 
   /// 위치를 누르면 줄 이동 (S-05).
   final VoidCallback? onPosition;
@@ -121,7 +125,13 @@ class StatusBar extends StatelessWidget {
                     child: _Cell(child: Text('$percent%', key: const ValueKey('status-zoom'))),
                   ),
                 ),
-              if (doc.readOnly != null) _Badge(l10n.statusReadOnly, tooltip: _readOnlyReason(l10n, doc.readOnly!)),
+              if (doc.readOnly != null)
+                _Badge(
+                  l10n.statusReadOnly,
+                  key: const ValueKey('status-read-only'),
+                  tooltip: _readOnlyReason(l10n, doc.readOnly!),
+                  onTap: doc.readOnly!.canUnlock ? onToggleReadOnly : null,
+                ),
               if (_large(doc)) _Badge(l10n.statusLargeFile, tooltip: l10n.statusLargeFileTooltip),
               if (onIndent != null) _indent(l10n, doc),
               _language(l10n, doc),
@@ -261,6 +271,8 @@ class StatusBar extends StatelessWidget {
     ReadOnlyReason.undecodable => l10n.readOnlyUndecodable,
     ReadOnlyReason.lineTooLong => l10n.readOnlyLineTooLong,
     ReadOnlyReason.tooLarge => l10n.readOnlyTooLarge,
+    ReadOnlyReason.noPermission => l10n.readOnlyNoPermission,
+    ReadOnlyReason.locked => l10n.readOnlyLocked,
   };
 }
 
@@ -336,23 +348,25 @@ class _Cell extends StatelessWidget {
 }
 
 class _Badge extends StatelessWidget {
-  const _Badge(this.text, {required this.tooltip});
+  const _Badge(this.text, {super.key, required this.tooltip, this.onTap});
 
   final String text;
   final String tooltip;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final badge = Container(
+      margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(color: scheme.tertiaryContainer, borderRadius: BorderRadius.circular(4)),
+      child: Text(text, style: TextStyle(color: scheme.onTertiaryContainer, fontSize: 11)),
+    );
     return Tooltip(
       message: tooltip,
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: AppSpacing.xs, vertical: 4),
-        padding: const EdgeInsets.symmetric(horizontal: 6),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(color: scheme.tertiaryContainer, borderRadius: BorderRadius.circular(4)),
-        child: Text(text, style: TextStyle(color: scheme.onTertiaryContainer, fontSize: 11)),
-      ),
+      child: onTap == null ? badge : InkWell(onTap: onTap, child: badge),
     );
   }
 }
