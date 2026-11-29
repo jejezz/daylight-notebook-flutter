@@ -42,6 +42,15 @@ swift tool/perf/startup_macos.swift "build/macos/Build/Products/Release/Daylight
 | 첫 실행 (콜드) | 520 ms | 147 MB |
 | 이어서 5회 | 227–235 ms (중앙 230 ms) | 147–148 MB |
 
+M3 뒤 다시 (2026-11-29, `db9b1e3`, 뷰어 일곱 개·`flutter_svg` 를 더한 뒤, Skia — 결정 19). 앱 68.7 MB (M0 59 MB).
+
+| | 실행 → 창 | 3초 뒤 RSS |
+|---|---|---|
+| 첫 실행 (새로 빌드한 바이너리) | 742 ms | 128 MB |
+| 이어서 5회 | 230–259 ms (중앙 240 ms) | 128 MB |
+
+뷰어는 등록만 하고 처음 그릴 때 준비하므로 시작 시간은 그대로다 (M3 완료 조건). 빈 창 메모리는 Skia 로 바꾼 뒤의 125 MB 에서 3 MB 늘었다.
+
 실행 중일 때 `open -a` (Finder 가 보내는 것과 같은 요청)로 파일을 열어 그 문서의 첫 프레임까지. 성능 도구의 `open=` 모드가 실제 앱과 같은 열기 채널(`AppDelegate` → `OpenRequests`)을 쓴다.
 
 ```bash
