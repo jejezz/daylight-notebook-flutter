@@ -71,4 +71,17 @@ dart compile exe bin/bench.dart -o build/bench.exe
   - 감지 표본을 늘린다.
 - 저장 전에 표현할 수 없는 글자를 검사해 알린다 (`cp949Encode` 의 `failedAt`).
 
+### Windows 에서 앱의 변환표를 Win32 949 와 견줌 (2026-11-30)
+
+`lib/core/document/cp949.dart` 의 결과를 `MultiByteToWideChar(949, MB_ERR_INVALID_CHARS)`·`WideCharToMultiByte(949, WC_NO_BEST_FIT_CHARS)` 와 모두 비교했다: 1바이트 256개, 첫 바이트 80–FF 의 2바이트 조합 32,768개, BMP 의 모든 글자(서로게이트 제외).
+
+| 범위 | 결과 |
+|---|---|
+| 사용자 정의 영역 188자 (`C9`·`FE` + A1–FE ↔ U+E000–E0BB) | **해석·인코딩 모두 같다** (결정 14 확인) |
+| 그 밖의 2바이트 글자 | 같다 |
+| 바이트 `80` | Win32 는 U+0080 으로 읽고 쓴다. 앱은 해석 실패 (뒤에 아무 바이트가 와도) |
+| 글자 U+F8F7 | Win32 는 `FF` 로 쓴다 (그 바이트를 다시 읽지는 못한다). 앱은 표현 못 하는 글자 |
+
+남은 두 가지는 글에 쓰이지 않는 값이라 그대로 둔다. 앱은 해석하지 못한 글을 읽기 전용으로 열어 바이트를 잃지 않는다.
+
 옮김 (2026-11-29): 변환표·감지는 `lib/core/document/` (`cp949.dart`, `text_codec.dart`), 생성기는 `tool/encoding/gen_cp949_table.py`. 이 폴더의 시험 도구는 비교용으로 남긴다.
