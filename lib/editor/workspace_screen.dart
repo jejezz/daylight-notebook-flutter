@@ -8,6 +8,7 @@ import 'dart:io';
 
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
@@ -15,6 +16,7 @@ import 'package:re_editor/re_editor.dart';
 import '../app_identity.dart';
 import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
+import '../core/platform/file_paths.dart';
 import '../core/platform/open_requests.dart';
 import '../core/platform/open_target.dart';
 import '../core/platform/shell_actions.dart';
@@ -237,14 +239,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   Future<void> _onOpenRequest(List<String> args) async {
     for (final target in args.map(OpenTarget.parse)) {
       if (!mounted) return;
+      // 명령줄의 경로는 상대 경로이거나 `/` 가 섞여 올 수 있다. 세션·최근 파일에 남기 전에 맞춘다.
+      final path = canonicalPath(target.path);
       final line = target.line;
       if (line == null) {
-        await _openAll([(path: target.path, folder: false)]);
+        await _openAll([(path: path, folder: false)]);
         continue;
       }
-      await _openPath(target.path);
+      await _openPath(path);
       final doc = _ws.active;
-      if (!mounted || doc == null || doc.path != target.path) continue;
+      final opened = doc?.path;
+      if (!mounted || doc == null || opened == null || !samePath(opened, path)) continue;
       _selectAt(doc, line - 1, (target.column ?? 1) - 1, 0);
     }
     await widget.bringToFront?.call();
@@ -764,7 +769,9 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     }
     if (!mounted) return;
     final doc = _ws.active;
-    if (doc == null || (open != null ? doc != open : doc.path != file.path)) return;
+    if (doc == null) return;
+    final opened = doc.path;
+    if (open != null ? doc != open : opened == null || !samePath(opened, file.path)) return;
     _selectAt(doc, line, column, length);
   }
 
@@ -781,7 +788,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     WidgetsBinding.instance.addPostFrameCallback((_) => c.makeCursorCenterIfInvisible());
   }
 
-  static bool get _mac => Platform.isMacOS;
+  static bool get _mac => defaultTargetPlatform == TargetPlatform.macOS;
 
   /// 지금 할 수 있는 명령을 메뉴 막대에 올린다. 탭·문서·최근 파일이 바뀔 때마다 부른다.
   void _publishMenus() {

@@ -69,4 +69,18 @@ void main() {
     final g = File('${root.path}/u16.txt')..writeAsBytesSync(units);
     expect((await run(g, const SearchQuery('찾기'), e: TextEncoding.utf16le)).$1, [const HugeHit(1, 2, 2)]);
   });
+
+  test('stopping the search leaves the file free to delete (Windows locks a file a dead isolate held)', () async {
+    final f = File('${root.path}/big.log')..writeAsStringSync('a line of a log file\n' * 2000000); // 40 MB
+    final stop = await searchHugeFile(
+      f.path,
+      encoding: TextEncoding.utf8,
+      query: const SearchQuery('absent'),
+      onProgress: (_) {},
+    );
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    stop();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    f.deleteSync();
+  });
 }

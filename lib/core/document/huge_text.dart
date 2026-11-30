@@ -47,6 +47,23 @@ class LineIndex {
 
 typedef _IndexMessage = ({List<int> checkpoints, int lines, int bytes, int end, bool done});
 
+/// [position] 부터 [count] 바이트까지 읽고 파일을 바로 닫는다 (색인·찾기 isolate 용).
+///
+/// 그 isolate 들은 도중에 멈춘다(`kill`). 파일을 쥔 채 죽으면 Windows 에서는 앱이 끝날 때까지 잠겨 지우거나 이름을
+/// 바꿀 수 없다. 그래서 파일은 한 번 읽는 동안에만 열고, 일은 `beforeNextEvent` 로 읽기 사이([yieldToKill])에서만 멈춘다.
+Uint8List readChunkSync(String path, int position, int count) {
+  final file = File(path).openSync();
+  try {
+    file.setPositionSync(position);
+    return file.readSync(count);
+  } finally {
+    file.closeSync();
+  }
+}
+
+/// 이벤트 루프에 한 번 돌아간다: 멈추라는 요청이 와 있으면 isolate 가 여기서 끝난다.
+Future<void> yieldToKill() => Future<void>.delayed(Duration.zero);
+
 /// [path] 의 줄을 다른 isolate 에서 색인한다. [onProgress] 는 화면 쪽 isolate 에서 불린다. [start] 는 BOM 뒤.
 /// [resume] 이면 [index] 가 닿은 곳([LineIndex.endOffset])부터 이어서 센다 — 파일이 늘었을 때 (로그 따라가기, W-08).
 /// 돌려준 함수를 부르면 멈춘다.
@@ -85,7 +102,7 @@ Future<void Function()> indexLines(
     if (m.done) port.close();
   });
   return () {
-    isolate.kill(priority: Isolate.immediate);
+    isolate.kill(priority: Isolate.beforeNextEvent);
     port.close();
   };
 }
@@ -93,20 +110,20 @@ Future<void Function()> indexLines(
 typedef _IndexJob = ({SendPort send, String path, int start, int firstLine, int unit, bool bigEndian, int every});
 
 /// 색인 isolate 의 일. 받은 값만 쓴다 (화면 쪽의 포트·객체를 잡지 않게 맨 위 함수로).
-void _indexInIsolate(_IndexJob job) {
+Future<void> _indexInIsolate(_IndexJob job) async {
   final send = job.send;
   final every = job.every;
-  final file = File(job.path).openSync();
+  var pos = job.start;
+  var lines = job.firstLine;
+  var pending = <int>[];
+  var lastSent = DateTime.now();
+  const chunk = 4 * 1024 * 1024;
   try {
-    final length = file.lengthSync();
-    var pos = job.start;
-    var lines = job.firstLine;
-    var pending = <int>[];
-    var lastSent = DateTime.now();
-    const chunk = 4 * 1024 * 1024;
-    file.setPositionSync(pos);
+    // 시작할 때의 길이까지만 센다. 그 뒤에 늘어난 끝은 이어서 색인한다.
+    final length = File(job.path).lengthSync();
     while (pos < length) {
-      final buf = file.readSync(chunk);
+      await yieldToKill();
+      final buf = readChunkSync(job.path, pos, chunk);
       if (buf.isEmpty) break;
       final n = buf.length;
       if (job.unit == 1) {
@@ -133,10 +150,10 @@ void _indexInIsolate(_IndexJob job) {
         lastSent = now;
       }
     }
-    send.send((checkpoints: pending, lines: lines, bytes: pos - job.start, end: pos, done: true));
-  } finally {
-    file.closeSync();
+  } on FileSystemException {
+    // 그새 지워졌거나 읽을 수 없게 됐다: 센 데까지로 끝낸다.
   }
+  send.send((checkpoints: pending, lines: lines, bytes: pos - job.start, end: pos, done: true));
 }
 
 /// 보이는 줄을 쪽 단위로 읽어 기억한다 (hex_source.dart 와 같은 방식).

@@ -7,6 +7,8 @@ import 'package:daylight_notebook/core/search/glob.dart';
 import 'package:daylight_notebook/core/search/search_query.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/temp_dir.dart';
+
 void main() {
   group('globs', () {
     test('names, extensions, paths and **', () {
@@ -25,7 +27,7 @@ void main() {
   group('folder search', () {
     late Directory root;
     setUp(() => root = Directory.systemTemp.createTempSync('dn_search_'));
-    tearDown(() => root.deleteSync(recursive: true));
+    tearDown(() => deleteTempDir(root));
 
     void write(String relative, List<int> bytes) {
       final f = File('${root.path}/$relative');

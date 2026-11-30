@@ -6,10 +6,13 @@ import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
 import 'package:daylight_notebook/viewers/huge_text_view.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
+
+import '../support/temp_dir.dart';
 
 void main() {
   late Directory root;
@@ -32,7 +35,7 @@ void main() {
     sink.writeStringSync(buf.toString());
     sink.closeSync();
   });
-  tearDownAll(() => root.deleteSync(recursive: true));
+  tearDownAll(() => deleteTempDir(root));
 
   setUp(() => ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false));
   tearDown(() => ws.dispose());
@@ -91,7 +94,9 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.shiftLeft);
     await tester.pump();
-    final mod = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+    final mod = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
     await tester.sendKeyDownEvent(mod);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyC);
     await tester.sendKeyUpEvent(mod);

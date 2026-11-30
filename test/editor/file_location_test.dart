@@ -6,6 +6,7 @@ import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
 import 'package:flutter/gestures.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -127,7 +128,7 @@ void main() {
     expect(find.text('단축키 목록'), findsWidgets);
     expect(find.text('파일'), findsOneWidget);
     expect(find.textContaining('다른 이름으로 저장'), findsOneWidget);
-    final mac = Platform.isMacOS;
+    final mac = defaultTargetPlatform == TargetPlatform.macOS;
     expect(find.text(mac ? '⇧⌘S' : 'Ctrl+Shift+S'), findsOneWidget);
     await tester.enterText(find.byKey(const ValueKey('shortcuts-search')), '줄 선택');
     await settle(tester);

@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/backup.dart';
@@ -194,8 +195,9 @@ void main() {
 
   test('a session without a top line centres the cursor as before; a top line past the end is clamped', () async {
     File(p('s.txt')).writeAsStringSync('a\nb\nc');
-    File(p('session.json'))
-        .writeAsStringSync('{"version":1,"active":0,"tabs":[{"id":"x","path":"${p('s.txt')}","line":2,"column":0}]}');
+    File(p('session.json')).writeAsStringSync(
+      '{"version":1,"active":0,"tabs":[{"id":"x","path":${jsonEncode(p('s.txt'))},"line":2,"column":0}]}',
+    );
     final a = Run(root);
     await a.keeper.restore();
     expect(a.workspace.documents.single.restoreTopLine, isNull);
@@ -203,7 +205,7 @@ void main() {
     a.kill();
 
     File(p('session.json')).writeAsStringSync(
-      '{"version":1,"active":0,"tabs":[{"id":"x","path":"${p('s.txt')}","line":0,"column":0,"top":99}]}',
+      '{"version":1,"active":0,"tabs":[{"id":"x","path":${jsonEncode(p('s.txt'))},"line":0,"column":0,"top":99}]}',
     );
     final b = Run(root);
     await b.keeper.restore();
@@ -348,7 +350,7 @@ void main() {
       a.kill();
 
       File(p('session.json')).writeAsStringSync(
-        '{"version":1,"active":0,"tabs":[{"id":"x","path":"${p('main.dart')}","line":0,"column":0,"language":"klingon"}]}',
+        '{"version":1,"active":0,"tabs":[{"id":"x","path":${jsonEncode(p('main.dart'))},"line":0,"column":0,"language":"klingon"}]}',
       );
       final b = Run(root);
       await b.keeper.restore();

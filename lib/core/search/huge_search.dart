@@ -72,16 +72,15 @@ Future<void Function()> searchHugeFile(
     if (m.done) port.close();
   });
   return () {
-    isolate.kill(priority: Isolate.immediate);
+    isolate.kill(priority: Isolate.beforeNextEvent);
     port.close();
   };
 }
 
-void _search(_Job job) {
+Future<void> _search(_Job job) async {
   final encoding = TextEncoding.values.byName(job.encoding);
   final re = SearchQuery.fromJson(job.query).compile();
   final shape = newlineShape(encoding);
-  final file = File(job.path).openSync();
   var pending = <int>[]; // line, column, length 셋씩 (보내기 가볍게)
   var total = 0;
   var lastSent = DateTime.now();
@@ -95,11 +94,13 @@ void _search(_Job job) {
   }
 
   try {
-    file.setPositionSync(job.start);
+    var position = job.start;
     var carry = Uint8List(0);
     const chunk = 4 * 1024 * 1024;
     while (!truncated) {
-      final read = file.readSync(chunk);
+      await yieldToKill();
+      final read = readChunkSync(job.path, position, chunk);
+      position += read.length;
       final eof = read.isEmpty;
       scanned += read.length;
       // 이어 붙인 바이트에서 마지막 줄바꿈까지가 이번에 찾을 곳, 나머지는 다음으로.
@@ -152,10 +153,10 @@ void _search(_Job job) {
       if (DateTime.now().difference(lastSent) > const Duration(milliseconds: 100)) flush(done: false);
       if (eof) break;
     }
-    flush(done: true);
-  } finally {
-    file.closeSync();
+  } on FileSystemException {
+    // 그새 지워졌거나 읽을 수 없게 됐다: 찾은 데까지로 끝낸다.
   }
+  flush(done: true);
 }
 
 /// [bytes] 의 마지막 줄바꿈 바로 뒤 자리. 없으면 0.

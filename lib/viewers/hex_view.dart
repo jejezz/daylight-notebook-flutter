@@ -6,8 +6,8 @@
 // 바이트(4D 5A) 또는 글로 찾기(⌘F·Ctrl+F 가 그 칸으로) — 찾기는 다른 isolate 에서 지금 위치 다음부터 돌아서 찾는다.
 
 import 'dart:async';
-import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -113,7 +113,7 @@ class _HexViewState extends State<HexView> {
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
     final keys = HardwareKeyboard.instance;
-    final mod = Platform.isMacOS ? keys.isMetaPressed : keys.isControlPressed;
+    final mod = defaultTargetPlatform == TargetPlatform.macOS ? keys.isMetaPressed : keys.isControlPressed;
     final k = event.logicalKey;
     if (mod && k == LogicalKeyboardKey.keyF) {
       _findFocus.requestFocus();

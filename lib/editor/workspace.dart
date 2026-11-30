@@ -16,6 +16,7 @@ import '../core/document/image_kind.dart';
 import '../core/document/safe_write.dart';
 import '../core/document/text_codec.dart';
 import '../core/document/text_format.dart';
+import '../core/platform/file_paths.dart';
 import '../core/session/recent_files.dart';
 import 'compare_data.dart';
 import 'huge_file.dart';
@@ -185,7 +186,7 @@ class Workspace extends ChangeNotifier {
 
   /// [path] 를 연다. 이미 열려 있으면 그 탭으로 간다. 읽기 실패는 [FileSystemException].
   Future<EditorDocument> open(String path) async {
-    final existing = _documents.indexWhere((d) => d.path == path);
+    final existing = _documents.indexWhere((d) => d.path != null && samePath(d.path!, path));
     if (existing >= 0) {
       activate(existing);
       return _documents[existing];

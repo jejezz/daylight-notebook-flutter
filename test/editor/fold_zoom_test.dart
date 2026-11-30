@@ -10,6 +10,7 @@ import 'package:daylight_notebook/editor/status_bar.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -141,7 +142,9 @@ void main() {
     Future<void> settle(WidgetTester tester) => tester.pump(const Duration(milliseconds: 300));
 
     Future<void> press(WidgetTester tester, LogicalKeyboardKey key, {bool alt = false, bool shift = false}) async {
-      final mod = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+      final mod = defaultTargetPlatform == TargetPlatform.macOS
+          ? LogicalKeyboardKey.metaLeft
+          : LogicalKeyboardKey.controlLeft;
       final modifiers = [if (alt) LogicalKeyboardKey.altLeft else mod, if (shift) LogicalKeyboardKey.shiftLeft];
       for (final m in modifiers) {
         await tester.sendKeyDownEvent(m);

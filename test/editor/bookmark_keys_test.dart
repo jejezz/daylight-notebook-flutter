@@ -5,6 +5,7 @@ import 'package:daylight_notebook/editor/editor_settings.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -37,7 +38,9 @@ void main() {
     doc.controller.selection = const CodeLineSelection.collapsed(index: 2, offset: 1);
     await tester.pump();
 
-    final mod = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+    final mod = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
     await tester.sendKeyDownEvent(mod);
     await tester.sendKeyEvent(LogicalKeyboardKey.f2);
     await tester.sendKeyUpEvent(mod);

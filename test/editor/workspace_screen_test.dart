@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -26,9 +28,9 @@ void main() {
     );
     openPath = savePath = clipboard = null;
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> pump(WidgetTester tester) async {
@@ -148,7 +150,9 @@ void main() {
     await settle(tester);
     await tester.tap(find.widgetWithText(FilledButton, '저장'));
     // 대화상자가 닫히는 프레임을 그린 뒤, 실제 파일 쓰기는 실제 시간으로 기다린다.
-    for (var i = 0; i < 50 && !ws.isEmpty; i++) {
+    // 최근 파일 목록 쓰기까지 끝나야 임시 폴더를 지울 수 있다.
+    final recent = File('${root.path}/recent.json');
+    for (var i = 0; i < 100 && (!ws.isEmpty || !recent.existsSync()); i++) {
       await settle(tester);
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
     }

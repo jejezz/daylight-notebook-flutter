@@ -11,6 +11,7 @@
 import 'dart:async';
 import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -507,7 +508,7 @@ class _HugeTextViewState extends State<HugeTextView> {
   KeyEventResult _onKey(FocusNode node, KeyEvent event) {
     if (event is! KeyDownEvent && event is! KeyRepeatEvent) return KeyEventResult.ignored;
     final keys = HardwareKeyboard.instance;
-    final mod = Platform.isMacOS ? keys.isMetaPressed : keys.isControlPressed;
+    final mod = defaultTargetPlatform == TargetPlatform.macOS ? keys.isMetaPressed : keys.isControlPressed;
     final k = event.logicalKey;
     if (mod && k == LogicalKeyboardKey.keyF) {
       _findFocus.requestFocus();

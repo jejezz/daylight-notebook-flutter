@@ -1,11 +1,13 @@
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/core/platform/file_paths.dart';
 import 'package:daylight_notebook/editor/editor_settings.dart';
 import 'package:daylight_notebook/editor/folder_search_panel.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -49,7 +51,9 @@ void main() {
   Future<void> settle(WidgetTester tester) => tester.pump(const Duration(milliseconds: 300));
 
   Future<void> shortcut(WidgetTester tester) async {
-    final mod = Platform.isMacOS ? LogicalKeyboardKey.metaLeft : LogicalKeyboardKey.controlLeft;
+    final mod = defaultTargetPlatform == TargetPlatform.macOS
+        ? LogicalKeyboardKey.metaLeft
+        : LogicalKeyboardKey.controlLeft;
     await tester.sendKeyDownEvent(mod);
     await tester.sendKeyDownEvent(LogicalKeyboardKey.shiftLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyF);
@@ -91,14 +95,14 @@ void main() {
     // lib/util.dart 가 main.dart 보다 먼저 (이름순 깊이 우선): 그 둘째 일치 줄을 누른다.
     await tester.tap(find.textContaining('final x = 1'));
     // 파일 읽기는 실제 입출력이다.
-    for (var i = 0; i < 30 && ws.active?.path != '${project.path}/lib/util.dart'; i++) {
+    for (var i = 0; i < 30 && ws.active?.path != canonicalPath('${project.path}/lib/util.dart'); i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }
     await settle(tester);
 
     final doc = ws.active!;
-    expect(doc.path, '${project.path}/lib/util.dart');
+    expect(doc.path, canonicalPath('${project.path}/lib/util.dart'));
     expect(doc.controller.selectedText, 'needle');
     expect(doc.controller.selection.extentIndex, 1);
 
@@ -172,7 +176,7 @@ void main() {
     // notes.md 는 결과에서 빼서 그대로 둔다. 목록이 패널보다 길어 먼저 모두 접는다.
     await tester.tap(find.byTooltip('모두 접기'));
     await settle(tester);
-    await tester.tap(find.byKey(ValueKey('folder-search-remove-${project.path}/notes.md')));
+    await tester.tap(find.byKey(ValueKey('folder-search-remove-${canonicalPath('${project.path}/notes.md')}')));
     await settle(tester);
     await tester.tap(find.byKey(const ValueKey('folder-search-replace-all')));
     await settle(tester);
@@ -180,7 +184,8 @@ void main() {
     expect(find.textContaining('열린 문서 1개'), findsOneWidget);
     expect(find.textContaining('디스크의 파일 1개'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('folder-replace-confirm')));
-    for (var i = 0; i < 50 && File('${project.path}/lib/util.dart').readAsStringSync().contains('needle'); i++) {
+    // 알림은 모든 파일을 바꾼 뒤에 나온다. 파일 내용만 보고 넘어가면 마무리(원본 복사본 지우기)보다 앞설 수 있다.
+    for (var i = 0; i < 100 && find.textContaining('3개를 바꿨습니다').evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));
       await tester.pump();
     }

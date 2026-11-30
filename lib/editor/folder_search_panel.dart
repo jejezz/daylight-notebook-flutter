@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
+import '../core/platform/file_paths.dart';
 import '../core/search/folder_replace.dart';
 import '../core/search/folder_search.dart';
 import '../core/search/glob.dart';
@@ -142,7 +143,7 @@ class FolderSearchController extends ChangeNotifier {
       if (root == null) {
         mine.add((doc, doc.path ?? _titleOf?.call(doc) ?? doc.id));
       } else if (doc.path case final path?) {
-        final relative = _relativeTo(root, path);
+        final relative = relativeWithin(root, path);
         if (relative != null && _passes(relative, include, exclude)) mine.add((doc, relative));
       }
     }
@@ -180,7 +181,7 @@ class FolderSearchController extends ChangeNotifier {
         exclude: this.exclude.text,
         skipPaths: {
           for (final (doc, _) in mine)
-            if (doc.path != null) File(doc.path!).absolute.path,
+            ?doc.path,
         },
       ),
     );
@@ -304,24 +305,18 @@ class FolderSearchController extends ChangeNotifier {
 
   static EditorDocument? _documentOf(Workspace ws, FileHits f) {
     for (final d in ws.documents) {
-      if (f.documentId != null ? d.id == f.documentId : d.path == f.path) return d;
+      if (f.documentId != null ? d.id == f.documentId : _isAt(d, f.path)) return d;
     }
     // 찾을 때는 편집기 글이었지만 그 뒤 같은 경로로 다시 열렸을 수 있다.
     if (f.documentId != null && f.path.isNotEmpty) {
       for (final d in ws.documents) {
-        if (d.path == f.path) return d;
+        if (_isAt(d, f.path)) return d;
       }
     }
     return null;
   }
 
-  /// [root] 안이면 상대 경로(구분자 `/`), 아니면 null.
-  static String? _relativeTo(String root, String path) {
-    final absolute = File(path).absolute.path;
-    final prefix = root.endsWith(Platform.pathSeparator) ? root : '$root${Platform.pathSeparator}';
-    if (!absolute.startsWith(prefix)) return null;
-    return absolute.substring(prefix.length).replaceAll(r'\', '/');
-  }
+  static bool _isAt(EditorDocument d, String path) => d.path != null && samePath(d.path!, path);
 
   /// 폴더 검색과 같은 규칙: 경로의 어느 폴더·파일이 제외에 맞으면 빼고, 포함 규칙이 있으면 파일이 맞아야 한다.
   static bool _passes(String relative, GlobSet include, GlobSet exclude) {

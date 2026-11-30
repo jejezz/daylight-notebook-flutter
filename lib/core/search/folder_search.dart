@@ -13,6 +13,7 @@ import 'dart:isolate';
 import '../document/document_io.dart';
 import '../document/text_codec.dart';
 import '../document/text_format.dart';
+import '../platform/file_paths.dart';
 import 'glob.dart';
 import 'search_query.dart';
 import 'text_search.dart';
@@ -155,7 +156,7 @@ class FolderSearch {
     port.listen(_onMessage);
     try {
       _isolate = await Isolate.spawn(_entry, (port.sendPort, query.toJson(), options.toJson()));
-      if (_finished) _isolate?.kill(priority: Isolate.immediate);
+      if (_finished) _kill();
     } on Object catch (e) {
       _finish(
         SearchDone(
@@ -183,10 +184,14 @@ class FolderSearch {
     }
   }
 
+  /// 파일 하나를 읽는 도중에는 죽이지 않는다: 쥔 채 죽으면 Windows 에서 그 파일이 앱이 끝날 때까지 잠긴다.
+  /// 검색 isolate 는 파일 사이에서 이벤트 루프에 돌아온다.
+  void _kill() => _isolate?.kill(priority: Isolate.beforeNextEvent);
+
   /// 멈춘다. 그때까지 받은 결과는 그대로이고, 취소됨으로 끝난다.
   void cancel() {
     if (_finished) return;
-    _isolate?.kill(priority: Isolate.immediate);
+    _kill();
     _finish(
       SearchDone(
         scanned: _last.scanned,
@@ -240,7 +245,7 @@ class FolderSearch {
 
 // ── isolate 안 ─────────────────────────────────────────────
 
-void _entry((SendPort, Map<String, Object>, Map<String, Object>) args) {
+Future<void> _entry((SendPort, Map<String, Object>, Map<String, Object>) args) async {
   final (out, q, o) = args;
   final query = SearchQuery.fromJson(q);
   final options = FolderSearchOptions.fromJson(o);
@@ -266,11 +271,12 @@ void _entry((SendPort, Map<String, Object>, Map<String, Object>) args) {
   } on FormatException catch (e) {
     return done(e.message);
   }
-  final root = Directory(options.root);
+  final root = Directory(canonicalPath(options.root));
   if (!root.existsSync()) return done('not found: ${options.root}');
   final include = GlobSet.parse(options.include);
   final exclude = GlobSet.parse(options.exclude);
-  final rootPath = root.absolute.path;
+  final rootPath = root.path;
+  final skip = {for (final p in options.skipPaths) pathKey(p)};
 
   String relativeOf(String path) {
     var r = path.length > rootPath.length ? path.substring(rootPath.length) : '';
@@ -315,7 +321,8 @@ void _entry((SendPort, Map<String, Object>, Map<String, Object>) args) {
   }
 
   // 깊이 우선, 이름순 (결과 순서가 실행마다 같게).
-  void walk(Directory dir) {
+  final sinceYield = Stopwatch()..start();
+  Future<void> walk(Directory dir) async {
     final List<FileSystemEntity> entries;
     try {
       entries = dir.listSync(followLinks: false)..sort((a, b) => a.path.compareTo(b.path));
@@ -329,10 +336,15 @@ void _entry((SendPort, Map<String, Object>, Map<String, Object>) args) {
       final relative = relativeOf(e.path);
       if (exclude.matches(name, relative)) continue;
       if (e is Directory) {
-        walk(e);
+        await walk(e);
       } else if (e is File) {
         if (!include.isEmpty && !include.matches(name, relative)) continue;
-        if (options.skipPaths.isNotEmpty && options.skipPaths.contains(e.absolute.path)) continue;
+        if (skip.isNotEmpty && skip.contains(pathKey(e.path))) continue;
+        // 멈추라는 요청을 받는 자리 (파일을 쥐고 있지 않을 때).
+        if (sinceYield.elapsedMilliseconds >= 10) {
+          await Future<void>.delayed(Duration.zero);
+          sinceYield.reset();
+        }
         searchFile(e, name, relative);
         if (progress.elapsedMilliseconds >= 100) {
           progress.reset();
@@ -342,6 +354,6 @@ void _entry((SendPort, Map<String, Object>, Map<String, Object>) args) {
     }
   }
 
-  walk(root);
+  await walk(root);
   done();
 }

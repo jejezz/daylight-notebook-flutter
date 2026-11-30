@@ -105,4 +105,13 @@ void main() {
     expect(await lines(s, [99, 100, 149]), ['a 99 more', 'a 100', 'a 149']);
     await s.close();
   });
+
+  test('stopping the index leaves the file free to delete (Windows locks a file a dead isolate held)', () async {
+    final f = File('${root.path}/big.log')..writeAsStringSync('a line of a log file\n' * 2000000); // 40 MB
+    final stop = await indexLines(f.path, LineIndex(), encoding: TextEncoding.utf8, onProgress: () {});
+    await Future<void>.delayed(const Duration(milliseconds: 20));
+    stop();
+    await Future<void>.delayed(const Duration(milliseconds: 500));
+    f.deleteSync();
+  });
 }
