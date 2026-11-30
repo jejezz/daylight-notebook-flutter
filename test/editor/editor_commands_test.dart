@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:daylight_notebook/core/text/convert.dart';
 import 'package:daylight_notebook/core/document/safe_write.dart';
 import 'package:daylight_notebook/editor/editor_commands.dart';
 import 'package:daylight_notebook/editor/editor_document.dart';
@@ -11,6 +12,8 @@ import 'package:daylight_notebook/l10n/app_localizations_ko.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+
+import '../support/temp_dir.dart';
 
 /// 화면 대신 불린 동작을 적는다.
 class FakeHost implements EditorCommandHost {
@@ -38,6 +41,14 @@ class FakeHost implements EditorCommandHost {
   void closeOthers(EditorDocument keep) => calls.add('closeOthers');
   @override
   void toggleWordWrap() => calls.add('wordWrap');
+  @override
+  bool get canFullScreen => true;
+  @override
+  void toggleFullScreen() => calls.add('fullScreen');
+  @override
+  void convert(EditorDocument doc, TextConversion conversion) => calls.add('convert ${conversion.name}');
+  @override
+  void showHashes(EditorDocument doc) => calls.add('hashes');
   @override
   void goToLine(EditorDocument doc) => calls.add('goToLine');
   @override
@@ -94,9 +105,9 @@ void main() {
     ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     host = FakeHost(ws);
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   group('registry', () {
@@ -220,7 +231,8 @@ void main() {
     test('every command but settings is in a menu (settings lives in the app menu)', () {
       final menus = buildEditorMenus(l10n, state());
       for (final c in editorCommands(host).all) {
-        if (c.id == CommandIds.settings) continue;
+        // 전체 화면은 macOS 창 메뉴의 OS 항목이 맡는다 (app_menu_bar.dart).
+        if (c.id == CommandIds.settings || c.id == CommandIds.toggleFullScreen) continue;
         expect(itemNamed(menus, c.label(l10n)), isNotNull, reason: c.id);
       }
     });

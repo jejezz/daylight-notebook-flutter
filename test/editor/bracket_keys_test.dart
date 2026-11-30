@@ -13,15 +13,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   testWidgets('the pair is painted without errors as the cursor moves; ⌘⇧\\ jumps', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final settings = await EditorSettings.load();
     final root = Directory.systemTemp.createTempSync('dn_brackets_');
     final ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
-    addTearDown(() {
+    addTearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
     final doc = ws.newFile()..controller.text = '한글 f(a, [b]) {\n  x\n}';
     await tester.pumpWidget(

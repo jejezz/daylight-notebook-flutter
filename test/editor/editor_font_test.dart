@@ -16,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   group('settings', () {
     test('defaults, limits and persistence', () async {
@@ -89,9 +91,9 @@ void main() {
       root = Directory.systemTemp.createTempSync('dn_font_');
       ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<void> pump(WidgetTester tester) => tester.pumpWidget(

@@ -14,6 +14,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -26,10 +28,10 @@ void main() {
     hub = EditorMenuHub();
     picked = null;
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
     hub.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   String path(String name) => '${root.path}/$name';

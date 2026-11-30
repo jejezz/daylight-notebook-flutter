@@ -34,6 +34,7 @@ import 'settings/app_settings.dart';
 import 'theme/app_theme.dart';
 import 'update/update_scope.dart';
 import 'update/update_service.dart';
+import 'window/full_screen.dart';
 import 'window/window_placement.dart';
 
 final bool _isDesktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
@@ -181,6 +182,8 @@ class App extends StatefulWidget {
 class _AppState extends State<App> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
+  final _fullScreen = _isDesktop ? WindowFullScreen() : null;
+
   late final AppLifecycleListener _exitListener;
 
   /// 편집 화면이 지금 동작을 올리면 macOS 메뉴 막대가 파일·편집·보기 메뉴를 만든다 (O-07).
@@ -210,6 +213,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
   void dispose() {
     _exitListener.dispose();
     _menus.dispose();
+    _fullScreen?.dispose();
     widget.settings.removeListener(_syncWindowBrightness);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -280,6 +284,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
             restoreReport: widget.restoreReport,
             openRequests: widget.openRequests,
             bringToFront: _isDesktop ? _bringToFront : null,
+            fullScreen: _fullScreen,
             menuHub: _menus,
             pendingSaveCopies: widget.pendingSaveCopies,
           ),

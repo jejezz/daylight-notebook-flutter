@@ -1171,6 +1171,156 @@ abstract class AppLocalizations {
   /// **'자동 줄 바꿈'**
   String get menuWordWrap;
 
+  /// No description provided for @menuFullScreen.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 화면'**
+  String get menuFullScreen;
+
+  /// No description provided for @fullScreenHint.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 화면입니다. F11 로 나갑니다.'**
+  String get fullScreenHint;
+
+  /// No description provided for @fullScreenHintMac.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 화면입니다. ⌃⌘F 로 나갑니다.'**
+  String get fullScreenHintMac;
+
+  /// No description provided for @fullScreenExit.
+  ///
+  /// In ko, this message translates to:
+  /// **'전체 화면 나가기'**
+  String get fullScreenExit;
+
+  /// No description provided for @settingsAutoSave.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동 저장'**
+  String get settingsAutoSave;
+
+  /// No description provided for @settingsAutoSaveHelp.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일이 있는 문서를 입력이 멈추고 3초 뒤나 창을 벗어날 때 저장합니다. 새 문서, 줄끝이 섞인 파일, 2 MB 넘는 파일은 저장하지 않습니다.'**
+  String get settingsAutoSaveHelp;
+
+  /// No description provided for @autoSaveFailed.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 을(를) 자동 저장하지 못했습니다: {error}'**
+  String autoSaveFailed(String name, String error);
+
+  /// No description provided for @menuConvert.
+  ///
+  /// In ko, this message translates to:
+  /// **'변환'**
+  String get menuConvert;
+
+  /// No description provided for @menuBase64Encode.
+  ///
+  /// In ko, this message translates to:
+  /// **'Base64 인코딩'**
+  String get menuBase64Encode;
+
+  /// No description provided for @menuBase64Decode.
+  ///
+  /// In ko, this message translates to:
+  /// **'Base64 해석'**
+  String get menuBase64Decode;
+
+  /// No description provided for @menuUrlEncode.
+  ///
+  /// In ko, this message translates to:
+  /// **'URL 인코딩'**
+  String get menuUrlEncode;
+
+  /// No description provided for @menuUrlDecode.
+  ///
+  /// In ko, this message translates to:
+  /// **'URL 해석'**
+  String get menuUrlDecode;
+
+  /// No description provided for @menuTimestampToDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'타임스탬프 → 날짜'**
+  String get menuTimestampToDate;
+
+  /// No description provided for @menuDateToTimestamp.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜 → 타임스탬프'**
+  String get menuDateToTimestamp;
+
+  /// No description provided for @menuHashes.
+  ///
+  /// In ko, this message translates to:
+  /// **'해시 보기…'**
+  String get menuHashes;
+
+  /// No description provided for @hashTitleSelection.
+  ///
+  /// In ko, this message translates to:
+  /// **'고른 글의 해시'**
+  String get hashTitleSelection;
+
+  /// No description provided for @hashTitleDocument.
+  ///
+  /// In ko, this message translates to:
+  /// **'문서 전체의 해시'**
+  String get hashTitleDocument;
+
+  /// No description provided for @hashNote.
+  ///
+  /// In ko, this message translates to:
+  /// **'편집기의 글을 UTF-8, 줄끝 LF 로 계산합니다. 파일의 해시와 다를 수 있습니다.'**
+  String get hashNote;
+
+  /// No description provided for @hashCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사'**
+  String get hashCopy;
+
+  /// No description provided for @convertNeedsSelection.
+  ///
+  /// In ko, this message translates to:
+  /// **'바꿀 글을 먼저 선택하세요.'**
+  String get convertNeedsSelection;
+
+  /// No description provided for @convertNotBase64.
+  ///
+  /// In ko, this message translates to:
+  /// **'Base64 가 아닙니다.'**
+  String get convertNotBase64;
+
+  /// No description provided for @convertNotUtf8.
+  ///
+  /// In ko, this message translates to:
+  /// **'해석한 결과가 글(UTF-8)이 아니어서 바꾸지 않았습니다.'**
+  String get convertNotUtf8;
+
+  /// No description provided for @convertNotUrl.
+  ///
+  /// In ko, this message translates to:
+  /// **'URL 인코딩된 글이 아닙니다.'**
+  String get convertNotUrl;
+
+  /// No description provided for @convertNotTimestamp.
+  ///
+  /// In ko, this message translates to:
+  /// **'유닉스 타임스탬프(숫자)가 아닙니다.'**
+  String get convertNotTimestamp;
+
+  /// No description provided for @convertNotDate.
+  ///
+  /// In ko, this message translates to:
+  /// **'날짜가 아닙니다. 예: 2026-11-30 17:15:00'**
+  String get convertNotDate;
+
   /// No description provided for @menuReopenClosed.
   ///
   /// In ko, this message translates to:

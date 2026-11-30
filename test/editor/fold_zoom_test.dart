@@ -17,6 +17,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   group('indent folding', () {
     List<CodeChunk> run(String text) =>
@@ -123,9 +125,9 @@ void main() {
       root = Directory.systemTemp.createTempSync('dn_fold_');
       ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<void> pump(WidgetTester tester) => tester.pumpWidget(
@@ -224,7 +226,7 @@ void main() {
     doc.controller.text = 'void a() {}\n';
     expect(doc.dirty, isTrue);
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   test('text built in slices matches the controller text, folded or not', () async {

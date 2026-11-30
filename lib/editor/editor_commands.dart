@@ -10,6 +10,8 @@ import '../commands/command.dart';
 import 'editor_document.dart';
 import 'folding.dart';
 import 'workspace.dart';
+import '../core/text/convert.dart';
+import '../l10n/app_localizations.dart';
 import '../core/text/comments.dart';
 import 'edit_ops.dart';
 import '../core/text/line_ops.dart';
@@ -28,6 +30,14 @@ abstract final class CommandIds {
   static const toggleComment = 'edit.toggleComment';
   static const toggleBlockComment = 'edit.toggleBlockComment';
   static const toggleWordWrap = 'view.toggleWordWrap';
+  static const toggleFullScreen = 'view.toggleFullScreen';
+  static const base64Encode = 'edit.base64Encode';
+  static const base64Decode = 'edit.base64Decode';
+  static const urlEncode = 'edit.urlEncode';
+  static const urlDecode = 'edit.urlDecode';
+  static const timestampToDate = 'edit.timestampToDate';
+  static const dateToTimestamp = 'edit.dateToTimestamp';
+  static const hashes = 'edit.hashes';
   static const find = 'edit.find';
   static const replace = 'edit.replace';
   static const goToLine = 'edit.goToLine';
@@ -108,6 +118,16 @@ abstract interface class EditorCommandHost {
 
   /// 줄 바꿈을 켜고 끈다 (V-03).
   void toggleWordWrap();
+
+  /// 전체 화면으로 드나든다 (V-13). 창을 바꿀 수 없으면(시험) [canFullScreen] 이 false.
+  bool get canFullScreen;
+  void toggleFullScreen();
+
+  /// 고른 글을 바꾼다 (E-10). 고른 글이 없거나 바꿀 수 없으면 화면이 알린다.
+  void convert(EditorDocument doc, TextConversion conversion);
+
+  /// 고른 글(없으면 문서 전체)의 해시를 보인다 (E-10).
+  void showHashes(EditorDocument doc);
   void goToLine(EditorDocument doc);
   void findInFolder();
 
@@ -389,6 +409,22 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       enabled: comments?.block != null,
       run: () => withDoc((d) => toggleCommentIn(d, block: true)),
     ),
+    // 변환 도구 (E-10): 고른 글을 바꾼다. 선택은 보지 않고 켜 둔다 — 커서를 옮길 때마다 명령 표를 다시 만들지 않는다.
+    for (final (id, conversion, label) in <(String, TextConversion, String Function(AppLocalizations))>[
+      (CommandIds.base64Encode, TextConversion.base64Encode, (l) => l.menuBase64Encode),
+      (CommandIds.base64Decode, TextConversion.base64Decode, (l) => l.menuBase64Decode),
+      (CommandIds.urlEncode, TextConversion.urlEncode, (l) => l.menuUrlEncode),
+      (CommandIds.urlDecode, TextConversion.urlDecode, (l) => l.menuUrlDecode),
+      (CommandIds.timestampToDate, TextConversion.timestampToDate, (l) => l.menuTimestampToDate),
+      (CommandIds.dateToTimestamp, TextConversion.dateToTimestamp, (l) => l.menuDateToTimestamp),
+    ])
+      Command(id: id, label: label, enabled: editable, run: () => withDoc((d) => h.convert(d, conversion))),
+    Command(
+      id: CommandIds.hashes,
+      label: (l) => l.menuHashes,
+      enabled: textDoc,
+      run: () => withDoc(h.showHashes),
+    ),
     // 읽기 전용 켜기·끄기 (F-08).
     Command(
       id: CommandIds.toggleReadOnly,
@@ -633,6 +669,14 @@ CommandRegistry editorCommands(EditorCommandHost h) {
     ),
     Command(id: CommandIds.shortcutList, label: (l) => l.shortcutsTitle, run: h.showShortcuts),
     // 공백 문자 보기 (V-09): 설정이라 문서가 없어도 켜고 끈다.
+    // 전체 화면 (V-13). macOS 는 창 메뉴의 OS 항목(⌃⌘F)이 맡고, Windows·Linux 는 F11.
+    Command(
+      id: CommandIds.toggleFullScreen,
+      label: (l) => l.menuFullScreen,
+      keys: const [CommandKey(_K.f11, platform: KeyPlatform.other)],
+      enabled: h.canFullScreen,
+      run: h.toggleFullScreen,
+    ),
     // 줄 바꿈 (V-03): VS Code 와 같은 ⌥Z·Alt+Z.
     Command(
       id: CommandIds.toggleWordWrap,

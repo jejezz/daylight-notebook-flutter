@@ -5,10 +5,12 @@ import 'package:daylight_notebook/core/document/hex_source.dart';
 import 'package:daylight_notebook/core/document/text_codec.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   setUp(() => root = Directory.systemTemp.createTempSync('dn_hex_'));
-  tearDown(() => root.deleteSync(recursive: true));
+  tearDown(() => deleteTempDir(root));
 
   File write(String name, List<int> bytes) => File('${root.path}/$name')..writeAsBytesSync(bytes);
 

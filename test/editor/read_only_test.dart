@@ -12,15 +12,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   setUp(() => root = Directory.systemTemp.createTempSync('dn_readonly_'));
-  tearDown(() {
+  tearDown(() async {
     // 지울 수 있게 권한을 돌려 둔다.
     for (final f in root.listSync(recursive: true).whereType<File>()) {
       if (!Platform.isWindows) Process.runSync('chmod', ['644', f.path]);
     }
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   File locked(String name, String text) {

@@ -12,6 +12,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 /// 편집기에 포커스가 있을 때도 줄 작업·대소문자 단축키가 명령에 닿는지 (편집기가 먼저 키를 받는다).
 void main() {
   late Directory root;
@@ -24,9 +26,9 @@ void main() {
     root = Directory.systemTemp.createTempSync('dn_edit_keys_');
     ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> press(WidgetTester tester, LogicalKeyboardKey key, {bool shift = false}) async {

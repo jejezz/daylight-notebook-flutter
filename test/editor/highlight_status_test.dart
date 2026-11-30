@@ -16,6 +16,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   group('language', () {
     test('by extension, file name and first line', () {
@@ -46,9 +48,9 @@ void main() {
       root = Directory.systemTemp.createTempSync('dn_hl_');
       ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     test('changing the line ending or encoding marks it modified, saving converts', () async {
@@ -137,9 +139,9 @@ void main() {
       root = Directory.systemTemp.createTempSync('dn_hl_screen_');
       ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<void> pump(WidgetTester tester) => tester.pumpWidget(

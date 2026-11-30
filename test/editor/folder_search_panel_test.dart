@@ -14,6 +14,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   late Directory project;
@@ -32,9 +34,9 @@ void main() {
     File('${project.path}/notes.md').writeAsStringSync('nothing\n');
     ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(

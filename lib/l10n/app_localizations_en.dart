@@ -637,6 +637,87 @@ class AppLocalizationsEn extends AppLocalizations {
   String get menuWordWrap => 'Word Wrap';
 
   @override
+  String get menuFullScreen => 'Full Screen';
+
+  @override
+  String get fullScreenHint => 'Full screen. Press F11 to leave.';
+
+  @override
+  String get fullScreenHintMac => 'Full screen. Press ⌃⌘F to leave.';
+
+  @override
+  String get fullScreenExit => 'Leave full screen';
+
+  @override
+  String get settingsAutoSave => 'Auto save';
+
+  @override
+  String get settingsAutoSaveHelp =>
+      'Saves documents that have a file 3 seconds after you stop typing, or when you leave the window. New documents, files with mixed line endings, and files over 2 MB are not saved.';
+
+  @override
+  String autoSaveFailed(String name, String error) {
+    return 'Could not auto save $name: $error';
+  }
+
+  @override
+  String get menuConvert => 'Convert';
+
+  @override
+  String get menuBase64Encode => 'Base64 Encode';
+
+  @override
+  String get menuBase64Decode => 'Base64 Decode';
+
+  @override
+  String get menuUrlEncode => 'URL Encode';
+
+  @override
+  String get menuUrlDecode => 'URL Decode';
+
+  @override
+  String get menuTimestampToDate => 'Timestamp to Date';
+
+  @override
+  String get menuDateToTimestamp => 'Date to Timestamp';
+
+  @override
+  String get menuHashes => 'Show Hashes…';
+
+  @override
+  String get hashTitleSelection => 'Hashes of the selection';
+
+  @override
+  String get hashTitleDocument => 'Hashes of the document';
+
+  @override
+  String get hashNote =>
+      'Computed from the text in the editor as UTF-8 with LF line endings. It can differ from the hash of the file.';
+
+  @override
+  String get hashCopy => 'Copy';
+
+  @override
+  String get convertNeedsSelection => 'Select the text to convert first.';
+
+  @override
+  String get convertNotBase64 => 'This is not Base64.';
+
+  @override
+  String get convertNotUtf8 =>
+      'The decoded bytes are not UTF-8 text, so nothing was changed.';
+
+  @override
+  String get convertNotUrl => 'This is not URL encoded text.';
+
+  @override
+  String get convertNotTimestamp => 'This is not a Unix timestamp (a number).';
+
+  @override
+  String get convertNotDate =>
+      'This is not a date. Example: 2026-11-30 17:15:00';
+
+  @override
   String get menuReopenClosed => 'Reopen Closed Tab';
 
   @override

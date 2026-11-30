@@ -11,6 +11,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -23,9 +25,9 @@ void main() {
     launched = [];
     launchOk = true;
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(

@@ -278,6 +278,15 @@ class _EditorSection extends StatelessWidget {
           onChanged: settings.setWordCompletion,
         ),
         SwitchListTile(
+          key: const ValueKey('editor-auto-save'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l10n.settingsAutoSave),
+          subtitle: Text(l10n.settingsAutoSaveHelp),
+          value: settings.autoSave,
+          onChanged: settings.setAutoSave,
+        ),
+        SwitchListTile(
           key: const ValueKey('editor-word-wrap'),
           contentPadding: EdgeInsets.zero,
           dense: true,

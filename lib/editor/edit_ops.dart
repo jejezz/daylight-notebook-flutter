@@ -12,6 +12,7 @@ import '../core/document/text_codec.dart';
 import '../core/text/brackets.dart';
 import '../core/text/code_mask.dart';
 import '../core/text/comments.dart';
+import '../core/text/convert.dart';
 import '../core/text/formatters.dart';
 import '../core/text/line_ops.dart';
 import 'editor_document.dart';
@@ -86,6 +87,32 @@ bool changeCaseIn(EditorDocument doc, TextCase kind) {
     baseOffset: start.offset,
     extentIndex: endIndex,
     extentOffset: endOffset,
+  );
+  return true;
+}
+
+/// [doc] 에서 고른 글. 없으면 빈 글.
+String selectedTextOf(EditorDocument doc) {
+  final c = doc.controller;
+  final s = c.selection;
+  return s.isCollapsed ? '' : _textOf(c, _selectionUnfolded(c));
+}
+
+/// [doc] 의 선택을 [conversion] 으로 바꾸고 결과를 선택한다 (E-10). 고른 글이 없으면 false.
+/// 바꿀 수 없는 글이면 [ConversionException] (글은 그대로).
+bool convertSelectionIn(EditorDocument doc, TextConversion conversion) {
+  if (doc.readOnly != null || doc.controller.selection.isCollapsed) return false;
+  final c = doc.controller;
+  final s = _selectionUnfolded(c);
+  final changed = convertText(conversion, _textOf(c, s)).replaceAll('\r\n', '\n');
+  c.runRevocableOp(() => c.replaceSelection(changed, s));
+  final start = s.start;
+  final parts = changed.split('\n');
+  c.selection = CodeLineSelection(
+    baseIndex: start.index,
+    baseOffset: start.offset,
+    extentIndex: start.index + parts.length - 1,
+    extentOffset: parts.length == 1 ? start.offset + parts.single.length : parts.last.length,
   );
   return true;
 }

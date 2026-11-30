@@ -6,10 +6,12 @@ import 'package:daylight_notebook/core/search/huge_search.dart';
 import 'package:daylight_notebook/core/search/search_query.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   setUp(() => root = Directory.systemTemp.createTempSync('dn_hsearch_'));
-  tearDown(() => root.deleteSync(recursive: true));
+  tearDown(() => deleteTempDir(root));
 
   Future<(List<HugeHit>, bool)> run(
     File f,

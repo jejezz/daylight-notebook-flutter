@@ -23,6 +23,7 @@ class EditorSettings extends ChangeNotifier {
     this._showWhitespace,
     this._showLineEnds,
     this._wordWrap,
+    this._autoSave,
   );
 
   static const colorThemeKey = 'editor_color_theme';
@@ -38,6 +39,7 @@ class EditorSettings extends ChangeNotifier {
   static const showWhitespaceKey = 'editor_show_whitespace';
   static const showLineEndsKey = 'editor_show_line_ends';
   static const wordWrapKey = 'editor_word_wrap';
+  static const autoSaveKey = 'editor_auto_save';
 
   final SharedPreferences _prefs;
   EditorColorTheme _colorTheme;
@@ -48,6 +50,7 @@ class EditorSettings extends ChangeNotifier {
   bool _showWhitespace;
   bool _showLineEnds;
   bool _wordWrap;
+  bool _autoSave;
 
   static Future<EditorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -66,6 +69,7 @@ class EditorSettings extends ChangeNotifier {
       prefs.getBool(showWhitespaceKey) ?? false,
       prefs.getBool(showLineEndsKey) ?? false,
       prefs.getBool(wordWrapKey) ?? false,
+      prefs.getBool(autoSaveKey) ?? false,
     );
   }
 
@@ -100,6 +104,16 @@ class EditorSettings extends ChangeNotifier {
     _wordWrap = on;
     notifyListeners();
     _prefs.setBool(wordWrapKey, on).ignore();
+  }
+
+  /// 파일이 있는 문서를 입력이 멈추면 저장한다 (F-12, auto_save.dart). 기본은 끔.
+  bool get autoSave => _autoSave;
+
+  void setAutoSave(bool on) {
+    if (on == _autoSave) return;
+    _autoSave = on;
+    notifyListeners();
+    _prefs.setBool(autoSaveKey, on).ignore();
   }
 
   /// 공백·탭을 점·화살표로 보인다 (V-09).

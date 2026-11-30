@@ -4,10 +4,12 @@ import 'package:daylight_notebook/core/session/recent_files.dart';
 import 'package:daylight_notebook/core/session/session_store.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   setUp(() => root = Directory.systemTemp.createTempSync('dn_session_'));
-  tearDown(() => root.deleteSync(recursive: true));
+  tearDown(() => deleteTempDir(root));
 
   File f(String name) => File('${root.path}/$name');
 
