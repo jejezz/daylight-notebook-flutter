@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'package:daylight_notebook/core/text/indent.dart';
 import 'package:daylight_notebook/core/document/backup.dart';
 import 'package:daylight_notebook/core/document/cp949.dart';
 import 'package:daylight_notebook/core/document/safe_write.dart';
@@ -358,6 +359,29 @@ void main() {
       expect(b.workspace.documents.single.chosenLanguageId, isNull);
       b.kill();
     });
+  });
+
+  test('a chosen indent comes back after a quit and with a reopened encoding; a detected one is read again', () async {
+    File(p('tabs.py')).writeAsStringSync('if x:\n\tpass\n');
+    File(p('plain.txt')).writeAsStringSync('a\n');
+    final a = Run(root);
+    await a.keeper.restore();
+    await a.workspace.open(p('tabs.py'));
+    final plain = await a.workspace.open(p('plain.txt'));
+    plain.setIndent(const IndentStyle.spaces(2));
+    final again = await a.workspace.reopen(plain, TextEncoding.utf8);
+    expect(again.indent, const IndentStyle.spaces(2));
+    final untitled = a.workspace.newFile()..setIndent(const IndentStyle.tabs());
+    untitled.controller.text = 'x';
+    await a.quit();
+
+    final b = Run(root);
+    await b.keeper.restore();
+    final [tabs, restored, fresh] = b.workspace.documents;
+    expect((tabs.indent, tabs.chosenIndent), (const IndentStyle.tabs(), null));
+    expect((restored.indent, restored.chosenIndent), (const IndentStyle.spaces(2), 'space2'));
+    expect(fresh.indent, const IndentStyle.tabs());
+    b.kill();
   });
 
   test('a file deleted on disk while open is backed up and comes back after a quit', () async {

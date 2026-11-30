@@ -179,8 +179,14 @@ class EditorDocument extends ChangeNotifier {
   IndentStyle get indent => _indent;
   late IndentStyle _indent;
 
-  /// 들여쓰기 방식만 바꾼다 (글은 그대로).
+  bool _indentChosen = false;
+
+  /// 사용자가 직접 고른 들여쓰기 (`tab`, `space4`). 판별한 것이면 null — 세션·백업은 이것만 남긴다.
+  String? get chosenIndent => _indentChosen ? _indent.encode() : null;
+
+  /// 사용자가 들여쓰기 방식만 바꾼다 (글은 그대로). 다음 실행에도 남는다.
   void setIndent(IndentStyle style) {
+    _indentChosen = true;
     if (style == _indent) return;
     _indent = style;
     controller.options = _optionsFor(style);

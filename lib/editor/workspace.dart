@@ -10,6 +10,7 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 
 import '../core/document/backup.dart';
+import '../core/text/indent.dart';
 import '../core/document/document_io.dart';
 import '../core/document/huge_text.dart';
 import '../core/document/image_kind.dart';
@@ -403,6 +404,7 @@ class Workspace extends ChangeNotifier {
       loaded,
       lines: await EditorDocument.prepareLines(loaded.text),
     );
+    if (IndentStyle.decode(doc.chosenIndent) case final style?) next.setIndent(style);
     return _replace(doc, next, index: index);
   }
 

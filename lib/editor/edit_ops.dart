@@ -10,6 +10,8 @@ import 'package:re_editor/re_editor.dart';
 
 import '../core/document/text_codec.dart';
 import '../core/text/brackets.dart';
+import '../core/text/code_mask.dart';
+import '../core/text/comments.dart';
 import '../core/text/formatters.dart';
 import '../core/text/line_ops.dart';
 import 'editor_document.dart';
@@ -88,6 +90,36 @@ bool changeCaseIn(EditorDocument doc, TextCase kind) {
   return true;
 }
 
+/// [doc] 의 선택에 주석을 전환한다 (E-03). [block] 이면 블록 주석. 주석이 없는 언어면 false.
+bool toggleCommentIn(EditorDocument doc, {bool block = false}) {
+  if (doc.readOnly != null) return false;
+  final style = commentStyleFor(doc.language.id, fileName: doc.fileName);
+  if (style == null || (block && style.block == null)) return false;
+  final c = doc.controller;
+  final s = _selectionUnfolded(c);
+  final lines = c.codeLines;
+  // 선택이 걸친 줄만 넘긴다 (큰 문서 전체를 만들지 않는다).
+  final first = s.startIndex, last = s.endIndex;
+  final before = [for (var i = first; i <= last; i++) lines[i].text];
+  final edit = toggleComment(
+    style,
+    before,
+    (s.baseIndex - first, s.baseOffset),
+    (s.extentIndex - first, s.extentOffset),
+    block: block,
+  );
+  if (edit == null || _same(before, edit.lines)) return false;
+  final range = CodeLineSelection(baseIndex: first, baseOffset: 0, extentIndex: last, extentOffset: lines[last].length);
+  c.runRevocableOp(() => c.replaceSelection(edit.lines.join('\n'), range));
+  c.selection = CodeLineSelection(
+    baseIndex: first + edit.base.$1,
+    baseOffset: edit.base.$2,
+    extentIndex: first + edit.extent.$1,
+    extentOffset: edit.extent.$2,
+  );
+  return true;
+}
+
 /// 다음(또는 앞) 북마크로 커서를 옮긴다 (S-06). 접혀 있으면 편다. 북마크가 없으면 false.
 bool goToBookmark(EditorDocument doc, {bool backwards = false}) {
   final c = doc.controller;
@@ -105,7 +137,14 @@ bool goToMatchingBracket(EditorDocument doc) {
   final c = doc.controller;
   final s = c.selection;
   final lines = c.codeLines;
-  final pair = matchBracket(lines.length, (i) => lines[i].text, s.extentIndex, s.extentOffset, preferAfter: true);
+  final pair = matchBracket(
+    lines.length,
+    (i) => lines[i].text,
+    s.extentIndex,
+    s.extentOffset,
+    preferAfter: true,
+    marks: syntaxMarksFor(doc.language.id),
+  );
   if (pair == null) return false;
   // 커서가 가리키는 괄호 (뒤 글자가 괄호면 그것, 아니면 앞 글자)의 반대쪽으로.
   final text = lines[s.extentIndex].text;

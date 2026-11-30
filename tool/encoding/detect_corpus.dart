@@ -6,6 +6,11 @@
 // 각 파일에서 여러 길이의 조각을 잘라 UTF-8 / CP949 / BOM 없는 UTF-16 LE·BE 로 바꾼 뒤 decodeText 로 감지해
 // "글이 그대로 나왔는가"를 센다. ASCII 만인 조각은 UTF-8 과 CP949 가 같은 바이트라 어느 쪽이든 맞다.
 // 결과는 docs/spikes/encoding.md 의 "M1 감지 표본" 표에 옮긴다.
+//
+//   dart run tool/encoding/detect_corpus.dart tool/encoding/samples
+//
+// samples/ 의 일본어(ja)·중국어(zh_cn, zh_tw) 글은 그 지역 인코딩(Shift-JIS, GBK, Big5)으로도 바꿔 본다 (C-05). 이
+// 인코딩은 감지하지 않으므로 "맞음"은 0 에 가깝고, 볼 것은 "확신하며 틀림"(다른 글로 보이는데 확신 없음 표시도 없는 것)이다.
 
 import 'dart:convert';
 import 'dart:io';
@@ -22,10 +27,15 @@ const _perFileAndLength = 40;
 void main(List<String> args) {
   final files = _collect(args.isEmpty ? ['PLAN.md', 'FEATURES.md', 'UI_UX.md', 'docs', 'lib/l10n', 'lib'] : args);
   final texts = <String>[];
+  // 글마다 더 시험할 지역 인코딩 (samples/ 의 파일 이름).
+  final regional = <TextEncoding?>[];
   for (final f in files) {
     try {
       final t = f.readAsStringSync().replaceAll('\r\n', '\n');
-      if (t.isNotEmpty) texts.add(t);
+      if (t.isNotEmpty) {
+        texts.add(t);
+        regional.add(_regionOf(f.path));
+      }
     } on FileSystemException {
       // 읽지 못하는 파일은 건너뛴다.
     }
@@ -39,7 +49,7 @@ void main(List<String> args) {
   final examples = <(TextEncoding, int, String), int>{};
 
   for (final length in _lengths) {
-    for (final text in texts) {
+    for (final (index, text) in texts.indexed) {
       if (text.length < length) continue;
       for (var n = 0; n < _perFileAndLength; n++) {
         // 서로게이트 쌍을 자르지 않게 시작을 고른다.
@@ -49,7 +59,9 @@ void main(List<String> args) {
         if (end < text.length && _isLow(text.codeUnitAt(end))) end++;
         final piece = text.substring(start, end);
         for (final encoding in TextEncoding.values) {
-          final bytes = _encode(piece, encoding);
+          final bytes = encoding == regional[index]
+              ? encodeText(piece, TextFormat(encoding: encoding, lineEnding: LineEnding.lf)).bytes
+              : _encode(piece, encoding);
           if (bytes == null) continue; // CP949 로 못 쓰는 글자(이모지 등)
           final d = decodeText(bytes);
           final row = table.putIfAbsent((encoding, length), () => [0, 0, 0, 0]);
@@ -95,6 +107,13 @@ void main(List<String> args) {
     unsureExamples.forEach(stdout.writeln);
   }
 }
+
+TextEncoding? _regionOf(String path) => switch (path.split(RegExp(r'[/\\]')).last) {
+  'ja.txt' => TextEncoding.shiftJis,
+  'zh_cn.txt' => TextEncoding.gbk,
+  'zh_tw.txt' => TextEncoding.big5,
+  _ => null,
+};
 
 bool _isLow(int unit) => unit >= 0xDC00 && unit <= 0xDFFF;
 

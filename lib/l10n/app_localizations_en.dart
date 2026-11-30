@@ -622,6 +622,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get overwriteConfirm => 'Overwrite';
 
   @override
+  String get menuSaveAll => 'Save All';
+
+  @override
+  String get menuCloseOtherTabs => 'Close Other Tabs';
+
+  @override
+  String get menuToggleComment => 'Toggle Line Comment';
+
+  @override
+  String get menuToggleBlockComment => 'Toggle Block Comment';
+
+  @override
+  String get menuWordWrap => 'Word Wrap';
+
+  @override
   String get menuReopenClosed => 'Reopen Closed Tab';
 
   @override

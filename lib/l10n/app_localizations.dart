@@ -1141,6 +1141,36 @@ abstract class AppLocalizations {
   /// **'덮어쓰기'**
   String get overwriteConfirm;
 
+  /// No description provided for @menuSaveAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 저장'**
+  String get menuSaveAll;
+
+  /// No description provided for @menuCloseOtherTabs.
+  ///
+  /// In ko, this message translates to:
+  /// **'다른 탭 모두 닫기'**
+  String get menuCloseOtherTabs;
+
+  /// No description provided for @menuToggleComment.
+  ///
+  /// In ko, this message translates to:
+  /// **'줄 주석 전환'**
+  String get menuToggleComment;
+
+  /// No description provided for @menuToggleBlockComment.
+  ///
+  /// In ko, this message translates to:
+  /// **'블록 주석 전환'**
+  String get menuToggleBlockComment;
+
+  /// No description provided for @menuWordWrap.
+  ///
+  /// In ko, this message translates to:
+  /// **'자동 줄 바꿈'**
+  String get menuWordWrap;
+
   /// No description provided for @menuReopenClosed.
   ///
   /// In ko, this message translates to:

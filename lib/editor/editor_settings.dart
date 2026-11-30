@@ -22,6 +22,7 @@ class EditorSettings extends ChangeNotifier {
     this._wordCompletion,
     this._showWhitespace,
     this._showLineEnds,
+    this._wordWrap,
   );
 
   static const colorThemeKey = 'editor_color_theme';
@@ -36,6 +37,7 @@ class EditorSettings extends ChangeNotifier {
   static const wordCompletionKey = 'editor_word_completion';
   static const showWhitespaceKey = 'editor_show_whitespace';
   static const showLineEndsKey = 'editor_show_line_ends';
+  static const wordWrapKey = 'editor_word_wrap';
 
   final SharedPreferences _prefs;
   EditorColorTheme _colorTheme;
@@ -45,6 +47,7 @@ class EditorSettings extends ChangeNotifier {
   bool _wordCompletion;
   bool _showWhitespace;
   bool _showLineEnds;
+  bool _wordWrap;
 
   static Future<EditorSettings> load() async {
     final prefs = await SharedPreferences.getInstance();
@@ -62,6 +65,7 @@ class EditorSettings extends ChangeNotifier {
       prefs.getBool(wordCompletionKey) ?? true,
       prefs.getBool(showWhitespaceKey) ?? false,
       prefs.getBool(showLineEndsKey) ?? false,
+      prefs.getBool(wordWrapKey) ?? false,
     );
   }
 
@@ -86,6 +90,16 @@ class EditorSettings extends ChangeNotifier {
     _wordCompletion = on;
     notifyListeners();
     _prefs.setBool(wordCompletionKey, on).ignore();
+  }
+
+  /// 창보다 긴 줄을 다음 줄로 넘겨 보인다 (V-03). 아주 긴 줄이 있는 문서는 늘 끈다.
+  bool get wordWrap => _wordWrap;
+
+  void setWordWrap(bool on) {
+    if (on == _wordWrap) return;
+    _wordWrap = on;
+    notifyListeners();
+    _prefs.setBool(wordWrapKey, on).ignore();
   }
 
   /// 공백·탭을 점·화살표로 보인다 (V-09).

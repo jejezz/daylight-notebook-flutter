@@ -608,6 +608,21 @@ class AppLocalizationsKo extends AppLocalizations {
   String get overwriteConfirm => '덮어쓰기';
 
   @override
+  String get menuSaveAll => '모두 저장';
+
+  @override
+  String get menuCloseOtherTabs => '다른 탭 모두 닫기';
+
+  @override
+  String get menuToggleComment => '줄 주석 전환';
+
+  @override
+  String get menuToggleBlockComment => '블록 주석 전환';
+
+  @override
+  String get menuWordWrap => '자동 줄 바꿈';
+
+  @override
   String get menuReopenClosed => '닫은 탭 다시 열기';
 
   @override

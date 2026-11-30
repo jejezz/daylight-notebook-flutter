@@ -33,6 +33,12 @@ class FakeHost implements EditorCommandHost {
   @override
   void close(EditorDocument doc) => calls.add('close');
   @override
+  void saveAll() => calls.add('saveAll');
+  @override
+  void closeOthers(EditorDocument keep) => calls.add('closeOthers');
+  @override
+  void toggleWordWrap() => calls.add('wordWrap');
+  @override
   void goToLine(EditorDocument doc) => calls.add('goToLine');
   @override
   void findInFolder() => calls.add('findInFolder');
