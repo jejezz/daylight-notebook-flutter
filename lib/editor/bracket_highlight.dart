@@ -75,10 +75,18 @@ class _BracketPainter extends CustomPainter {
       for (final p in paragraphs) {
         if (p.index != line) continue;
         final text = lines[line].text;
-        final left = _width(text.substring(0, column));
+        var left = _width(text.substring(0, column));
+        var top = p.top;
+        // 줄 바꿈으로 여러 줄이 된 줄은 편집기가 그린 위치를 묻는다.
+        if (p.height > p.preferredLineHeight * 1.5) {
+          final at = p.getOffset(TextPosition(offset: column));
+          if (at == null) continue;
+          left = at.dx;
+          top += (at.dy / p.preferredLineHeight).round() * p.preferredLineHeight;
+        }
         final width = _width(text.substring(column, column + 1));
         final rect = RRect.fromRectAndRadius(
-          Rect.fromLTWH(textInset + left - scroll - 0.5, p.top + 1, width + 1, p.preferredLineHeight - 2),
+          Rect.fromLTWH(textInset + left - scroll - 0.5, top + 1, width + 1, p.preferredLineHeight - 2),
           const Radius.circular(2),
         );
         if (rect.right < 0) continue; // 옆으로 밀려 보이지 않는 곳

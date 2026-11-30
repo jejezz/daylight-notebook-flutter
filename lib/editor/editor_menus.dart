@@ -42,8 +42,8 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
       [CommandIds.newFile, CommandIds.open, CommandIds.importClipboard, _recentMenu],
       [CommandIds.quickOpen, CommandIds.openFolder],
       [CommandIds.revealInFolder, CommandIds.copyPath, CommandIds.openTerminal],
-      [CommandIds.save, CommandIds.saveAs, CommandIds.toggleReadOnly],
-      [CommandIds.closeTab, CommandIds.reopenClosed],
+      [CommandIds.save, CommandIds.saveAs, CommandIds.saveAll, CommandIds.toggleReadOnly],
+      [CommandIds.closeTab, CommandIds.closeOtherTabs, CommandIds.reopenClosed],
     ],
   ),
   (
@@ -73,6 +73,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
           ],
         ]),
       ],
+      [CommandIds.toggleComment, CommandIds.toggleBlockComment],
       [CommandIds.formatDocument, CommandIds.compactJson],
       [
         _Sub((l) => l.menuBookmarks, [
@@ -87,7 +88,7 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
     [
       [CommandIds.zoomIn, CommandIds.zoomOut, CommandIds.zoomReset],
       [CommandIds.foldAll, CommandIds.unfoldAll, CommandIds.toggleFold],
-      [CommandIds.showWhitespace, CommandIds.showLineEnds],
+      [CommandIds.toggleWordWrap, CommandIds.showWhitespace, CommandIds.showLineEnds],
       [CommandIds.markdownPreview, CommandIds.splitPreview],
       [CommandIds.openAsHex, CommandIds.openAsText],
       [CommandIds.compare],

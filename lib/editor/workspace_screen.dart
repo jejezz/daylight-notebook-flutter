@@ -401,13 +401,44 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     }
   }
 
-  Future<void> _close(EditorDocument doc) async {
+  /// 닫았으면 true. 고친 문서는 먼저 묻는다.
+  Future<bool> _close(EditorDocument doc) async {
     if (doc.dirty) {
       final answer = await _askUnsaved(doc);
-      if (answer == _Unsaved.cancel || !mounted) return;
-      if (answer == _Unsaved.save && !await _save(doc)) return;
+      if (answer == _Unsaved.cancel || !mounted) return false;
+      if (answer == _Unsaved.save && !await _save(doc)) return false;
     }
     _ws.close(doc);
+    return true;
+  }
+
+  /// 수정한 문서를 탭 순서대로 모두 저장한다 (F-01). 이름이 없는 문서는 저장 창을 띄우고, 거기서 그만두거나
+  /// 저장하지 못하면 거기서 멈춰 그 탭을 보인다. 원본을 잃는 문서([EditorDocument.lossy])는 건너뛴다.
+  Future<void> _saveAll() async {
+    final before = _ws.active;
+    for (final doc in [..._ws.documents]) {
+      if (!mounted) return;
+      if (!doc.dirty || doc.viewOnly || doc.lossy || !_ws.documents.contains(doc)) continue;
+      // 묻는 창이 뜨는 문서는 어느 것인지 보이게 그 탭을 먼저 연다.
+      if (doc.path == null || doc.external == ExternalChange.modified) _ws.activateDocument(doc);
+      if (!await _save(doc)) {
+        if (mounted && _ws.documents.contains(doc)) _ws.activateDocument(doc);
+        return;
+      }
+    }
+    if (mounted && before != null && _ws.documents.contains(before)) _ws.activateDocument(before);
+  }
+
+  /// [keep] 과 같은 화면의 다른 탭을 모두 닫는다 (F-02). 고친 문서마다 묻고, 취소하면 거기서 멈춘다.
+  Future<void> _closeOthers(EditorDocument keep) async {
+    _ws.activateDocument(keep);
+    for (final doc in [..._ws.documentsIn(_ws.focusedPane)]) {
+      if (!mounted) return;
+      if (identical(doc, keep) || !_ws.documents.contains(doc)) continue;
+      if (doc.dirty) _ws.activateDocument(doc);
+      if (!await _close(doc)) return;
+    }
+    if (mounted && _ws.documents.contains(keep)) _ws.activateDocument(keep);
   }
 
   Future<_Unsaved> _askUnsaved(EditorDocument doc) async {
@@ -480,6 +511,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   void goToLine(EditorDocument doc) => unawaited(_goToLine(doc));
   @override
   void zoomIn() => _zoom((s) => s.zoomIn());
+
+  @override
+  void saveAll() => unawaited(_saveAll());
+
+  @override
+  void closeOthers(EditorDocument keep) => unawaited(_closeOthers(keep));
+
+  @override
+  void toggleWordWrap() => _zoom((s) => s.setWordWrap(!s.wordWrap));
 
   @override
   void toggleWhitespace() => _zoom((s) => s.setShowWhitespace(!s.showWhitespace));
@@ -657,11 +697,13 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     final ids = [
       CommandIds.save,
       CommandIds.saveAs,
+      CommandIds.saveAll,
       CommandIds.copyPath,
       CommandIds.revealInFolder,
       CommandIds.openTerminal,
       CommandIds.moveToOtherPane,
       CommandIds.closeTab,
+      CommandIds.closeOtherTabs,
     ];
     final overlay = Overlay.of(context).context.findRenderObject()! as RenderBox;
     final chosen = await showMenu<String>(
@@ -1534,32 +1576,42 @@ class _EditorView extends StatelessWidget {
   /// 세션에서 되살린 맨 위 줄로 스크롤한다. 줄 높이는 처음 배치한 줄에서 얻고, 되살릴 접힌 곳이 있으면 접은 뒤에 한다
   /// (접으면 아래 줄이 올라온다). 둘 다 비동기라 잠깐씩 기다린다 — 접기 분석이 1초 안에 끝나지 않으면 그냥 스크롤한다.
   /// 줄 바꿈이 없으므로 보이는 줄 n 의 위치는 n × 줄 높이다.
-  static void _scrollToRestoredTop(EditorDocument document, [int tries = 60]) {
+  static void _scrollToRestoredTop(EditorDocument document, {required bool wrap, int tries = 60}) {
     final line = document.restoreTopLine;
     if (line == null) return;
     final paragraphs = document.indicator?.value?.paragraphs;
     final vertical = document.scroll.verticalScroller;
     final waiting = paragraphs == null || paragraphs.isEmpty || !vertical.hasClients || document.restoreFolds != null;
     if (waiting && tries > 0) {
-      Future<void>.delayed(const Duration(milliseconds: 16), () => _scrollToRestoredTop(document, tries - 1));
+      Future<void>.delayed(
+        const Duration(milliseconds: 16),
+        () => _scrollToRestoredTop(document, wrap: wrap, tries: tries - 1),
+      );
       return;
     }
     if (paragraphs == null || paragraphs.isEmpty || !vertical.hasClients) return;
     document.restoreTopLine = null;
     final index = displayIndexOf(document.controller.codeLines, line);
+    // 줄 바꿈 중에는 줄마다 높이가 달라 곱셈으로 찾지 못한다: 그 줄이 보이게 편집기에 맡긴다.
+    if (wrap) {
+      document.controller.makePositionCenterIfInvisible(CodeLinePosition(index: index, offset: 0));
+      return;
+    }
     vertical.jumpTo((index * paragraphs.first.preferredLineHeight).clamp(0, vertical.position.maxScrollExtent));
   }
 
   @override
   Widget build(BuildContext context) {
+    final settings = EditorSettingsScope.maybeOf(context);
+    // 아주 긴 줄이 있으면 줄 바꿈을 하지 않는다 (긴 줄은 잘라 그린다, PLAN.md §4.3).
+    final wrap = (settings?.wordWrap ?? false) && !document.longLines;
     if (document.restoreTopLine != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRestoredTop(document));
+      WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToRestoredTop(document, wrap: wrap));
     } else if (document.revealCursor) {
       // 스크롤 위치가 없는 예전 세션: 편집기가 배치된 뒤 커서 줄을 화면에 보인다.
       document.revealCursor = false;
       WidgetsBinding.instance.addPostFrameCallback((_) => document.controller.makeCursorCenterIfInvisible());
     }
-    final settings = EditorSettingsScope.maybeOf(context);
     final theme = settings?.colorTheme ?? EditorColorTheme.app;
     final zoom = settings?.zoom ?? 1;
     final font = settings?.font ?? const EditorFont();
@@ -1577,14 +1629,18 @@ class _EditorView extends StatelessWidget {
         shortcutsActivatorsBuilder: const AppShortcutsBuilder(),
         autofocus: true,
         readOnly: document.readOnly != null,
-        wordWrap: false,
-        // 긴 줄 보호 (PLAN.md §4.3). 줄 바꿈은 이미 꺼져 있다.
+        wordWrap: wrap,
+        // 긴 줄 보호 (PLAN.md §4.3).
         maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
         // 큰 파일은 접기 분석을 끈다 (P3).
         chunkAnalyzer: chunkAnalyzerFor(document.language, enabled: normal),
         padding: const EdgeInsets.only(left: _textInset, right: AppSpacing.sm, top: AppSpacing.xs),
         shortcutOverrideActions: {
           CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
+          // 주석 전환 (E-03): 언어별 규칙은 앱에 있다.
+          CodeShortcutCommentIntent: CallbackAction<CodeShortcutCommentIntent>(
+            onInvoke: (intent) => toggleCommentIn(document, block: !intent.single),
+          ),
         },
         style: colors.style(
           language: document.language,

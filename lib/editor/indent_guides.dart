@@ -151,12 +151,14 @@ class _GuidePainter extends CustomPainter {
     for (final p in value.paragraphs) {
       if (p.index >= count) continue;
       final level = indentLevelAt(count, (i) => codeLines[i].text, p.index, _unit);
+      // 줄 바꿈으로 여러 줄이 된 줄은 첫 줄에만 긋는다: 이어진 줄은 맨 왼쪽부터 글이 있다.
+      final height = p.height > p.preferredLineHeight * 1.5 ? p.preferredLineHeight : p.height;
       for (var k = 0; k < level; k++) {
         final x = textInset + k * step - scroll + 0.5;
         if (x < -1) continue; // 옆으로 밀려 글 영역 왼쪽으로 나간 선
         canvas.drawLine(
           Offset(x, p.top),
-          Offset(x, p.top + p.height),
+          Offset(x, p.top + height),
           paint..color = colors[k % colors.length].withValues(alpha: 0.38),
         );
       }

@@ -10,6 +10,7 @@ import '../commands/command.dart';
 import 'editor_document.dart';
 import 'folding.dart';
 import 'workspace.dart';
+import '../core/text/comments.dart';
 import 'edit_ops.dart';
 import '../core/text/line_ops.dart';
 
@@ -22,6 +23,11 @@ abstract final class CommandIds {
   static const save = 'file.save';
   static const saveAs = 'file.saveAs';
   static const closeTab = 'file.closeTab';
+  static const closeOtherTabs = 'file.closeOtherTabs';
+  static const saveAll = 'file.saveAll';
+  static const toggleComment = 'edit.toggleComment';
+  static const toggleBlockComment = 'edit.toggleBlockComment';
+  static const toggleWordWrap = 'view.toggleWordWrap';
   static const find = 'edit.find';
   static const replace = 'edit.replace';
   static const goToLine = 'edit.goToLine';
@@ -93,6 +99,15 @@ abstract interface class EditorCommandHost {
   void reopenClosed();
   void save(EditorDocument doc, {bool saveAs});
   void close(EditorDocument doc);
+
+  /// 수정한 문서를 모두 저장한다 (F-01).
+  void saveAll();
+
+  /// [keep] 과 같은 화면의 다른 탭을 모두 닫는다 (F-02).
+  void closeOthers(EditorDocument keep);
+
+  /// 줄 바꿈을 켜고 끈다 (V-03).
+  void toggleWordWrap();
   void goToLine(EditorDocument doc);
   void findInFolder();
 
@@ -161,6 +176,8 @@ CommandRegistry editorCommands(EditorCommandHost h) {
   // 줄 작업·대소문자: 고칠 수 있는 문서에서만 (E-06, E-07).
   final editable = hasDoc && doc.readOnly == null;
   final language = doc?.language.id;
+  // 주석 전환 (E-03): 주석이 있는 언어의 고칠 수 있는 문서.
+  final comments = doc != null && editable ? commentStyleFor(doc.language.id, fileName: doc.fileName) : null;
   void withDoc(void Function(EditorDocument d) f) {
     final d = ws.active;
     if (d != null) f(d);
@@ -201,6 +218,20 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       keys: const [CommandKey(_K.keyS, mod: true, shift: true)],
       enabled: textDoc,
       run: () => withDoc((d) => h.save(d, saveAs: true)),
+    ),
+    Command(
+      id: CommandIds.saveAll,
+      label: (l) => l.menuSaveAll,
+      keys: const [CommandKey(_K.keyS, mod: true, alt: true)],
+      // 수정했는지는 보지 않는다: 입력할 때마다 단축키 표를 다시 만들지 않는다.
+      enabled: ws.documents.any((d) => !d.viewOnly),
+      run: h.saveAll,
+    ),
+    Command(
+      id: CommandIds.closeOtherTabs,
+      label: (l) => l.menuCloseOtherTabs,
+      enabled: hasDoc && ws.documentsIn(ws.focusedPane).length > 1,
+      run: () => withDoc(h.closeOthers),
     ),
     Command(
       id: CommandIds.closeTab,
@@ -342,6 +373,21 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       label: (l) => l.menuConstantCase,
       enabled: editable,
       run: () => withDoc((d) => changeCaseIn(d, TextCase.constant)),
+    ),
+    // 주석 전환 (E-03). 편집기에 포커스가 있으면 편집기가 같은 키를 먼저 받아 같은 일을 한다.
+    Command(
+      id: CommandIds.toggleComment,
+      label: (l) => l.menuToggleComment,
+      keys: const [CommandKey(_K.slash, mod: true)],
+      enabled: comments != null,
+      run: () => withDoc((d) => toggleCommentIn(d)),
+    ),
+    Command(
+      id: CommandIds.toggleBlockComment,
+      label: (l) => l.menuToggleBlockComment,
+      keys: const [CommandKey(_K.slash, mod: true, shift: true)],
+      enabled: comments?.block != null,
+      run: () => withDoc((d) => toggleCommentIn(d, block: true)),
     ),
     // 읽기 전용 켜기·끄기 (F-08).
     Command(
@@ -587,6 +633,13 @@ CommandRegistry editorCommands(EditorCommandHost h) {
     ),
     Command(id: CommandIds.shortcutList, label: (l) => l.shortcutsTitle, run: h.showShortcuts),
     // 공백 문자 보기 (V-09): 설정이라 문서가 없어도 켜고 끈다.
+    // 줄 바꿈 (V-03): VS Code 와 같은 ⌥Z·Alt+Z.
+    Command(
+      id: CommandIds.toggleWordWrap,
+      label: (l) => l.menuWordWrap,
+      keys: const [CommandKey(_K.keyZ, alt: true)],
+      run: h.toggleWordWrap,
+    ),
     Command(id: CommandIds.showWhitespace, label: (l) => l.menuShowWhitespace, run: h.toggleWhitespace),
     Command(id: CommandIds.showLineEnds, label: (l) => l.menuShowLineEnds, run: h.toggleLineEnds),
     // 화면 분할 (F-10): 옮기기는 VS Code 의 화면 나누기 키(⌘\ / Ctrl+\), 오가기는 Notepad++ 의 F8.

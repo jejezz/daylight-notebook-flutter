@@ -278,6 +278,14 @@ class _EditorSection extends StatelessWidget {
           onChanged: settings.setWordCompletion,
         ),
         SwitchListTile(
+          key: const ValueKey('editor-word-wrap'),
+          contentPadding: EdgeInsets.zero,
+          dense: true,
+          title: Text(l10n.menuWordWrap),
+          value: settings.wordWrap,
+          onChanged: settings.setWordWrap,
+        ),
+        SwitchListTile(
           key: const ValueKey('editor-show-whitespace'),
           contentPadding: EdgeInsets.zero,
           dense: true,

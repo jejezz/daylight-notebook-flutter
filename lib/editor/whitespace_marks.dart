@@ -79,6 +79,12 @@ class _WhitespacePainter extends CustomPainter {
         return o == null ? null : w.textInset + o.dx - scroll;
       }
 
+      // 줄 바꿈으로 여러 줄이 된 줄: 글자마다 편집기가 그린 줄(row)과 위치를 묻는다.
+      if (p.height > p.preferredLineHeight * 1.5) {
+        _paintWrapped(canvas, p, text, shown, dot, arrow, lineEnd != null && p.index < lines.length - 1);
+        continue;
+      }
+
       if (w.spaces) {
         var i = 0;
         while (i < shown) {
@@ -114,6 +120,46 @@ class _WhitespacePainter extends CustomPainter {
         final x = xAt(text.length);
         if (x != null && x < viewport) _drawLabel(canvas, lineEnd, x, p.top, p.preferredLineHeight);
       }
+    }
+  }
+
+  void _paintWrapped(
+    Canvas canvas,
+    CodeLineRenderParagraph p,
+    String text,
+    int shown,
+    Paint dot,
+    Paint arrow,
+    bool withLineEnd,
+  ) {
+    final height = p.preferredLineHeight;
+    (double, int)? at(int offset) {
+      final o = p.getOffset(TextPosition(offset: offset));
+      return o == null ? null : (w.textInset + o.dx, (o.dy / height).round());
+    }
+
+    if (w.spaces) {
+      var width = height / 4;
+      for (var i = 0; i < shown; i++) {
+        final c = text.codeUnitAt(i);
+        if (c != 0x20 && c != 0x09) continue;
+        final a = at(i), b = at(i + 1);
+        if (a == null) continue;
+        // 줄의 마지막 글자는 다음 위치가 아랫줄이다: 앞에서 잰 폭을 쓴다.
+        final sameRow = b != null && b.$2 == a.$2 && b.$1 > a.$1;
+        if (sameRow && c == 0x20) width = b.$1 - a.$1;
+        final mid = p.top + a.$2 * height + height / 2;
+        if (c == 0x20) {
+          canvas.drawCircle(Offset(a.$1 + width / 2, mid), (width / 9).clamp(0.8, 1.6), dot);
+        } else {
+          _drawTab(canvas, a.$1, sameRow ? b.$1 : a.$1 + width * 2, mid, arrow);
+        }
+      }
+    }
+    final lineEnd = w.lineEnd;
+    if (withLineEnd && lineEnd != null && shown == text.length) {
+      final end = at(text.length);
+      if (end != null) _drawLabel(canvas, lineEnd, end.$1, p.top + end.$2 * height, height);
     }
   }
 
