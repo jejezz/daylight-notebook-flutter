@@ -33,6 +33,7 @@ class BackupMeta {
     this.diskLength,
     this.readOnly = false,
     this.language,
+    this.indent,
   });
 
   /// 원래 파일. 이름 없는 새 문서면 null.
@@ -52,6 +53,9 @@ class BackupMeta {
   /// 사용자가 직접 고른 구문 강조 언어 id. 세션에 없는 백업을 되살릴 때도 언어를 지킨다.
   final String? language;
 
+  /// 사용자가 직접 고른 들여쓰기 (E-05).
+  final String? indent;
+
   Map<String, Object?> toJson(DateTime updatedAt) => {
     'version': 1,
     'path': path,
@@ -63,6 +67,7 @@ class BackupMeta {
     'diskLength': diskLength,
     'readOnly': readOnly,
     if (language != null) 'language': language,
+    if (indent != null) 'indent': indent,
     'updatedAt': updatedAt.toUtc().toIso8601String(),
   };
 
@@ -78,6 +83,7 @@ class BackupMeta {
     diskLength: j['diskLength'] as int?,
     readOnly: j['readOnly'] as bool? ?? false,
     language: j['language'] as String?,
+    indent: j['indent'] as String?,
   );
 }
 

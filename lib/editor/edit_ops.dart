@@ -10,6 +10,7 @@ import 'package:re_editor/re_editor.dart';
 
 import '../core/document/text_codec.dart';
 import '../core/text/brackets.dart';
+import '../core/text/code_mask.dart';
 import '../core/text/comments.dart';
 import '../core/text/formatters.dart';
 import '../core/text/line_ops.dart';
@@ -136,7 +137,14 @@ bool goToMatchingBracket(EditorDocument doc) {
   final c = doc.controller;
   final s = c.selection;
   final lines = c.codeLines;
-  final pair = matchBracket(lines.length, (i) => lines[i].text, s.extentIndex, s.extentOffset, preferAfter: true);
+  final pair = matchBracket(
+    lines.length,
+    (i) => lines[i].text,
+    s.extentIndex,
+    s.extentOffset,
+    preferAfter: true,
+    marks: syntaxMarksFor(doc.language.id),
+  );
   if (pair == null) return false;
   // 커서가 가리키는 괄호 (뒤 글자가 괄호면 그것, 아니면 앞 글자)의 반대쪽으로.
   final text = lines[s.extentIndex].text;

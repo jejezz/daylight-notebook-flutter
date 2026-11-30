@@ -13,6 +13,7 @@ import 'dart:io';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/document/backup.dart';
+import '../core/text/indent.dart';
 import '../core/session/session_store.dart';
 import 'editor_document.dart';
 import 'file_language.dart';
@@ -88,6 +89,7 @@ class SessionKeeper {
       unsaved++;
       docs.add(doc);
       _applyLanguage(doc, tab?.language ?? b.meta.language);
+      _applyIndent(doc, tab?.indent ?? b.meta.indent);
       if (tab != null) {
         _applyCursor(doc, tab);
         _applyView(doc, tab);
@@ -106,6 +108,7 @@ class SessionKeeper {
           // "Hex 로 보기"로 본 글 파일은 다시 Hex 로 (바이너리는 어차피 Hex 로 열린다).
           final doc = await workspace.loadFile(tab.id, path, hex: tab.view == 'hex' ? true : null);
           _applyLanguage(doc, tab.language);
+          _applyIndent(doc, tab.indent);
           _applyCursor(doc, tab);
           _applyView(doc, tab);
           docs.add(doc);
@@ -217,6 +220,7 @@ class SessionKeeper {
       diskModified: doc.diskModified,
       diskLength: doc.diskLength,
       language: doc.chosenLanguageId,
+      indent: doc.chosenIndent,
     );
     return (await EditorDocument.textInSlices(lines), meta);
   }
@@ -240,6 +244,7 @@ class SessionKeeper {
       bookmarks: d.bookmarks,
       pane: pane,
       view: d.hex ? 'hex' : (d.viewMode == ViewMode.edit ? null : d.viewMode.name),
+      indent: d.chosenIndent,
     );
   }
 
@@ -247,6 +252,12 @@ class SessionKeeper {
   static void _applyLanguage(EditorDocument doc, String? id) {
     final language = id == null ? null : FileLanguage.byId(id);
     if (language != null) doc.chooseLanguage(language);
+  }
+
+  /// 지난번에 직접 고른 들여쓰기를 다시 고른다. 모르는 값이면 판별한 것을 그대로 둔다.
+  static void _applyIndent(EditorDocument doc, String? saved) {
+    final style = IndentStyle.decode(saved);
+    if (style != null) doc.setIndent(style);
   }
 
   /// 보기 방식. 모르는 값은 편집으로.

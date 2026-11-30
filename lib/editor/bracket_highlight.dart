@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../core/text/brackets.dart';
+import '../core/text/code_mask.dart';
 import 'indent_guides.dart';
 
 class BracketHighlight extends StatelessWidget {
@@ -17,6 +18,7 @@ class BracketHighlight extends StatelessWidget {
     required this.textStyle,
     required this.textInset,
     required this.color,
+    this.marks,
   });
 
   final CodeLineEditingController editing;
@@ -30,15 +32,18 @@ class BracketHighlight extends StatelessWidget {
   final double textInset;
   final Color color;
 
+  /// 문서 언어의 문자열·주석 표시: 그 안의 괄호를 세지 않는다.
+  final SyntaxMarks? marks;
+
   @override
   Widget build(BuildContext context) => CustomPaint(
     size: const Size(0, double.infinity),
-    painter: _BracketPainter(editing, indicator, horizontal, textStyle, textInset, color),
+    painter: _BracketPainter(editing, indicator, horizontal, textStyle, textInset, color, marks),
   );
 }
 
 class _BracketPainter extends CustomPainter {
-  _BracketPainter(this.editing, this.indicator, this.horizontal, this.textStyle, this.textInset, this.color)
+  _BracketPainter(this.editing, this.indicator, this.horizontal, this.textStyle, this.textInset, this.color, this.marks)
     : super(repaint: Listenable.merge([indicator, horizontal, editing]));
 
   final CodeLineEditingController editing;
@@ -47,6 +52,7 @@ class _BracketPainter extends CustomPainter {
   final TextStyle textStyle;
   final double textInset;
   final Color color;
+  final SyntaxMarks? marks;
 
   // 같은 글·같은 커서면 다시 찾지 않는다 (스크롤만 할 때).
   CodeLines? _forLines;
@@ -60,7 +66,9 @@ class _BracketPainter extends CustomPainter {
     if (!identical(lines, _forLines) || s != _forSelection) {
       _forLines = lines;
       _forSelection = s;
-      _pair = s.isCollapsed ? matchBracket(lines.length, (i) => lines[i].text, s.extentIndex, s.extentOffset) : null;
+      _pair = s.isCollapsed
+          ? matchBracket(lines.length, (i) => lines[i].text, s.extentIndex, s.extentOffset, marks: marks)
+          : null;
     }
     final pair = _pair;
     final paragraphs = indicator.value?.paragraphs;
@@ -114,5 +122,6 @@ class _BracketPainter extends CustomPainter {
       old.indicator != indicator ||
       old.textStyle != textStyle ||
       old.textInset != textInset ||
-      old.color != color;
+      old.color != color ||
+      old.marks != marks;
 }

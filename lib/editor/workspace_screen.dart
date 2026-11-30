@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../app_identity.dart';
+import '../core/text/code_mask.dart';
 import '../core/platform/save_dialog.dart';
 import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
@@ -33,6 +34,7 @@ import 'editor_theme.dart';
 import 'editor_toolbar.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
+import 'find_range_highlight.dart';
 import 'folder_search_panel.dart';
 import '../explorer/folder_sidebar.dart';
 import 'bookmark_margin.dart';
@@ -1720,7 +1722,17 @@ class _EditorView extends StatelessWidget {
                   textStyle: editorTextStyle(zoom, font),
                   textInset: _textInset,
                   color: Theme.of(context).colorScheme.primary,
+                  marks: syntaxMarksFor(document.language.id),
                 ),
+              // 찾기의 "선택 영역에서" 범위 (Q-02).
+              FindRangeHighlight(
+                find: document.find,
+                editing: editing,
+                indicator: notifier,
+                horizontal: document.scroll.horizontalScroller,
+                textInset: _textInset,
+                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+              ),
             ],
           );
         },

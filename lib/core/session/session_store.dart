@@ -20,6 +20,7 @@ class SessionTab {
     this.bookmarks = const [],
     this.pane = 0,
     this.view,
+    this.indent,
   });
 
   /// 백업 id 와 같다.
@@ -53,6 +54,9 @@ class SessionTab {
   /// 보기 방식 (W-01): `view`(뷰어만)·`split`(나란히)·`hex`(W-04, Hex 로 본 파일). 편집이면 null.
   final String? view;
 
+  /// 사용자가 직접 고른 들여쓰기 (E-05: `tab`, `space4`). 판별한 것이면 null.
+  final String? indent;
+
   Map<String, Object?> toJson() => {
     'id': id,
     if (path != null) 'path': path,
@@ -67,6 +71,7 @@ class SessionTab {
     if (bookmarks.isNotEmpty) 'bookmarks': bookmarks,
     if (pane != 0) 'pane': pane,
     if (view != null) 'view': view,
+    if (indent != null) 'indent': indent,
   };
 
   static SessionTab? fromJson(Object? j) {
@@ -96,6 +101,7 @@ class SessionTab {
           : const [],
       pane: n('pane') == 1 ? 1 : 0,
       view: j['view'] is String ? j['view'] as String : null,
+      indent: j['indent'] is String ? j['indent'] as String : null,
     );
   }
 }
