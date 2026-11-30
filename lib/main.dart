@@ -7,9 +7,10 @@
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show AppExitResponse;
 
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:window_manager/window_manager.dart';
 
@@ -17,18 +18,27 @@ import 'about/about_dialog.dart';
 import 'about/app_menu_bar.dart';
 import 'about/extra_licenses.dart';
 import 'app_identity.dart';
+import 'core/document/backup.dart';
+import 'core/document/safe_write.dart';
+import 'core/platform/open_requests.dart';
+import 'core/session/recent_files.dart';
+import 'core/session/session_store.dart';
+import 'editor/editor_document.dart';
+import 'editor/editor_menus.dart';
+import 'editor/editor_settings.dart';
+import 'editor/session_keeper.dart';
+import 'editor/workspace.dart';
+import 'editor/workspace_screen.dart';
 import 'l10n/app_localizations.dart';
 import 'settings/app_settings.dart';
-import 'settings/settings_dialog.dart';
 import 'theme/app_theme.dart';
 import 'update/update_scope.dart';
 import 'update/update_service.dart';
-import 'window/focus_tint.dart';
 import 'window/window_placement.dart';
 
 final bool _isDesktop = Platform.isMacOS || Platform.isWindows || Platform.isLinux;
 
-Future<void> main() async {
+Future<void> main(List<String> args) async {
   WidgetsFlutterBinding.ensureInitialized();
   registerExtraLicenses();
 
@@ -42,15 +52,60 @@ Future<void> main() async {
   }
 
   final settings = await AppSettings.load();
+  final editorSettings = await EditorSettings.load();
+  // 들여 쓴 줄이 없는 문서의 들여쓰기 (E-05): 설정을 따른다.
+  EditorDocument.defaultIndent = editorSettings.defaultIndent;
+  editorSettings.addListener(() => EditorDocument.defaultIndent = editorSettings.defaultIndent);
   // 데스크톱이 아니거나 UPDATE_SERVER 가 비어 있으면 null — 업데이트 확인 없음.
   final updates = await UpdateService.create();
   // UpdateScope 는 MaterialApp 위에 둔다 — 정보 창이 이것을 읽어 "업데이트 확인" 단추를 붙인다.
-  runApp(UpdateScope(service: updates, child: App(settings: settings, updates: updates)));
+  // 저장 전 원본 복사본은 앱 데이터 폴더에 둔다 (safe_write.dart). 폴더는 처음 저장할 때 만든다.
+  // 앱 데이터 폴더: 저장 전 원본 복사본(safe_write.dart), 저장하지 않은 글 백업, 세션, 최근 파일.
+  final support = (await getApplicationSupportDirectory()).path;
+  String under(String name) => '$support${Platform.pathSeparator}$name';
+  final recent = RecentFiles(File(under('recent.json')));
+  await recent.load();
+  final workspace = Workspace(copies: SaveCopies(Directory(under('save-copies'))), recent: recent);
+  final keeper = SessionKeeper(
+    workspace: workspace,
+    sessions: SessionStore(File(under('session.json'))),
+    backups: BackupStore(Directory(under('backups'))),
+    onBackupError: (id, error) => debugPrint('backup $id failed: $error'),
+  );
+  // 첫 화면 전에 되살린다: 시작 화면이 잠깐 보였다가 탭으로 바뀌는 깜빡임을 막는다.
+  final report = await keeper.restore();
+  // 지난 실행에서 저장하다 꺼져 남은 원본 복사본 (safe_write.dart). 첫 화면에서 하나씩 묻는다.
+  final pendingSaveCopies = await workspace.copies.pending();
+  // OS 가 보낸 파일 열기 요청 (O-02, O-03). 화면이 붙기 전에 온 요청은 쌓아 둔다.
+  final openRequests = OpenRequests();
+  unawaited(openRequests.start(args));
+  runApp(
+    UpdateScope(
+      service: updates,
+      child: App(
+        settings: settings,
+        editorSettings: editorSettings,
+        workspace: workspace,
+        keeper: keeper,
+        restoreReport: report,
+        openRequests: openRequests,
+        pendingSaveCopies: pendingSaveCopies,
+        updates: updates,
+      ),
+    ),
+  );
 
   if (showWindow != null) {
     final show = showWindow;
     WidgetsBinding.instance.addPostFrameCallback((_) => unawaited(show()));
   }
+}
+
+/// 파일 열기 요청을 받았을 때 창을 앞으로. 최소화돼 있으면 되살린다.
+Future<void> _bringToFront() async {
+  if (await windowManager.isMinimized()) await windowManager.restore();
+  await windowManager.show();
+  await windowManager.focus();
 }
 
 /// 다음 프레임이 그려질 때까지 기다린다. 지금 막 레이아웃이 바뀌어 다시 그려야 할 프레임이
@@ -94,9 +149,29 @@ Future<Future<void> Function()> _prepareWindow() async {
 }
 
 class App extends StatefulWidget {
-  const App({super.key, required this.settings, this.updates});
+  const App({
+    super.key,
+    required this.settings,
+    this.editorSettings,
+    required this.workspace,
+    this.keeper,
+    this.restoreReport,
+    this.openRequests,
+    this.pendingSaveCopies = const [],
+    this.updates,
+  });
 
   final AppSettings settings;
+  final Workspace workspace;
+
+  /// 편집기 색 테마 등. 설정 창과 편집 화면이 읽는다.
+  final EditorSettings? editorSettings;
+
+  /// 세션·백업. 앱을 닫을 때 바로 쓰게 한다.
+  final SessionKeeper? keeper;
+  final RestoreReport? restoreReport;
+  final OpenRequests? openRequests;
+  final List<PendingSaveCopy> pendingSaveCopies;
   final UpdateService? updates;
 
   @override
@@ -106,17 +181,35 @@ class App extends StatefulWidget {
 class _AppState extends State<App> with WidgetsBindingObserver {
   final _navigatorKey = GlobalKey<NavigatorState>();
 
+  late final AppLifecycleListener _exitListener;
+
+  /// 편집 화면이 지금 동작을 올리면 macOS 메뉴 막대가 파일·편집·보기 메뉴를 만든다 (O-07).
+  final _menus = EditorMenuHub();
+
   @override
   void initState() {
     super.initState();
+    // 닫을 때 저장 여부를 묻지 않는다: 저장하지 않은 글은 백업으로 남아 다음 실행 때 돌아온다 (F-05).
+    _exitListener = AppLifecycleListener(onExitRequested: _onExitRequested);
     WidgetsBinding.instance.addObserver(this);
     widget.settings.addListener(_syncWindowBrightness);
     _syncWindowBrightness();
     widget.updates?.startAutomaticCheck(_navigatorKey);
   }
 
+  Future<AppExitResponse> _onExitRequested() async {
+    try {
+      await widget.keeper?.flush();
+    } on Object catch (e) {
+      debugPrint('session flush failed: $e');
+    }
+    return AppExitResponse.exit;
+  }
+
   @override
   void dispose() {
+    _exitListener.dispose();
+    _menus.dispose();
     widget.settings.removeListener(_syncWindowBrightness);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -155,7 +248,7 @@ class _AppState extends State<App> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return AppSettingsScope(
+    final app = AppSettingsScope(
       settings: widget.settings,
       child: ListenableBuilder(
         listenable: widget.settings,
@@ -170,68 +263,30 @@ class _AppState extends State<App> with WidgetsBindingObserver {
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           localeResolutionCallback: AppSettings.resolveLocale,
-          builder: (context, child) => AppMenuBar(
+          builder: (context, child) => ListenableBuilder(
+            listenable: _menus,
+            builder: (context, _) => AppMenuBar(
+              onAbout: _showAbout,
+              onCheckForUpdates: widget.updates == null ? null : _checkForUpdates,
+              extraMenus: _menus.value == null
+                  ? const []
+                  : buildEditorMenus(AppLocalizations.of(context), _menus.value!),
+              child: child!,
+            ),
+          ),
+          home: WorkspaceScreen(
+            workspace: widget.workspace,
             onAbout: _showAbout,
-            onCheckForUpdates: widget.updates == null ? null : _checkForUpdates,
-            child: child!,
+            restoreReport: widget.restoreReport,
+            openRequests: widget.openRequests,
+            bringToFront: _isDesktop ? _bringToFront : null,
+            menuHub: _menus,
+            pendingSaveCopies: widget.pendingSaveCopies,
           ),
-          home: HomeScreen(onAbout: _showAbout),
         ),
       ),
     );
-  }
-}
-
-/// 기능이 들어오기 전의 자리 표시 화면 — 빈 상태 패턴 (ui-ux.md §6).
-class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key, required this.onAbout});
-
-  final VoidCallback onAbout;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = AppLocalizations.of(context);
-    final theme = Theme.of(context);
-    return CallbackShortcuts(
-      bindings: {
-        const SingleActivator(LogicalKeyboardKey.comma, control: true): () => showSettingsDialog(context),
-      },
-      child: Focus(autofocus: true, child: _scaffold(context, l10n, theme)),
-    );
-  }
-
-  Widget _scaffold(BuildContext context, AppLocalizations l10n, ThemeData theme) {
-    return Scaffold(
-      appBar: AppBar(
-        flexibleSpace: const FocusTint(),
-        title: const Text(AppIdentity.displayName),
-        actions: [
-          IconButton(
-            tooltip: l10n.settingsTooltip,
-            icon: const Icon(Icons.settings_rounded),
-            onPressed: () => showSettingsDialog(context),
-          ),
-          IconButton(
-            tooltip: l10n.aboutTooltip,
-            icon: const Icon(Icons.info_outline_rounded),
-            onPressed: onAbout,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-        ],
-      ),
-      body: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Image.asset(AppIdentity.iconAsset, width: 48, height: 48),
-            const SizedBox(height: AppSpacing.lg),
-            Text(l10n.homeEmptyTitle, style: theme.textTheme.titleMedium),
-            const SizedBox(height: AppSpacing.lg),
-            // 기능이 생기면 주 행동을 연결한다. 그 전까지는 비활성.
-            FilledButton(onPressed: null, child: Text(l10n.homeEmptyAction)),
-          ],
-        ),
-      ),
-    );
+    final editorSettings = widget.editorSettings;
+    return editorSettings == null ? app : EditorSettingsScope(settings: editorSettings, child: app);
   }
 }

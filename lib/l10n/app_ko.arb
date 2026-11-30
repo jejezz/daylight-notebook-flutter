@@ -41,9 +41,8 @@
   "settingsPaletteSlate": "슬레이트",
   "settingsPaletteHighContrast": "고대비",
   "aboutTagline": "가볍고 빠른 텍스트·코드 편집기",
-  "aboutDescription": "Windows, macOS, Linux 에서 쓰는 편집기입니다. 지금은 골격 단계라 편집 기능이 아직 없습니다.",
-  "homeEmptyTitle": "시작하려면 파일을 끌어다 놓으세요",
-  "homeEmptyAction": "열기",
+  "aboutDescription": "Windows, macOS, Linux 에서 쓰는 가볍고 빠른 텍스트·코드 편집기입니다. 지금은 만드는 중이라 기본 편집만 됩니다.",
+  "homeEmptyTitle": "파일을 여기에 끌어다 놓으세요",
   "updateCheckMenuItem": "업데이트 확인",
   "updateChecking": "업데이트를 확인하는 중…",
   "updateAvailableTitle": "새 버전이 있습니다",
@@ -160,5 +159,498 @@
   },
   "updateQuitAndInstall": "종료하고 설치",
   "updateBusyTitle": "지금은 업데이트할 수 없습니다",
-  "updateBusyBody": "작업이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요."
+  "updateBusyBody": "작업이 진행 중입니다. 끝난 뒤에 다시 시도해 주세요.",
+  "actionOpen": "열기",
+  "actionNewFile": "새 파일",
+  "actionFromClipboard": "클립보드에서 가져오기",
+  "actionSave": "저장",
+  "actionCloseTab": "탭 닫기",
+  "untitledName": "새 문서 {number}",
+  "@untitledName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "clipboardEmpty": "클립보드에 글이 없습니다",
+  "openFailed": "열지 못했습니다: {error}",
+  "@openFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFailed": "저장하지 못했습니다: {error}",
+  "@saveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUnencodable": "'{character}'는 {encoding}으로 저장할 수 없습니다 ({line}줄 {column}열). 파일은 바뀌지 않았습니다.",
+  "@saveUnencodable": {
+    "placeholders": {
+      "character": {
+        "type": "String"
+      },
+      "encoding": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "readOnlyBinary": "바이너리 파일이라 읽기 전용으로 열었습니다",
+  "readOnlyUndecodable": "인코딩을 알 수 없어 읽기 전용으로 열었습니다",
+  "readOnlyLineTooLong": "너무 긴 줄이 있어 읽기 전용으로 열었습니다",
+  "readOnlyTooLarge": "50 MB 가 넘는 파일이라 읽기 전용으로 열었습니다",
+  "unsavedTitle": "저장하지 않은 변경",
+  "unsavedBody": "{name}의 변경을 저장할까요?",
+  "@unsavedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unsavedDiscard": "저장 안 함",
+  "commonCancel": "취소",
+  "commonCopy": "복사",
+  "homeEmptySubtitle": "또는 아래에서 열거나 새로 만드세요",
+  "dropRelease": "놓으면 엽니다",
+  "recentTitle": "최근 파일",
+  "recentRemove": "목록에서 빼기",
+  "restoredUnsaved": "저장하지 않은 문서 {count}개를 되살렸습니다.",
+  "@restoredUnsaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredChangedOnDisk": "그중 {count}개는 그 사이 디스크의 파일이 바뀌었습니다. 저장하면 디스크의 내용을 덮어씁니다.",
+  "@restoredChangedOnDisk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredMissing": "없어진 파일 {count}개는 열지 못했습니다.",
+  "@restoredMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusLineColumn": "줄 {line}, 열 {column}",
+  "@statusLineColumn": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "statusSelection": "{chars}자 선택",
+  "@statusSelection": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
+  "statusSelectionLines": "{lines}줄 {chars}자 선택",
+  "@statusSelectionLines": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "statusReadOnly": "읽기 전용",
+  "statusLargeFile": "큰 파일",
+  "statusLargeFileTooltip": "빠르게 편집하도록 접기·짝 괄호·자동 완성을 껐습니다. 구문 강조는 보이는 부분 둘레만 합니다",
+  "statusLanguageTooltip": "구문 강조 언어 바꾸기",
+  "languagePlain": "일반 텍스트",
+  "statusEncodingTooltip": "인코딩: 다시 열기 또는 변환",
+  "statusEncodingUnsure": "인코딩을 추측했습니다. 글자가 깨져 보이면 다른 인코딩으로 다시 여세요",
+  "encodingReopenHeader": "다른 인코딩으로 다시 열기",
+  "encodingConvertHeader": "저장할 인코딩 바꾸기",
+  "statusLineEndingTooltip": "줄끝 바꾸기",
+  "statusMixedLineEndings": "줄끝이 섞여 있습니다. 저장하면 모두 {ending}로 바뀝니다",
+  "@statusMixedLineEndings": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenNeedsSave": "수정한 문서는 다른 인코딩으로 다시 열 수 없습니다. 먼저 저장하거나 바뀐 것을 버리세요",
+  "settingsSectionEditor": "편집기",
+  "settingsEditorColorTheme": "색 테마",
+  "editorThemeApp": "앱 색 따르기",
+  "settingsEditorColorThemeHint": "라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다",
+  "findHint": "찾기",
+  "findReplaceHint": "바꿀 내용",
+  "findNoResults": "결과 없음",
+  "findCount": "{current}/{total}",
+  "findMatchCase": "대소문자 구분",
+  "findRegex": "정규식",
+  "findPrevious": "이전 (Shift+Enter)",
+  "findNext": "다음 (Enter)",
+  "findClose": "찾기 닫기 (Esc)",
+  "findToggleReplace": "바꾸기 보기/숨기기",
+  "findReplaceOne": "바꾸기",
+  "findReplaceAll": "모두 바꾸기",
+  "@findCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "findSearching": "찾는 중…",
+  "goToLineTitle": "줄로 이동",
+  "goToLineHint": "줄 번호 (1–{count}), 줄:열 도 됩니다",
+  "goToLineInvalid": "1부터 {count} 사이의 줄 번호를 적으세요",
+  "goToLineGo": "이동",
+  "statusPositionTooltip": "줄로 이동 (Ctrl+G)",
+  "@goToLineHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@goToLineInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionFind": "찾기·바꾸기",
+  "statusZoomReset": "기본 크기로 (Ctrl+0)",
+  "settingsEditorFont": "글꼴",
+  "settingsEditorFontHint": "기본 고정폭 글꼴",
+  "settingsEditorFontDefault": "기본으로",
+  "settingsEditorFontMissing": "'{name}' 글꼴을 찾지 못해 기본 글꼴로 보입니다",
+  "settingsEditorLineHeight": "줄 간격",
+  "settingsEditorLigatures": "합자 (=> != 같은 글자를 합쳐 보이기)",
+  "settingsEditorPreview": "미리 보기",
+  "@settingsEditorFontMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "menuFile": "파일",
+  "menuEdit": "편집",
+  "menuView": "보기",
+  "menuOpen": "열기…",
+  "menuSaveAs": "다른 이름으로 저장…",
+  "menuRecentEmpty": "최근 파일 없음",
+  "menuFind": "찾기",
+  "menuReplace": "바꾸기",
+  "menuGoToLine": "줄로 이동…",
+  "menuToggleFold": "커서 구간 접기·펴기",
+  "menuZoomIn": "확대",
+  "menuZoomOut": "축소",
+  "menuZoomReset": "기본 크기",
+  "menuFoldAll": "모두 접기",
+  "menuUnfoldAll": "모두 펴기",
+  "markdownImage": "(이미지: {alt})",
+  "markdownImageUnavailable": "(이미지를 불러올 수 없습니다)",
+  "actionPreview": "Markdown 미리 보기",
+  "actionEditSource": "편집으로 돌아가기",
+  "@markdownImage": {
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  },
+  "externalModified": "'{name}' 이(가) 디스크에서 바뀌었습니다. 이 탭에는 저장하지 않은 수정이 있습니다.",
+  "@externalModified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalDeleted": "'{name}' 이(가) 디스크에서 지워졌습니다. 저장하면 다시 만듭니다.",
+  "@externalDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalReload": "디스크 내용으로 다시 읽기",
+  "externalKeepMine": "내 것 유지",
+  "overwriteTitle": "디스크의 파일이 바뀌었습니다",
+  "overwriteBody": "다른 프로그램이 바꾼 내용을 지우고 이 탭의 글로 덮어씁니다.",
+  "overwriteConfirm": "덮어쓰기",
+  "menuReopenClosed": "닫은 탭 다시 열기",
+  "saveCopyTitle": "저장이 끝나지 않은 파일",
+  "saveCopyBody": "{path} 을(를) 저장하다가 앱이 꺼졌습니다. 저장하기 전의 원본을 복사해 두었습니다.",
+  "@saveCopyBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "saveCopyOpen": "원본을 새 탭으로 열기",
+  "saveCopyLater": "나중에",
+  "saveCopyDiscard": "복사본 지우기",
+  "menuFindInFolder": "폴더에서 찾기…",
+  "folderSearchTitle": "폴더에서 찾기",
+  "folderSearchFolderHint": "폴더",
+  "folderSearchPickFolder": "폴더 고르기",
+  "folderSearchIncludeHint": "포함할 파일 (예: *.dart, *.md)",
+  "folderSearchExcludeHint": "제외할 파일·폴더",
+  "folderSearchWholeWord": "단어 단위",
+  "folderSearchStart": "찾기 (Enter)",
+  "folderSearchStop": "멈추기",
+  "folderSearchNoFolder": "찾을 폴더를 고르세요",
+  "folderSearchSearching": "찾는 중… 파일 {scanned}개",
+  "folderSearchSummary": "일치 {matches}개 · 파일 {matchedFiles}/{scanned}개 · {seconds}초",
+  "folderSearchSkipped": "건너뜀: 바이너리 {binary} · 큰 파일 {large} · 읽지 못함 {unreadable}",
+  "folderSearchLimit": "일치가 너무 많아 {limit}개에서 멈췄습니다",
+  "folderSearchCancelled": "멈췄습니다",
+  "folderSearchClose": "폴더 찾기 닫기",
+  "folderSearchCollapseAll": "모두 접기",
+  "folderSearchExpandAll": "모두 펴기",
+  "@folderSearchSearching": {"placeholders": {"scanned": {"type": "int", "format": "decimalPattern"}}},
+  "@folderSearchSummary": {"placeholders": {"matches": {"type": "int", "format": "decimalPattern"}, "matchedFiles": {"type": "int", "format": "decimalPattern"}, "scanned": {"type": "int", "format": "decimalPattern"}, "seconds": {"type": "String"}}},
+  "@folderSearchSkipped": {"placeholders": {"binary": {"type": "int", "format": "decimalPattern"}, "large": {"type": "int", "format": "decimalPattern"}, "unreadable": {"type": "int", "format": "decimalPattern"}}},
+  "@folderSearchLimit": {"placeholders": {"limit": {"type": "int", "format": "decimalPattern"}}},
+  "folderSearchScopeFolder": "폴더",
+  "folderSearchScopeOpen": "열린 문서",
+  "folderSearchRemoveFile": "결과에서 빼기 (바꾸지 않음)",
+  "folderReplaceConfirmTitle": "모두 바꿀까요?",
+  "folderReplaceConfirmBody": "파일 {files}개에서 일치 {matches}개를 바꿉니다.",
+  "@folderReplaceConfirmBody": {"placeholders": {"files": {"type": "int", "format": "decimalPattern"}, "matches": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceConfirmOpen": "열린 문서 {count}개는 편집기에서 바뀝니다. 실행 취소할 수 있고, 저장은 직접 합니다.",
+  "@folderReplaceConfirmOpen": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceConfirmDisk": "디스크의 파일 {count}개는 바로 저장되며 되돌릴 수 없습니다.",
+  "@folderReplaceConfirmDisk": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceConfirmAction": "바꾸기",
+  "folderReplaceDone": "파일 {files}개에서 {count}개를 바꿨습니다",
+  "@folderReplaceDone": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}, "files": {"type": "int", "format": "decimalPattern"}}},
+  "folderReplaceSkipped": "건너뜀: 그 사이 바뀐 파일 {changed} · 인코딩으로 쓸 수 없음 {unencodable} · 실패 {failed}",
+  "@folderReplaceSkipped": {"placeholders": {"changed": {"type": "int", "format": "decimalPattern"}, "unencodable": {"type": "int", "format": "decimalPattern"}, "failed": {"type": "int", "format": "decimalPattern"}}},
+  "findInSelection": "선택 영역에서 찾기 (여러 글자를 선택하고 켠다)",
+  "menuLines": "줄",
+  "menuCase": "대소문자·이름 표기",
+  "menuSortAscending": "오름차순 정렬",
+  "menuSortDescending": "내림차순 정렬",
+  "menuSortIgnoreCase": "대소문자 무시하고 정렬",
+  "menuRemoveDuplicates": "중복 줄 지우기",
+  "menuRemoveEmpty": "빈 줄 지우기",
+  "menuTrimTrailing": "줄 끝 공백 지우기",
+  "menuJoinLines": "줄 합치기",
+  "menuDuplicateLines": "줄 복제",
+  "menuUpperCase": "대문자로",
+  "menuLowerCase": "소문자로",
+  "menuTitleCase": "낱말 첫 글자 대문자",
+  "menuCamelCase": "camelCase",
+  "menuPascalCase": "PascalCase",
+  "menuSnakeCase": "snake_case",
+  "menuKebabCase": "kebab-case",
+  "menuConstantCase": "CONSTANT_CASE",
+  "menuFormatDocument": "문서 정렬 (JSON·XML)",
+  "menuCompactJson": "JSON 한 줄로",
+  "formatFailed": "정렬하지 못했습니다: {line}줄 {column}열 — {reason}",
+  "@formatFailed": {"placeholders": {"line": {"type": "int"}, "column": {"type": "int"}, "reason": {"type": "String"}}},
+  "formatUnexpected": "예상하지 못한 ‘{found}’",
+  "@formatUnexpected": {"placeholders": {"found": {"type": "String"}}},
+  "formatUnexpectedEnd": "글이 도중에 끝났습니다",
+  "formatMismatchedTag": "</{expected}> 가 와야 하는데 </{found}> 입니다",
+  "@formatMismatchedTag": {"placeholders": {"found": {"type": "String"}, "expected": {"type": "String"}}},
+  "statusIndentTooltip": "들여쓰기",
+  "statusIndentTabs": "탭",
+  "statusIndentSpaces": "공백 {count}",
+  "@statusIndentSpaces": {"placeholders": {"count": {"type": "int"}}},
+  "indentUseTabs": "탭으로 들여쓰기",
+  "indentUseSpaces": "공백 {count}칸으로 들여쓰기",
+  "@indentUseSpaces": {"placeholders": {"count": {"type": "int"}}},
+  "indentConvertToTabs": "들여쓰기를 탭으로 바꾸기",
+  "indentConvertToSpaces": "들여쓰기를 공백으로 바꾸기",
+  "indentConverted": "줄 {count}개의 들여쓰기를 바꿨습니다",
+  "@indentConverted": {"placeholders": {"count": {"type": "int"}}},
+  "settingsDefaultIndent": "새 문서의 들여쓰기",
+  "settingsDefaultIndentHelp": "들여 쓴 줄이 없는 파일과 새 문서에 쓴다. 들여 쓴 파일은 그 파일의 방식을 따른다.",
+  "settingsWordCompletion": "단어 자동 완성",
+  "settingsWordCompletionHelp": "두 글자 이상 쓰면 문서 안 낱말을 제안한다 (↑↓ 로 고르고 Enter). 2 MB 가 넘는 파일에서는 꺼진다.",
+  "menuCommandPalette": "명령 팔레트…",
+  "menuQuickOpen": "빠른 파일 전환…",
+  "paletteCommandHint": "명령 이름 (한글 초성도 된다)",
+  "paletteFileHint": "파일 이름 — 명령은 > 로 시작",
+  "paletteNothing": "맞는 것이 없습니다",
+  "paletteOpenTab": "열린 탭",
+  "menuBookmarks": "북마크",
+  "menuToggleBookmark": "북마크 켜기·끄기",
+  "menuNextBookmark": "다음 북마크",
+  "menuPreviousBookmark": "이전 북마크",
+  "menuClearBookmarks": "북마크 모두 지우기",
+  "menuCopyBookmarkedLines": "북마크한 줄 복사",
+  "menuDeleteBookmarkedLines": "북마크한 줄 지우기",
+  "bookmarksCopied": "북마크한 줄 {count}개를 복사했습니다",
+  "@bookmarksCopied": {"placeholders": {"count": {"type": "int"}}},
+  "menuGoToMatchingBracket": "짝 괄호로 이동",
+  "menuBlockSelection": "블록 선택",
+  "menuBlockUp": "블록 선택 위로 넓히기",
+  "menuBlockDown": "블록 선택 아래로 넓히기",
+  "menuBlockLeft": "블록 선택 왼쪽으로 넓히기",
+  "menuBlockRight": "블록 선택 오른쪽으로 넓히기",
+  "menuToggleReadOnly": "읽기 전용 켜기·끄기",
+  "readOnlyNoPermission": "쓰기 권한이 없는 파일입니다. 눌러서 고칠 수 있게 할 수 있지만 저장은 다른 이름으로 하세요.",
+  "readOnlyLocked": "직접 읽기 전용으로 잠갔습니다. 눌러서 풀기.",
+  "saveDenied": "{name} 에 저장할 권한이 없습니다. 다른 이름으로 저장하세요.",
+  "@saveDenied": {"placeholders": {"name": {"type": "String"}}},
+  "sidebarTitle": "폴더",
+  "sidebarOpenFolder": "폴더 열기…",
+  "sidebarRefresh": "다시 읽기",
+  "sidebarClose": "사이드바 닫기",
+  "sidebarEmpty": "폴더를 열면 여기에 파일이 보입니다. 폴더를 창에 끌어다 놓아도 됩니다.",
+  "menuToggleSidebar": "폴더 사이드바 보이기·숨기기",
+  "menuSplit": "화면 분할",
+  "menuMoveToOtherPane": "다른 쪽 화면으로 옮기기",
+  "menuFocusOtherPane": "다른 쪽 화면으로 가기",
+  "menuToggleSplitAxis": "분할 방향 바꾸기 (좌우·상하)",
+  "menuUnsplit": "분할 닫기",
+  "menuShowWhitespace": "공백·탭 보기",
+  "menuShowLineEnds": "줄끝 보기",
+  "menuRevealInFolder": "파일 위치 열기",
+  "menuCopyPath": "경로 복사",
+  "menuOpenTerminal": "여기서 터미널 열기",
+  "pathCopied": "경로를 복사했습니다.",
+  "launchFailed": "{program} 을(를) 띄우지 못했습니다.",
+  "@launchFailed": {"placeholders": {"program": {"type": "String"}}},
+  "shortcutsTitle": "단축키 목록",
+  "shortcutsSearch": "이름이나 키로 찾기",
+  "shortcutsSectionApp": "앱",
+  "shortcutsSectionEditor": "편집기",
+  "shortcutsNone": "맞는 단축키가 없습니다.",
+  "shortcutsHint": "단축키가 없는 명령은 명령 팔레트(⌘⇧P / Ctrl+Shift+P)에서 이름으로 찾습니다. 단축키 바꾸기는 나중에 됩니다.",
+  "shortcutsUndoRedo": "실행 취소 · 다시 실행",
+  "shortcutsWordMove": "낱말 단위 이동 · 선택",
+  "shortcutsLineEdges": "줄 처음·끝 · 문서 처음·끝",
+  "shortcutsMoveLines": "줄 위·아래로 옮기기",
+  "shortcutsDeleteLine": "줄 지우기",
+  "shortcutsSelectLine": "줄 선택",
+  "shortcutsFindNext": "다음·이전 찾기 (찾기 칸에서)",
+  "encodingOther": "그 밖의 인코딩…",
+  "actionSplitPreview": "나란히 미리 보기",
+  "imageUnreadable": "그림을 그리지 못했습니다.",
+  "svgUnreadable": "이 SVG 는 그리지 못했습니다. 원문은 그대로입니다 — 👁 로 원문을 보세요.",
+  "imageReadOnly": "그림 파일은 보기만 합니다.",
+  "menuOpenAsHex": "Hex 로 보기",
+  "menuOpenAsText": "글로 보기",
+  "hexGoToHint": "오프셋으로 가기 (0x1F40, 8000)",
+  "hexFindHexHint": "찾을 바이트 (4D 5A)",
+  "hexFindTextHint": "찾을 글",
+  "hexModeHex": "Hex",
+  "hexModeText": "글",
+  "hexFindNext": "다음 찾기",
+  "hexNotFound": "찾지 못했습니다.",
+  "hexBadPattern": "두 자리 16진수로 적어 주세요 (예: 4D 5A).",
+  "hexBadOffset": "파일 안의 오프셋이 아닙니다.",
+  "hexSearching": "찾는 중…",
+  "hexEmpty": "빈 파일입니다.",
+  "hexOffset": "오프셋",
+  "hexSelectedBytes": "{count}바이트",
+  "@hexSelectedBytes": {"placeholders": {"count": {"type": "int"}}},
+  "csvDelimiter": "구분자",
+  "csvTab": "탭",
+  "csvHeader": "첫 줄은 머리글",
+  "csvFreeze": "첫 열 고정",
+  "csvSize": "{rows}행 × {columns}열",
+  "@csvSize": {"placeholders": {"rows": {"type": "int"}, "columns": {"type": "int"}}},
+  "csvUnclosed": "{row}행의 따옴표가 닫히지 않았습니다 — 끝까지 한 칸으로 봅니다.",
+  "@csvUnclosed": {"placeholders": {"row": {"type": "int"}}},
+  "csvCell": "{row}행 {column}열",
+  "@csvCell": {"placeholders": {"row": {"type": "int"}, "column": {"type": "int"}}},
+  "csvEmpty": "빈 표입니다.",
+  "treeExpandAll": "모두 펴기",
+  "treeCollapseAll": "모두 접기",
+  "treeCopyPath": "경로 복사",
+  "treeReveal": "원문으로",
+  "treePathCopied": "경로를 복사했습니다.",
+  "treeHint": "마디를 누르면 경로, 두 번 누르면 원문의 그 자리로 갑니다.",
+  "treeError": "읽지 못했습니다: {line}줄 {column}열 — {reason}",
+  "@treeError": {"placeholders": {"line": {"type": "int"}, "column": {"type": "int"}, "reason": {"type": "String"}}},
+  "treeRevealError": "원문의 그 자리로",
+  "menuCompare": "비교…",
+  "compareWith": "{name} 와(과) 비교",
+  "@compareWith": {"placeholders": {"name": {"type": "String"}}},
+  "compareSaved": "디스크에 저장된 것",
+  "compareFile": "파일 고르기…",
+  "compareNoTabs": "다른 탭이 없습니다. 파일을 골라 비교하세요.",
+  "compareSavedTitle": "{name} (저장된 것)",
+  "@compareSavedTitle": {"placeholders": {"name": {"type": "String"}}},
+  "compareNext": "다음 차이",
+  "comparePrevious": "이전 차이",
+  "compareSwap": "좌우 바꾸기",
+  "compareRefresh": "다시 비교",
+  "compareIgnoreWhitespace": "공백 무시",
+  "compareSame": "두 쪽이 같습니다.",
+  "compareSummary": "차이 {count}곳 · 지운 줄 {removed} · 넣은 줄 {added}",
+  "@compareSummary": {"placeholders": {"count": {"type": "int"}, "removed": {"type": "int"}, "added": {"type": "int"}}},
+  "compareTruncated": "다른 곳이 너무 많아 가장 짧은 비교는 아닙니다.",
+  "comparePosition": "{index}/{count}",
+  "@comparePosition": {"placeholders": {"index": {"type": "int"}, "count": {"type": "int"}}},
+  "hugeGoToHint": "줄로 가기",
+  "hugeLineNotYet": "그 줄은 아직 색인하지 않았습니다.",
+  "hugeBadLine": "1–{count} 사이의 줄 번호를 적어 주세요.",
+  "@hugeBadLine": {"placeholders": {"count": {"type": "int"}}},
+  "hugeCopied": "{count}줄을 복사했습니다.",
+  "@hugeCopied": {"placeholders": {"count": {"type": "int"}}},
+  "hugeLines": "{count}줄",
+  "@hugeLines": {"placeholders": {"count": {"type": "String"}}},
+  "hugeIndexing": "줄 색인 중… {percent}%",
+  "@hugeIndexing": {"placeholders": {"percent": {"type": "int"}}},
+  "hugeEncodingTooltip": "인코딩 (앞부분으로 정했습니다)",
+  "readOnlyTooLargeShort": "읽기 전용",
+  "hugeFindHint": "찾기 (⌘F·Ctrl+F, Enter 다음, Shift+Enter 이전)",
+  "hugeFindNext": "다음 찾기",
+  "hugeFindPrevious": "이전 찾기",
+  "hugeSearching": "{count}개 · 찾는 중… {percent}%",
+  "@hugeSearching": {"placeholders": {"count": {"type": "int"}, "percent": {"type": "int"}}},
+  "hugeNoMatches": "찾지 못했습니다.",
+  "hugeMatches": "{count}개",
+  "@hugeMatches": {"placeholders": {"count": {"type": "int"}}},
+  "hugeTruncated": "(10만 개에서 멈춤)",
+  "hugeBadRegex": "정규식이 틀렸습니다: {message}",
+  "@hugeBadRegex": {"placeholders": {"message": {"type": "String"}}},
+  "hugeFollow": "따라가기",
+  "hugeFollowTooltip": "파일이 늘면 끝을 보인다 (tail -f)",
+  "hugeFollowing": "따라가는 중",
+  "hugeLevelColors": "레벨 색",
+  "hugeFilterHint": "필터: 이 글이 든 줄만 (레벨과 함께 쓰면 둘 다)",
+  "hugeFiltering": "{count}줄 걸림 · 거르는 중…",
+  "@hugeFiltering": {"placeholders": {"count": {"type": "String"}}},
+  "hugeFiltered": "{count}줄 걸림",
+  "@hugeFiltered": {"placeholders": {"count": {"type": "String"}}},
+  "hugeFilterTruncated": "(100만 줄에서 멈춤)"
 }

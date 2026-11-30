@@ -24,9 +24,8 @@
   "settingsPaletteSlate": "Slate",
   "settingsPaletteHighContrast": "High contrast",
   "aboutTagline": "A fast, lightweight text and code editor",
-  "aboutDescription": "An editor for Windows, macOS and Linux. This is the skeleton stage, so editing features are not here yet.",
-  "homeEmptyTitle": "Drop a file to get started",
-  "homeEmptyAction": "Open",
+  "aboutDescription": "A text and code editor for Windows, macOS and Linux. It is still being built, so only basic editing works for now.",
+  "homeEmptyTitle": "Drop files here",
   "updateCheckMenuItem": "Check for Updates",
   "updateChecking": "Checking for updates…",
   "updateAvailableTitle": "A new version is available",
@@ -143,5 +142,462 @@
   },
   "updateQuitAndInstall": "Quit and install",
   "updateBusyTitle": "Can't update right now",
-  "updateBusyBody": "A task is in progress. Please try again when it has finished."
+  "updateBusyBody": "A task is in progress. Please try again when it has finished.",
+  "actionOpen": "Open",
+  "actionNewFile": "New file",
+  "actionFromClipboard": "Import from clipboard",
+  "actionSave": "Save",
+  "actionCloseTab": "Close tab",
+  "untitledName": "Untitled {number}",
+  "@untitledName": {
+    "placeholders": {
+      "number": {
+        "type": "int"
+      }
+    }
+  },
+  "clipboardEmpty": "The clipboard has no text",
+  "openFailed": "Could not open: {error}",
+  "@openFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveFailed": "Could not save: {error}",
+  "@saveFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "saveUnencodable": "'{character}' cannot be saved as {encoding} (line {line}, column {column}). The file was not changed.",
+  "@saveUnencodable": {
+    "placeholders": {
+      "character": {
+        "type": "String"
+      },
+      "encoding": {
+        "type": "String"
+      },
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "readOnlyBinary": "Opened read-only: this is a binary file",
+  "readOnlyUndecodable": "Opened read-only: the encoding could not be recognized",
+  "readOnlyLineTooLong": "Opened read-only: the file has an extremely long line",
+  "readOnlyTooLarge": "Opened read-only: the file is larger than 50 MB",
+  "unsavedTitle": "Unsaved changes",
+  "unsavedBody": "Save changes to {name}?",
+  "@unsavedBody": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "unsavedDiscard": "Don't save",
+  "commonCancel": "Cancel",
+  "commonCopy": "Copy",
+  "homeEmptySubtitle": "or open, create or import one below",
+  "dropRelease": "Release to open",
+  "recentTitle": "Recent files",
+  "recentRemove": "Remove from list",
+  "restoredUnsaved": "Restored {count} unsaved document(s).",
+  "@restoredUnsaved": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredChangedOnDisk": "{count} of them changed on disk in the meantime. Saving will overwrite the file on disk.",
+  "@restoredChangedOnDisk": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "restoredMissing": "{count} file(s) from the last session no longer exist.",
+  "@restoredMissing": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "statusLineColumn": "Ln {line}, Col {column}",
+  "@statusLineColumn": {
+    "placeholders": {
+      "line": {
+        "type": "int"
+      },
+      "column": {
+        "type": "int"
+      }
+    }
+  },
+  "statusSelection": "{chars} selected",
+  "@statusSelection": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      }
+    }
+  },
+  "statusSelectionLines": "{chars} selected in {lines} lines",
+  "@statusSelectionLines": {
+    "placeholders": {
+      "chars": {
+        "type": "int"
+      },
+      "lines": {
+        "type": "int"
+      }
+    }
+  },
+  "statusReadOnly": "Read-only",
+  "statusLargeFile": "Large file",
+  "statusLargeFileTooltip": "Folding, bracket matching and word completion are off so editing stays fast. Syntax highlighting covers the visible part",
+  "statusLanguageTooltip": "Change the highlighting language",
+  "languagePlain": "Plain text",
+  "statusEncodingTooltip": "Encoding: reopen or convert",
+  "statusEncodingUnsure": "The encoding was guessed. If text looks garbled, reopen with another encoding",
+  "encodingReopenHeader": "Reopen with encoding",
+  "encodingConvertHeader": "Save with encoding",
+  "statusLineEndingTooltip": "Change line endings",
+  "statusMixedLineEndings": "Line endings are mixed. Saving converts them all to {ending}",
+  "@statusMixedLineEndings": {
+    "placeholders": {
+      "ending": {
+        "type": "String"
+      }
+    }
+  },
+  "reopenNeedsSave": "Save or discard your changes before reopening with another encoding",
+  "settingsSectionEditor": "Editor",
+  "settingsEditorColorTheme": "Color theme",
+  "editorThemeApp": "Follow app colors",
+  "settingsEditorColorThemeHint": "Themes with light and dark variants follow the app mode",
+  "findHint": "Find",
+  "findReplaceHint": "Replace with",
+  "findNoResults": "No results",
+  "findCount": "{current}/{total}",
+  "findMatchCase": "Match case",
+  "findRegex": "Regular expression",
+  "findPrevious": "Previous (Shift+Enter)",
+  "findNext": "Next (Enter)",
+  "findClose": "Close find (Esc)",
+  "findToggleReplace": "Show/hide replace",
+  "findReplaceOne": "Replace",
+  "findReplaceAll": "Replace all",
+  "@findCount": {
+    "placeholders": {
+      "current": {
+        "type": "int"
+      },
+      "total": {
+        "type": "int"
+      }
+    }
+  },
+  "findSearching": "Searching…",
+  "goToLineTitle": "Go to line",
+  "goToLineHint": "Line (1–{count}), or line:column",
+  "goToLineInvalid": "Enter a line number from 1 to {count}",
+  "goToLineGo": "Go",
+  "statusPositionTooltip": "Go to line (Ctrl+G)",
+  "@goToLineHint": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "@goToLineInvalid": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "actionFind": "Find and replace",
+  "statusZoomReset": "Reset zoom (Ctrl+0)",
+  "settingsEditorFont": "Font",
+  "settingsEditorFontHint": "Default monospace font",
+  "settingsEditorFontDefault": "Use default",
+  "settingsEditorFontMissing": "Font '{name}' was not found, so the default font is shown",
+  "settingsEditorLineHeight": "Line spacing",
+  "settingsEditorLigatures": "Ligatures (show => != as joined glyphs)",
+  "settingsEditorPreview": "Preview",
+  "@settingsEditorFontMissing": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "menuFile": "File",
+  "menuEdit": "Edit",
+  "menuView": "View",
+  "menuOpen": "Open…",
+  "menuSaveAs": "Save As…",
+  "menuRecentEmpty": "No recent files",
+  "menuFind": "Find",
+  "menuReplace": "Replace",
+  "menuGoToLine": "Go to Line…",
+  "menuToggleFold": "Toggle Fold at Cursor",
+  "menuZoomIn": "Zoom In",
+  "menuZoomOut": "Zoom Out",
+  "menuZoomReset": "Actual Size",
+  "menuFoldAll": "Fold All",
+  "menuUnfoldAll": "Unfold All",
+  "markdownImage": "(image: {alt})",
+  "markdownImageUnavailable": "(image unavailable)",
+  "actionPreview": "Markdown preview",
+  "actionEditSource": "Back to editing",
+  "@markdownImage": {
+    "placeholders": {
+      "alt": {
+        "type": "String"
+      }
+    }
+  },
+  "externalModified": "'{name}' changed on disk while this tab has unsaved changes.",
+  "@externalModified": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalDeleted": "'{name}' was deleted from disk. Saving creates it again.",
+  "@externalDeleted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "externalReload": "Reload from disk",
+  "externalKeepMine": "Keep mine",
+  "overwriteTitle": "The file changed on disk",
+  "overwriteBody": "This replaces the changes made by another program with this tab's text.",
+  "overwriteConfirm": "Overwrite",
+  "menuReopenClosed": "Reopen Closed Tab",
+  "saveCopyTitle": "A save did not finish",
+  "saveCopyBody": "The app quit while saving {path}. A copy of the original from before the save was kept.",
+  "@saveCopyBody": {
+    "placeholders": {
+      "path": {
+        "type": "String"
+      }
+    }
+  },
+  "saveCopyOpen": "Open the original in a new tab",
+  "saveCopyLater": "Later",
+  "saveCopyDiscard": "Delete the copy",
+  "menuFindInFolder": "Find in Folder…",
+  "folderSearchTitle": "Find in Folder",
+  "folderSearchFolderHint": "Folder",
+  "folderSearchPickFolder": "Choose folder",
+  "folderSearchIncludeHint": "Files to include (e.g. *.dart, *.md)",
+  "folderSearchExcludeHint": "Files and folders to exclude",
+  "folderSearchWholeWord": "Whole word",
+  "folderSearchStart": "Search (Enter)",
+  "folderSearchStop": "Stop",
+  "folderSearchNoFolder": "Choose a folder to search",
+  "folderSearchSearching": "Searching… {scanned} files",
+  "folderSearchSummary": "{matches} matches · {matchedFiles}/{scanned} files · {seconds} s",
+  "folderSearchSkipped": "Skipped: {binary} binary · {large} too large · {unreadable} unreadable",
+  "folderSearchLimit": "Too many matches: stopped at {limit}",
+  "folderSearchCancelled": "Stopped",
+  "folderSearchClose": "Close Find in Folder",
+  "folderSearchCollapseAll": "Collapse all",
+  "folderSearchExpandAll": "Expand all",
+  "folderSearchScopeFolder": "Folder",
+  "folderSearchScopeOpen": "Open documents",
+  "folderSearchRemoveFile": "Remove from results (leave unchanged)",
+  "folderReplaceConfirmTitle": "Replace all?",
+  "folderReplaceConfirmBody": "{matches} matches in {files} files will be replaced.",
+  "folderReplaceConfirmOpen": "{count} open documents change in the editor: you can undo, and you save them yourself.",
+  "folderReplaceConfirmDisk": "{count} files on disk are saved right away and cannot be undone.",
+  "folderReplaceConfirmAction": "Replace",
+  "folderReplaceDone": "Replaced {count} in {files} files",
+  "folderReplaceSkipped": "Skipped: {changed} changed meanwhile · {unencodable} cannot hold the text in their encoding · {failed} failed",
+  "findInSelection": "Find in selection (select some text first)",
+  "menuLines": "Lines",
+  "menuCase": "Convert Case",
+  "menuSortAscending": "Sort Ascending",
+  "menuSortDescending": "Sort Descending",
+  "menuSortIgnoreCase": "Sort Ignoring Case",
+  "menuRemoveDuplicates": "Remove Duplicate Lines",
+  "menuRemoveEmpty": "Remove Empty Lines",
+  "menuTrimTrailing": "Trim Trailing Whitespace",
+  "menuJoinLines": "Join Lines",
+  "menuDuplicateLines": "Duplicate Lines",
+  "menuUpperCase": "UPPERCASE",
+  "menuLowerCase": "lowercase",
+  "menuTitleCase": "Title Case",
+  "menuCamelCase": "camelCase",
+  "menuPascalCase": "PascalCase",
+  "menuSnakeCase": "snake_case",
+  "menuKebabCase": "kebab-case",
+  "menuConstantCase": "CONSTANT_CASE",
+  "menuFormatDocument": "Format Document (JSON, XML)",
+  "menuCompactJson": "Compact JSON",
+  "formatFailed": "Could not format: line {line}, column {column} — {reason}",
+  "formatUnexpected": "unexpected ‘{found}’",
+  "formatUnexpectedEnd": "the text ends too early",
+  "formatMismatchedTag": "expected </{expected}>, found </{found}>",
+  "statusIndentTooltip": "Indentation",
+  "statusIndentTabs": "Tabs",
+  "statusIndentSpaces": "Spaces: {count}",
+  "indentUseTabs": "Indent Using Tabs",
+  "indentUseSpaces": "Indent Using {count} Spaces",
+  "indentConvertToTabs": "Convert Indentation to Tabs",
+  "indentConvertToSpaces": "Convert Indentation to Spaces",
+  "indentConverted": "Changed the indentation of {count} lines",
+  "settingsDefaultIndent": "Default indentation",
+  "settingsDefaultIndentHelp": "Used for new documents and files without indented lines. Indented files keep their own.",
+  "settingsWordCompletion": "Word completion",
+  "settingsWordCompletionHelp": "After two characters, suggest words from the document (↑↓ to choose, Enter to insert). Off for files over 2 MB.",
+  "menuCommandPalette": "Command Palette…",
+  "menuQuickOpen": "Go to File…",
+  "paletteCommandHint": "Command name",
+  "paletteFileHint": "File name — start with > for commands",
+  "paletteNothing": "No matches",
+  "paletteOpenTab": "Open tab",
+  "menuBookmarks": "Bookmarks",
+  "menuToggleBookmark": "Toggle Bookmark",
+  "menuNextBookmark": "Next Bookmark",
+  "menuPreviousBookmark": "Previous Bookmark",
+  "menuClearBookmarks": "Clear All Bookmarks",
+  "menuCopyBookmarkedLines": "Copy Bookmarked Lines",
+  "menuDeleteBookmarkedLines": "Delete Bookmarked Lines",
+  "bookmarksCopied": "Copied {count} bookmarked lines",
+  "menuGoToMatchingBracket": "Go to Matching Bracket",
+  "menuBlockSelection": "Block Selection",
+  "menuBlockUp": "Extend Block Up",
+  "menuBlockDown": "Extend Block Down",
+  "menuBlockLeft": "Extend Block Left",
+  "menuBlockRight": "Extend Block Right",
+  "menuToggleReadOnly": "Toggle Read-Only",
+  "readOnlyNoPermission": "You don't have permission to write this file. Click to edit it anyway, then save it under another name.",
+  "readOnlyLocked": "Locked as read-only. Click to unlock.",
+  "saveDenied": "No permission to save {name}. Save it under another name.",
+  "sidebarTitle": "Folder",
+  "sidebarOpenFolder": "Open Folder…",
+  "sidebarRefresh": "Refresh",
+  "sidebarClose": "Close sidebar",
+  "sidebarEmpty": "Open a folder to see its files here. You can also drop a folder onto the window.",
+  "menuToggleSidebar": "Show/Hide Folder Sidebar",
+  "menuSplit": "Split View",
+  "menuMoveToOtherPane": "Move to Other View",
+  "menuFocusOtherPane": "Go to Other View",
+  "menuToggleSplitAxis": "Toggle Split Direction",
+  "menuUnsplit": "Close Split",
+  "menuShowWhitespace": "Show Spaces and Tabs",
+  "menuShowLineEnds": "Show Line Endings",
+  "menuRevealInFolder": "Show in Folder",
+  "menuCopyPath": "Copy Path",
+  "menuOpenTerminal": "Open Terminal Here",
+  "pathCopied": "Path copied.",
+  "launchFailed": "Couldn't start {program}.",
+  "shortcutsTitle": "Keyboard Shortcuts",
+  "shortcutsSearch": "Search by name or key",
+  "shortcutsSectionApp": "App",
+  "shortcutsSectionEditor": "Editor",
+  "shortcutsNone": "No matching shortcuts.",
+  "shortcutsHint": "Commands without a shortcut are in the command palette (⌘⇧P / Ctrl+Shift+P). Changing shortcuts comes later.",
+  "shortcutsUndoRedo": "Undo · Redo",
+  "shortcutsWordMove": "Move · select by word",
+  "shortcutsLineEdges": "Line start/end · document start/end",
+  "shortcutsMoveLines": "Move lines up/down",
+  "shortcutsDeleteLine": "Delete line",
+  "shortcutsSelectLine": "Select line",
+  "shortcutsFindNext": "Find next/previous (in the find box)",
+  "encodingOther": "Other encodings…",
+  "actionSplitPreview": "Preview Side by Side",
+  "imageUnreadable": "Couldn't draw this image.",
+  "svgUnreadable": "Couldn't draw this SVG. The source is untouched — use 👁 to see it.",
+  "imageReadOnly": "Images are view-only.",
+  "menuOpenAsHex": "View as Hex",
+  "menuOpenAsText": "View as Text",
+  "hexGoToHint": "Go to offset (0x1F40, 8000)",
+  "hexFindHexHint": "Bytes to find (4D 5A)",
+  "hexFindTextHint": "Text to find",
+  "hexModeHex": "Hex",
+  "hexModeText": "Text",
+  "hexFindNext": "Find Next",
+  "hexNotFound": "Not found.",
+  "hexBadPattern": "Use two-digit hex, e.g. 4D 5A.",
+  "hexBadOffset": "Not an offset in this file.",
+  "hexSearching": "Searching…",
+  "hexEmpty": "Empty file.",
+  "hexOffset": "Offset",
+  "hexSelectedBytes": "{count} bytes",
+  "csvDelimiter": "Delimiter",
+  "csvTab": "Tab",
+  "csvHeader": "First row is header",
+  "csvFreeze": "Freeze first column",
+  "csvSize": "{rows} rows × {columns} columns",
+  "csvUnclosed": "A quote opened in row {row} never closes — the rest is one cell.",
+  "csvCell": "Row {row}, column {column}",
+  "csvEmpty": "Empty table.",
+  "treeExpandAll": "Expand All",
+  "treeCollapseAll": "Collapse All",
+  "treeCopyPath": "Copy Path",
+  "treeReveal": "Show in Source",
+  "treePathCopied": "Path copied.",
+  "treeHint": "Click a node for its path; double-click to go to it in the source.",
+  "treeError": "Couldn't read it: line {line}, column {column} — {reason}",
+  "treeRevealError": "Go there in the source",
+  "menuCompare": "Compare…",
+  "compareWith": "Compare {name} with",
+  "compareSaved": "The saved file on disk",
+  "compareFile": "Choose a file…",
+  "compareNoTabs": "No other tabs. Choose a file to compare.",
+  "compareSavedTitle": "{name} (saved)",
+  "compareNext": "Next Difference",
+  "comparePrevious": "Previous Difference",
+  "compareSwap": "Swap Sides",
+  "compareRefresh": "Compare Again",
+  "compareIgnoreWhitespace": "Ignore whitespace",
+  "compareSame": "Both sides are the same.",
+  "compareSummary": "{count} differences · {removed} removed · {added} added",
+  "compareTruncated": "Too many differences for the shortest comparison.",
+  "comparePosition": "{index}/{count}",
+  "hugeGoToHint": "Go to line",
+  "hugeLineNotYet": "That line isn't indexed yet.",
+  "hugeBadLine": "Enter a line number from 1 to {count}.",
+  "hugeCopied": "Copied {count} lines.",
+  "hugeLines": "{count} lines",
+  "hugeIndexing": "Indexing lines… {percent}%",
+  "hugeEncodingTooltip": "Encoding (detected from the start of the file)",
+  "readOnlyTooLargeShort": "Read-only",
+  "hugeFindHint": "Find (⌘F/Ctrl+F, Enter next, Shift+Enter previous)",
+  "hugeFindNext": "Find Next",
+  "hugeFindPrevious": "Find Previous",
+  "hugeSearching": "{count} · searching… {percent}%",
+  "hugeNoMatches": "Not found.",
+  "hugeMatches": "{count} matches",
+  "hugeTruncated": "(stopped at 100,000)",
+  "hugeBadRegex": "Invalid regular expression: {message}",
+  "hugeFollow": "Follow",
+  "hugeFollowTooltip": "Show the end as the file grows (tail -f)",
+  "hugeFollowing": "following",
+  "hugeLevelColors": "Level colors",
+  "hugeFilterHint": "Filter: only lines with this text (with levels: both)",
+  "hugeFiltering": "{count} lines · filtering…",
+  "hugeFiltered": "{count} lines",
+  "hugeFilterTruncated": "(stopped at 1,000,000 lines)"
 }

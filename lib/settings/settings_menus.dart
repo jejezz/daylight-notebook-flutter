@@ -1,5 +1,6 @@
 // From jejezz/application-release-templates common/ @ conventions-v2.
 //
+// [Daylight Notebook] 아이콘은 Phosphor Duotone (AppIcon), 색 구성 견본은 아이콘이 아닌 동그라미.
 // 테마·언어·색 구성 전환 UI (conventions/settings-screen.md, theming.md §3,
 // localization.md §4). 모두 설정 화면 "외형" 구역 안에만 둔다 — 앱 바에는
 // 테마/언어 아이콘 대신 설정 아이콘 하나(⌘,/Ctrl+,)만 둔다.
@@ -11,14 +12,15 @@ import 'package:flutter/material.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
 import 'app_settings.dart';
+import '../theme/app_icons.dart';
 
 /// 언어 이름은 그 언어로 쓴다 — 잘못 골라도 읽고 되돌아올 수 있게.
 const _languages = [(Locale('ko'), '한국어'), (Locale('en'), 'English')];
 
-IconData _themeIcon(ThemeMode mode) => switch (mode) {
-      ThemeMode.system => Icons.brightness_auto_rounded,
-      ThemeMode.light => Icons.light_mode_rounded,
-      ThemeMode.dark => Icons.dark_mode_rounded,
+DuotoneIcon _themeIcon(ThemeMode mode) => switch (mode) {
+      ThemeMode.system => AppIcons.circleHalf,
+      ThemeMode.light => AppIcons.sun,
+      ThemeMode.dark => AppIcons.moon,
     };
 
 /// 설정 화면 "외형" 구역의 모드(시스템/라이트/다크) 단추 (settings-screen.md §3).
@@ -34,11 +36,11 @@ class ModeSegmentedButton extends StatelessWidget {
       segments: [
         ButtonSegment(
           value: ThemeMode.system,
-          icon: Icon(_themeIcon(ThemeMode.system), size: 16),
+          icon: AppIcon(_themeIcon(ThemeMode.system), size: 16),
           label: Text(l10n.settingsModeSystem),
         ),
-        ButtonSegment(value: ThemeMode.light, icon: Icon(_themeIcon(ThemeMode.light), size: 16), label: Text(l10n.themeLight)),
-        ButtonSegment(value: ThemeMode.dark, icon: Icon(_themeIcon(ThemeMode.dark), size: 16), label: Text(l10n.themeDark)),
+        ButtonSegment(value: ThemeMode.light, icon: AppIcon(_themeIcon(ThemeMode.light), size: 16), label: Text(l10n.themeLight)),
+        ButtonSegment(value: ThemeMode.dark, icon: AppIcon(_themeIcon(ThemeMode.dark), size: 16), label: Text(l10n.themeDark)),
       ],
       selected: {settings.themeMode},
       onSelectionChanged: (s) => settings.setThemeMode(s.first),
@@ -74,8 +76,8 @@ class AccentPaletteChips extends StatelessWidget {
             selected: settings.accentPalette == p,
             showCheckmark: false,
             avatar: p == AccentPalette.highContrast
-                ? Icon(Icons.contrast_rounded, size: 14, color: Theme.of(context).colorScheme.onSurface)
-                : Icon(Icons.circle, size: 14, color: p.primaryFor(brightness)),
+                ? AppIcon(AppIcons.circleHalfTilt, size: 14, color: Theme.of(context).colorScheme.onSurface)
+                : _ColorDot(size: 12, color: p.primaryFor(brightness)),
             label: Text(_label(l10n, p)),
             onSelected: (_) => settings.setAccentPalette(p),
           ),
@@ -93,6 +95,8 @@ class LanguageSegmentedButton extends StatelessWidget {
     final settings = AppSettingsScope.of(context);
     final l10n = AppLocalizations.of(context);
     return SegmentedButton<String>(
+      // 고른 칸의 체크도 Phosphor Duotone 으로 (기본은 Material 체크).
+      selectedIcon: const AppIcon(AppIcons.check, size: 16),
       segments: [
         ButtonSegment(value: '', label: Text(l10n.languageSystemShort)),
         for (final (locale, name) in _languages) ButtonSegment(value: locale.languageCode, label: Text(name)),
@@ -101,4 +105,16 @@ class LanguageSegmentedButton extends StatelessWidget {
       onSelectionChanged: (s) => settings.setLocale(s.single.isEmpty ? null : Locale(s.single)),
     );
   }
+}
+
+/// 색 견본 동그라미 (아이콘이 아니다).
+class _ColorDot extends StatelessWidget {
+  const _ColorDot({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) =>
+      Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
 }

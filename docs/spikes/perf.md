@@ -1,5 +1,123 @@
 # 시험: 성능
 
+## macOS, 앱 전체 (M1 4단계, 2026-11-29)
+
+도구: `tool/perf/app_perf_main.dart` — 편집기 위젯 하나가 아니라 실제 화면·문서 계층·세션·백업·상태 줄을 함께 띄운다. 아래 Windows 표와 방법이 달라 바로 비교하지 않는다.
+
+```bash
+flutter build macos --release -t tool/perf/app_perf_main.dart
+DN_PERF="size=10 out=/tmp/perf_10.json" "build/macos/Build/Products/Release/Daylight Notebook.app/Contents/MacOS/Daylight Notebook"
+```
+
+환경: Apple Silicon Mac, Flutter 3.47.5 release, Impeller(기본). 시험 파일은 위 Windows 시험과 같은 모양의 Dart 글. 2 MB 넘으면 강조·접기를 끈다(§4.3).
+`멈춤` = 그동안 UI isolate 가 1 ms 타이머를 돌리지 못한 가장 긴 시간. 입력은 문서 가운데에서 30회, 120 ms 간격.
+
+| 크기 | | 열기 | 여는 동안 멈춤 | 입력 호출 p95 | 입력 뒤 멈춤 p95 / 최대 | 입력을 멈춘 뒤 백업 멈춤 | 찾기(흔한 말) |
+|---|---|---|---|---|---|---|---|
+| 1 MB | 전 | 85 ms | 63 ms | 2.0 ms | 4.7 / 23 ms | 6 ms | 16 ms |
+| | **후** | 46 ms | 30 ms | 0.1 ms | 5.0 / 15 ms | 5 ms | 9 ms |
+| 5 MB | 전 | 211 ms | 157 ms | 5.1 ms | 12 / 31 ms | 18 ms | 65 ms |
+| | **후** | 103 ms | 6 ms | 0.9 ms | 9 / 9 ms | 10 ms | 93 ms (멈춤 44 ms) |
+| 10 MB | 전 | 357 ms | 294 ms | 5.4 ms | 31 / 50 ms | 26 ms | 137 ms (멈춤 38 ms) |
+| | **후** | 160 ms | 6 ms | 1.6 ms | 11 / 11 ms | 7–10 ms | 152 ms (멈춤 35–43 ms) |
+
+찾은 것 (CPU 표본, profile 빌드):
+- **편집마다 문서 전체를 다시 셌다.** 포크의 줄 조각은 줄 수를 캐시하지만, 편집마다 다른 모든 조각을 `copyWith(dirty: true)` 로 복사하면서 다시 셌다(PLAN §3.2 P5). 포크 0.10.0+3 에서 고침.
+- **접기를 꺼도 편집마다 문서 전체를 접기 isolate 로 복사해 보냈다.** 10 MB 에서 입력 뒤 30–50 ms 멈춤. 포크 0.10.0+3 에서 고침.
+- **줄 목록 만들기가 UI 를 막았다.** 1 MB 넘는 글은 다른 isolate 에서 만들어 복사 없이 받는다 (`EditorDocument.prepareLines`).
+- **백업이 글 전체를 한 번에 만들었다.** 2만 줄씩 나눠 만들며 UI 에 차례를 넘긴다 (`EditorDocument.textInSlices`).
+- 남은 것: 찾기는 문서를 찾기 isolate 로 복사하느라 10 MB 에서 35–43 ms 멈춘다 (M4). 저장은 글 전체를 UI 에서 만든다(10 MB 약 50 ms, 누를 때 한 번).
+- 입력 프레임 p95 는 13–25 ms 다. 화면 주사율 60 Hz 기준 가끔 한 프레임을 넘긴다. 들여쓰기 안내선을 그린 뒤 조금 늘었다.
+
+### 큰 파일에서 강조 켜고 입력 (M4 3단계, 2026-11-30)
+
+포크 0.10.0+7 (줄 접근 색인 P5, 보이는 범위 강조 P2). 같은 도구, 10 MB, Skia (결정 19 뒤라 위 표와 그리기 방식이 다르다). 큰 파일도 이제 구문 강조를 켠다 — 2만 줄 넘는 문서는 보이는 줄 둘레 1,500줄만.
+
+| 10 MB | 입력 호출 p95 | 입력 뒤 멈춤 p95 / 최대 | 입력 프레임 p95 |
+|---|---|---|---|
+| M1 뒤 (강조 끔) | 1.6 ms | 11 / 11 ms | 13–25 ms |
+| **0.10.0+7 (강조 켬)** | 0.22 ms | 2.6 / 12.5 ms | 13 ms |
+
+줄 접근만 따로 (포크 `test/line_access_test.dart` 와 같은 모양, 100만 줄): 2,000번 `codeLines[i]` 13.3 → 1.8 ms, `length` 20.5 → 0.4 ms.
+
+### 시작 시간과 실행 중 파일 열기 (M0 3단계, 2026-11-29)
+
+실제 앱(`flutter build macos --release`)을 직접 실행해 창이 화면에 뜰 때까지 (창은 첫 프레임 뒤에 보인다, Windows `startup.ps1` 과 같은 잣대). 세션 없음. 화면 기록 권한 없이 창 목록(소유 프로세스·크기)만 본다.
+
+```bash
+swift tool/perf/startup_macos.swift "build/macos/Build/Products/Release/Daylight Notebook.app" 6 3
+```
+
+| | 실행 → 창 | 3초 뒤 RSS |
+|---|---|---|
+| 첫 실행 (콜드) | 520 ms | 147 MB |
+| 이어서 5회 | 227–235 ms (중앙 230 ms) | 147–148 MB |
+
+M3 뒤 다시 (2026-11-29, `db9b1e3`, 뷰어 일곱 개·`flutter_svg` 를 더한 뒤, Skia — 결정 19). 앱 68.7 MB (M0 59 MB).
+
+| | 실행 → 창 | 3초 뒤 RSS |
+|---|---|---|
+| 첫 실행 (새로 빌드한 바이너리) | 742 ms | 128 MB |
+| 이어서 5회 | 230–259 ms (중앙 240 ms) | 128 MB |
+
+뷰어는 등록만 하고 처음 그릴 때 준비하므로 시작 시간은 그대로다 (M3 완료 조건). 빈 창 메모리는 Skia 로 바꾼 뒤의 125 MB 에서 3 MB 늘었다.
+
+실행 중일 때 `open -a` (Finder 가 보내는 것과 같은 요청)로 파일을 열어 그 문서의 첫 프레임까지. 성능 도구의 `open=` 모드가 실제 앱과 같은 열기 채널(`AppDelegate` → `OpenRequests`)을 쓴다.
+
+```bash
+flutter build macos --release -t tool/perf/app_perf_main.dart
+tool/perf/open_request_macos.sh "build/macos/Build/Products/Release/Daylight Notebook.app" 5
+```
+
+| 파일 | 요청 → 표시 (5회) |
+|---|---|
+| 1 MB | 79–103 ms |
+| 10 MB | 422–477 ms |
+
+- 시작 0.23 s(콜드 0.52 s), 실행 중 1 MB 열기 0.09 s 로 예산(1 s, 0.2 s) 안이다.
+- **빈 창 메모리 147 MB 는 예산 150 MB 에 바짝 붙었다** (Windows M0 87 MB). 아래에서 원인을 봤다.
+
+#### 빈 창 메모리는 어디에 쓰나 (2026-11-29)
+
+RSS 는 공유되는 읽기 전용 쪽(코드 `__TEXT` 16 MB, 글꼴 등 매핑 파일 18 MB)까지 센다. macOS 가 앱에 매기는 메모리(활동 모니터의 "메모리", `footprint`)는 104 MB 다. 5초 뒤, `footprint`·`vmmap`:
+
+| | RSS | footprint | 그리기 버퍼 (IOSurface) | Malloc Large | Malloc Small | Untagged (Dart 힙 등) |
+|---|---|---|---|---|---|---|
+| 빈 Flutter 앱 (`flutter create`, 창 800×632) | 121 MB | 65 MB | 15 MB | 4 MB | 20 MB | 5 MB |
+| Daylight Notebook (Impeller, 기본, 창 1200×720) | 147 MB | 104 MB | 25 MB | **20 MB (모두 비어 있음)** | 17 MB | 12 MB |
+| Daylight Notebook (**Skia**, `FLTEnableImpeller=false`) | **127 MB** | **67 MB** | 13 MB | 0 | 16 MB | 12 MB |
+
+- macOS 의 Flutter 는 빈 앱도 RSS 121 MB 다. Windows 에서 정한 예산 150 MB 는 macOS 에서 처음부터 여유가 적다.
+- 그리기 버퍼 +10 MB 는 창이 커서다 (넓이 1.7배).
+- **Malloc Large 20 MB 는 Impeller 의 글리프 아틀라스다.** `MallocStackLogging` 으로 보면 엔진의 그리기 쪽이 16,809,984 바이트를 `calloc` 했다 — 4096×4096 한 채널(16,777,216) 크기. 빈 앱은 4 MB(2048² 단계). 여러 크기의 한글과 아이콘 글꼴 때문에 아틀라스가 한 단계 커졌고, GPU 로 올린 뒤 풀어도 macOS 할당기가 페이지를 쥐고 있어 그대로 센다. 앱 코드로 줄일 수 없다.
+- Dart 힙 +7 MB 는 코드·번역·편집기가 커서다. 시작 화면에서 강조 언어표를 미리 만들지는 않는다.
+- Skia 로 바꾸면 그 아틀라스가 없어져 footprint 104 → 67 MB, RSS 147 → 127 MB. 시작 시간(중앙 229 ms 대 234 ms), 10 MB 열기·입력·커서·찾기는 같다:
+
+  | 10 MB (성능 도구, 같은 때) | Impeller | Skia |
+  |---|---|---|
+  | 열기 → 첫 프레임 | 176 ms | 161 ms |
+  | 입력 프레임 p95 / 최대 멈춤 | 14.3 / 10.3 ms | 14.8 / 9.5 ms |
+  | 커서 이동 프레임 p95 | 14.3 ms | 15.1 ms |
+  | 찾기 (흔한 말) | 179 ms | 163 ms |
+  | RSS 빈 창 / 연 뒤 / 끝 | 154 / 212 / 249 MB | 142 / 206 / 246 MB |
+
+  **결정 (PLAN 결정 19): macOS 도 Skia 로 바꿨다.** 실제 앱 빈 창 RSS 125 MB, footprint 66 MB. Windows 는 이미 Skia 다 (시작 1.8 s → 0.5 s). 걱정거리: 글자를 그리는 엔진이 달라 모양이 조금 다를 수 있고(눈으로 확인 필요), Flutter 가 macOS 의 Skia 를 없애면 이 설정은 무시되고 Impeller 로 돌아간다 (그때 다시 잰다).
+
+### 시작 때 세션 복원 (M1 2단계)
+
+`DN_PERF="restore=<none|typical|heavy>"` — 앞 실행을 흉내 내 세션·백업을 만든 뒤 `SessionKeeper.restore` 부터 첫 프레임(지금 탭의 편집기 포함)까지 잰다. 디스크 캐시가 데워진 상태, 3회 같은 값.
+
+| 시나리오 | 복원 | 복원 → 첫 프레임 |
+|---|---|---|
+| 세션 없음 | 0.2 ms | 6 ms |
+| 탭 10개 (저장된 20–200 KB 8개, 저장 안 한 50 KB 2개) | 12 ms | 22 ms |
+| 위 + 10 MB 파일(지금 탭) + 저장 안 한 1 MB | 140 ms | 155 ms |
+
+보통 세션은 시작을 20 ms 안쪽으로 늘린다. 10 MB 파일이 있으면 그 파일을 읽고 줄 목록을 만드는 시간(열기와 같다)이 더해진다. 시작 예산(1 s) 안이다.
+탭이 아주 많거나 큰 파일이 여럿이면 지금 탭만 먼저 읽고 나머지는 나중에 읽는 방법이 있다 — 필요해지면 한다.
+
+## Windows, 편집기 위젯만 (M0)
+
 **상태: Windows 에서 측정함 (2026-11-28~29, PC 가 한가할 때). macOS·Linux 는 재지 않음.**
 
 원시 값: [perf-windows.jsonl](perf-windows.jsonl)
@@ -150,3 +268,21 @@ flutter build windows --release
 ```
 
 PC 가 한가할 때 재고, 시험 창을 가리지 않는다. 전체 15개 시나리오는 약 14분 걸리고, 긴 줄 5 MB 시나리오는 메모리를 17 GB 까지 쓴다.
+
+### 초대형 글 보기 (M4 1단계, 2026-11-29)
+
+```bash
+dart run tool/perf/huge_bench.dart /tmp/huge_100mb.log /tmp/huge_1gb.log   # 없으면 로그 모양 파일을 만든다
+```
+
+화면 없이 같은 코어(`huge_text.dart`)로: 앞 64 KB 로 인코딩 정하기 → 첫 쪽(256줄) 읽기 = 첫 화면에 필요한 일, 그리고 줄 색인 끝까지. macOS (M 시리즈), 파일을 막 만들어 디스크 캐시가 데워진 상태.
+
+| 파일 | 줄 | 첫 화면 | 색인 끝 | 색인 메모리 |
+|---|---|---|---|---|
+| 101 MB | 140만 | 17 ms | 0.20초 (503 MB/s) | 342 KB |
+| 1,025 MB | 1,426만 | 3 ms | 1.96초 (522 MB/s) | 3.4 MB |
+
+첫 화면은 파일 크기와 상관없다 (앞부분만 읽는다). 편집기로 열 때 100 MB 가 6.3초였던 것(M0)이 §2 의 3초 예산 안으로 들어왔다. 찬 캐시(재부팅 뒤)와 Windows 는 다시 잰다.
+
+찾기 (Q-07, 같은 1 GB 파일, `huge_bench.dart`): 끝 가까이 하나뿐인 말 — 끝까지 3.56초 (약 300 MB/s, 해석·줄 나누기 포함). 흔한 정규식 — 첫 일치 0.11초, 10만 개까지 3.56초. 화면은 다른 isolate 라 멈추지 않는다.
+

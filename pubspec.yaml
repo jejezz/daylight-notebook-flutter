@@ -49,8 +49,14 @@ dependencies:
   re_editor:
     git:
       url: https://github.com/jejezz/daylight-editor-flutter
-      ref: v0.10.0+1
+      ref: v0.10.0+7
   re_highlight: ^0.0.3
+  file_selector: ^1.1.0
+  path_provider: ^2.1.5
+  desktop_drop: ^0.8.4
+  flutter_markdown_plus: ^1.0.12
+  markdown: ^7.3.1
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -83,6 +89,10 @@ flutter:
         - { asset: assets/fonts/seoul_namsan_regular.ttf, weight: 400 }
         - { asset: assets/fonts/seoul_namsan_bold.ttf, weight: 700 }
         - { asset: assets/fonts/seoul_namsan_extra_bold.ttf, weight: 800 }
+    # 앱 안 UI 아이콘 (Phosphor Duotone, MIT — lib/theme/app_icons.dart, tool/icons/gen_phosphor.py)
+    - family: PhosphorDuotone
+      fonts:
+        - asset: assets/fonts/phosphor_duotone.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

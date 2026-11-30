@@ -8,6 +8,8 @@
 // macOS 판별은 dart:io의 Platform.isMacOS가 아니라 defaultTargetPlatform으로
 // 한다 — flutter test는 macOS에서 돌아도 대상 플랫폼이 android라서, 실제 OS로
 // 판별하면 macOS 전용 메뉴 항목이 ArgumentError를 낸다.
+//
+// [Daylight Notebook] 앱 메뉴와 Window 메뉴 사이에 [extraMenus](파일·편집·보기, lib/editor/editor_menus.dart)를 넣는다.
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -16,13 +18,22 @@ import '../app_identity.dart';
 import '../l10n/app_localizations.dart';
 
 class AppMenuBar extends StatelessWidget {
-  const AppMenuBar({super.key, required this.onAbout, this.onCheckForUpdates, required this.child});
+  const AppMenuBar({
+    super.key,
+    required this.onAbout,
+    this.onCheckForUpdates,
+    this.extraMenus = const [],
+    required this.child,
+  });
 
   /// 보통 `() => showAppAboutDialog(navigatorKey.currentContext!, …)`.
   final VoidCallback onAbout;
 
   /// 있으면 About 아래에 "업데이트 확인…" 항목을 둔다 (conventions/updating.md).
   final VoidCallback? onCheckForUpdates;
+
+  /// 앱 메뉴 다음에 넣을 앱 고유 메뉴.
+  final List<PlatformMenu> extraMenus;
   final Widget child;
 
   @override
@@ -52,6 +63,7 @@ class AppMenuBar extends StatelessWidget {
             ]),
           ],
         ),
+        ...extraMenus,
         const PlatformMenu(label: 'Window', menus: [
           PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.minimizeWindow),
           PlatformProvidedMenuItem(type: PlatformProvidedMenuItemType.zoomWindow),

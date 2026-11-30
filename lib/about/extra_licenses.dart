@@ -12,6 +12,8 @@ import 'package:flutter/services.dart';
 
 const _entries = <(List<String> packages, String asset)>[
   (['SeoulNamsan'], 'assets/licenses/seoul-namsan.txt'),
+  // [Daylight Notebook] 글꼴로 넣은 Phosphor Duotone 아이콘 (pub 패키지가 아니라 자동으로 나오지 않는다).
+  (['Phosphor Icons'], 'assets/licenses/phosphor.txt'),
   // (['libserialport'], 'assets/licenses/libserialport-lgpl-3.0.txt'),
 ];
 
