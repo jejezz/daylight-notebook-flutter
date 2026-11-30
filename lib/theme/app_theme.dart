@@ -219,9 +219,29 @@ abstract final class AppTheme {
         dense: dense,
       );
 
+  /// [Daylight Notebook] 컨테이너 색을 색 구성의 주색에서 만든다. 비워 두면 Material 이 secondary(보라)와
+  /// 꽉 찬 primary·error 를 대신 써서, 고른 단추가 색 구성과 어긋나고 칠한 글(찾은 말)이 보이지 않는다.
+  /// - secondaryContainer: 고른 단추·칩, 목록의 고른 줄. 주색 그대로, 글자는 onPrimary.
+  /// - primary/tertiary/errorContainer: 글 뒤에 칠하는 색(찾은 말, 알림 줄, 배지). 옅게 칠하고 글자는 본문색.
+  static ColorScheme _withContainers(ColorScheme s) {
+    final alpha = s.brightness == Brightness.dark ? 0.36 : 0.28;
+    Color tint(Color c) => Color.alphaBlend(c.withValues(alpha: alpha), s.surface);
+    return s.copyWith(
+      secondaryContainer: s.primary,
+      onSecondaryContainer: s.onPrimary,
+      primaryContainer: tint(s.primary),
+      onPrimaryContainer: s.onSurface,
+      tertiaryContainer: tint(s.primary),
+      onTertiaryContainer: s.onSurface,
+      errorContainer: tint(s.error),
+      onErrorContainer: s.onSurface,
+    );
+  }
+
   /// [dense]: 데스크톱 밀도(본문 13)와 모바일 밀도(본문 15), ui-ux.md §4.
-  static ThemeData _base(ColorScheme scheme,
+  static ThemeData _base(ColorScheme base,
       {required Color background, required Color textLow, required bool dense}) {
+    final scheme = _withContainers(base);
     final hi = scheme.onSurface;
     final mid = scheme.onSurfaceVariant;
     final body = dense ? 13.0 : 15.0;

@@ -610,6 +610,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get folderSearchTitle => '폴더에서 찾기';
 
   @override
+  String get folderSearchOpenTitle => '열린 문서에서 찾기';
+
+  @override
   String get folderSearchFolderHint => '폴더';
 
   @override
@@ -692,7 +695,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get folderSearchCancelled => '멈췄습니다';
 
   @override
-  String get folderSearchClose => '폴더 찾기 닫기';
+  String get folderSearchClose => '찾기 패널 닫기';
 
   @override
   String get folderSearchCollapseAll => '모두 접기';

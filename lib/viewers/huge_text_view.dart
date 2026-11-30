@@ -789,8 +789,8 @@ class _HugeTextViewState extends State<HugeTextView> {
     final rows = _rowCount;
     final numberWidth = charWidth * (_thousands(lines).length + 1) + AppSpacing.md;
     final muted = style.copyWith(color: scheme.onSurfaceVariant);
-    final mark = scheme.tertiary.withValues(alpha: 0.3);
-    final markCurrent = scheme.tertiary.withValues(alpha: 0.65);
+    final mark = scheme.primary.withValues(alpha: 0.3);
+    final markCurrent = scheme.primary.withValues(alpha: 0.55);
     final a = _anchor, b = _selected;
     final from = a == null || b == null ? -1 : (a < b ? a : b);
     final to = a == null || b == null ? -2 : (a < b ? b : a);

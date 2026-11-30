@@ -413,6 +413,7 @@
   "saveCopyDiscard": "Delete the copy",
   "menuFindInFolder": "Find in Folder…",
   "folderSearchTitle": "Find in Folder",
+  "folderSearchOpenTitle": "Find in Open Documents",
   "folderSearchFolderHint": "Folder",
   "folderSearchPickFolder": "Choose folder",
   "folderSearchIncludeHint": "Files to include (e.g. *.dart, *.md)",

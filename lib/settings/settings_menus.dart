@@ -67,6 +67,9 @@ class AccentPaletteChips extends StatelessWidget {
     final settings = AppSettingsScope.of(context);
     final l10n = AppLocalizations.of(context);
     final brightness = Theme.of(context).brightness;
+    final scheme = Theme.of(context).colorScheme;
+    // 고른 칩은 주색으로 칠해진다: 견본이 묻히지 않게 글자색을 쓴다.
+    Color onChip(AccentPalette p) => settings.accentPalette == p ? scheme.onSecondaryContainer : scheme.onSurface;
     return Wrap(
       spacing: 8,
       runSpacing: 8,
@@ -76,8 +79,12 @@ class AccentPaletteChips extends StatelessWidget {
             selected: settings.accentPalette == p,
             showCheckmark: false,
             avatar: p == AccentPalette.highContrast
-                ? AppIcon(AppIcons.circleHalfTilt, size: 14, color: Theme.of(context).colorScheme.onSurface)
-                : _ColorDot(size: 12, color: p.primaryFor(brightness)),
+                ? AppIcon(AppIcons.circleHalfTilt, size: 14, color: onChip(p))
+                : _ColorDot(
+                    size: 12,
+                    color: p.primaryFor(brightness),
+                    ring: settings.accentPalette == p ? scheme.onSecondaryContainer : null,
+                  ),
             label: Text(_label(l10n, p)),
             onSelected: (_) => settings.setAccentPalette(p),
           ),
@@ -109,12 +116,22 @@ class LanguageSegmentedButton extends StatelessWidget {
 
 /// 색 견본 동그라미 (아이콘이 아니다).
 class _ColorDot extends StatelessWidget {
-  const _ColorDot({required this.size, required this.color});
+  const _ColorDot({required this.size, required this.color, this.ring});
 
   final double size;
   final Color color;
 
+  /// 같은 색 바탕 위에서 견본이 보이게 두르는 테.
+  final Color? ring;
+
   @override
-  Widget build(BuildContext context) =>
-      Container(width: size, height: size, decoration: BoxDecoration(color: color, shape: BoxShape.circle));
+  Widget build(BuildContext context) => Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: ring == null ? null : Border.all(color: ring!, width: 1.5),
+        ),
+      );
 }

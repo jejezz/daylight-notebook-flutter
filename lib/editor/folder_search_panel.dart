@@ -435,7 +435,11 @@ class _FolderSearchPanelState extends State<FolderSearchPanel> {
     padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
     child: Row(
       children: [
-        Text(l10n.folderSearchTitle, style: theme.textTheme.titleSmall),
+        Text(
+          c.scope == SearchScope.openDocuments ? l10n.folderSearchOpenTitle : l10n.folderSearchTitle,
+          key: const ValueKey('folder-search-title'),
+          style: theme.textTheme.titleSmall,
+        ),
         const Spacer(),
         if (c.files.isNotEmpty) ...[
           _iconButton(AppIcons.caretRight, l10n.folderSearchCollapseAll, () => c.setAllCollapsed(true)),
@@ -633,6 +637,7 @@ class _FolderSearchPanelState extends State<FolderSearchPanel> {
       found: scheme.tertiaryContainer,
       removed: scheme.errorContainer,
       added: scheme.primaryContainer,
+      text: scheme.onSurface,
     );
     // 바꾸기 미리보기: 정규식이면 일치마다 그룹을 푼다.
     final replacing = c.showReplace;
@@ -753,7 +758,7 @@ class _FolderSearchPanelState extends State<FolderSearchPanel> {
         spans.add(
           TextSpan(
             text: found,
-            style: TextStyle(backgroundColor: colors.found),
+            style: colors.painted(colors.found),
           ),
         );
       } else {
@@ -764,13 +769,13 @@ class _FolderSearchPanelState extends State<FolderSearchPanel> {
           ..add(
             TextSpan(
               text: found,
-              style: TextStyle(backgroundColor: colors.removed, decoration: TextDecoration.lineThrough),
+              style: colors.painted(colors.removed).copyWith(decoration: TextDecoration.lineThrough),
             ),
           )
           ..add(
             TextSpan(
               text: replacement.replaceAll('\n', '↵'),
-              style: TextStyle(backgroundColor: colors.added),
+              style: colors.painted(colors.added),
             ),
           );
       }
@@ -800,11 +805,16 @@ class _FolderSearchPanelState extends State<FolderSearchPanel> {
 }
 
 class _PreviewStyle {
-  const _PreviewStyle({required this.found, required this.removed, required this.added});
+  const _PreviewStyle({required this.found, required this.removed, required this.added, required this.text});
 
   final Color found;
   final Color removed;
   final Color added;
+  final Color text;
+
+  /// 칠한 말: 줄의 흐린 글자색 대신 본문색 굵게 — 옅은 바탕 위에서도 읽힌다.
+  TextStyle painted(Color background) =>
+      TextStyle(backgroundColor: background, color: text, fontWeight: FontWeight.w700);
 }
 
 /// 패널 위쪽 가장자리: 끌어서 높이를 바꾼다.

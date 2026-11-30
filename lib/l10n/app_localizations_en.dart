@@ -624,6 +624,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get folderSearchTitle => 'Find in Folder';
 
   @override
+  String get folderSearchOpenTitle => 'Find in Open Documents';
+
+  @override
   String get folderSearchFolderHint => 'Folder';
 
   @override

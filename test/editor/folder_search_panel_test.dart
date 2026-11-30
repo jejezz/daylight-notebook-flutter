@@ -4,6 +4,7 @@ import 'package:daylight_notebook/core/document/safe_write.dart';
 import 'package:daylight_notebook/core/platform/file_paths.dart';
 import 'package:daylight_notebook/editor/editor_settings.dart';
 import 'package:daylight_notebook/editor/folder_search_panel.dart';
+import 'package:daylight_notebook/editor/status_bar.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:daylight_notebook/editor/workspace_screen.dart';
 import 'package:daylight_notebook/l10n/app_localizations.dart';
@@ -92,6 +93,21 @@ void main() {
     expect(find.textContaining('일치 3개'), findsOneWidget);
     expect(find.textContaining('util.dart'), findsOneWidget);
     expect(find.textContaining('main.dart'), findsOneWidget);
+    // 칠한 말은 줄의 흐린 색이 아니라 본문색 굵게: 바탕 위에서 읽힌다.
+    final painted = <TextStyle>[];
+    for (final text in tester.widgetList<RichText>(find.byType(RichText))) {
+      text.text.visitChildren((span) {
+        if (span.style?.backgroundColor != null) painted.add(span.style!);
+        return true;
+      });
+    }
+    final scheme = Theme.of(tester.element(find.byType(FolderSearchPanel))).colorScheme;
+    expect(painted, hasLength(3));
+    for (final style in painted) {
+      expect(style.color, scheme.onSurface);
+      expect(style.backgroundColor, scheme.tertiaryContainer);
+      expect(style.fontWeight, FontWeight.w700);
+    }
     // lib/util.dart 가 main.dart 보다 먼저 (이름순 깊이 우선): 그 둘째 일치 줄을 누른다.
     await tester.tap(find.textContaining('final x = 1'));
     // 파일 읽기는 실제 입출력이다.
@@ -126,6 +142,32 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('folder-search-start')));
     await waitForSearch(tester);
     expect(find.text('결과 없음'), findsOneWidget);
+  });
+
+  testWidgets('the title names the scope; the status bar stands apart from the panel', (tester) async {
+    await pump(tester);
+    ws.fromClipboard('needle');
+    await settle(tester);
+    await shortcut(tester);
+    String title() => tester.widget<Text>(find.byKey(const ValueKey('folder-search-title'))).data!;
+    expect(title(), '폴더에서 찾기');
+    await tester.tap(find.text('열린 문서'));
+    await settle(tester);
+    expect(title(), '열린 문서에서 찾기');
+    await tester.tap(find.text('폴더'));
+    await settle(tester);
+    expect(title(), '폴더에서 찾기');
+
+    final panel = tester.widget<Material>(
+      find.descendant(of: find.byType(FolderSearchPanel), matching: find.byType(Material)).first,
+    );
+    final bar = tester.widget<DecoratedBox>(
+      find.descendant(of: find.byType(StatusBar), matching: find.byType(DecoratedBox)).first,
+    );
+    final decoration = bar.decoration as BoxDecoration;
+    final scheme = Theme.of(tester.element(find.byType(StatusBar))).colorScheme;
+    expect(decoration.color, isNot(panel.color));
+    expect((decoration.border as Border).top.color, scheme.outline);
   });
 
   testWidgets('a broken regex shows its error and cannot be started', (tester) async {

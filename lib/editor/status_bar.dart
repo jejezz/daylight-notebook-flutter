@@ -90,9 +90,10 @@ class StatusBar extends StatelessWidget {
     final textStyle = theme.textTheme.bodySmall!.copyWith(color: scheme.onSurfaceVariant, fontSize: 12);
     final doc = document;
     return DecoratedBox(
+      // 위에 붙는 편집 영역·찾기 패널과 한 덩어리로 보이지 않게 바탕을 한 단계 띄우고 진한 선을 긋는다.
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+        color: scheme.surfaceContainerHighest,
+        border: Border(top: BorderSide(color: scheme.outline)),
       ),
       child: SizedBox(
         height: 26,

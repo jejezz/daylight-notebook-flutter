@@ -1153,6 +1153,12 @@ abstract class AppLocalizations {
   /// **'폴더에서 찾기'**
   String get folderSearchTitle;
 
+  /// No description provided for @folderSearchOpenTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'열린 문서에서 찾기'**
+  String get folderSearchOpenTitle;
+
   /// No description provided for @folderSearchFolderHint.
   ///
   /// In ko, this message translates to:
@@ -1239,7 +1245,7 @@ abstract class AppLocalizations {
   /// No description provided for @folderSearchClose.
   ///
   /// In ko, this message translates to:
-  /// **'폴더 찾기 닫기'**
+  /// **'찾기 패널 닫기'**
   String get folderSearchClose;
 
   /// No description provided for @folderSearchCollapseAll.

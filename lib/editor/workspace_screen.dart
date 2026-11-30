@@ -1096,7 +1096,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                 (_l10n.externalKeepMine, doc.keepMine),
               ])
                 TextButton(
-                  // 보라 바탕 위 파란 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
+                  // 칠한 바탕 위 주색 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
                   style: TextButton.styleFrom(
                     foregroundColor: scheme.onTertiaryContainer,
                     textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -1399,12 +1399,12 @@ class _TabStrip extends StatelessWidget {
   static const _prose = {'plain', 'markdown'};
 
   static (DuotoneIcon, Color) _tabIcon(EditorDocument doc, ColorScheme scheme) {
-    if (doc.compare != null) return (AppIcons.columns, scheme.tertiary);
-    if (doc.image != null) return (AppIcons.eye, scheme.tertiary);
-    if (doc.hex) return (AppIcons.code, scheme.onSurfaceVariant);
-    return _prose.contains(doc.language.id)
-        ? (AppIcons.fileText, scheme.secondary)
-        : (AppIcons.code, scheme.primary);
+    // 색은 색 구성의 주색(코드)과 흐린 글자색만 쓴다.
+    final dim = scheme.onSurfaceVariant;
+    if (doc.compare != null) return (AppIcons.columns, dim);
+    if (doc.image != null) return (AppIcons.eye, dim);
+    if (doc.hex) return (AppIcons.code, dim);
+    return _prose.contains(doc.language.id) ? (AppIcons.fileText, dim) : (AppIcons.code, scheme.primary);
   }
 
   @override

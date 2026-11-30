@@ -353,7 +353,10 @@ class _RowTile extends StatelessWidget {
     final background = selected
         ? (focused ? scheme.primaryContainer : scheme.primaryContainer.withValues(alpha: 0.5))
         : null;
-    final textStyle = active ? TextStyle(color: scheme.primary, fontWeight: FontWeight.w700) : null;
+    // 고른 줄은 옅게 칠해지므로 글자는 그 위의 글자색.
+    final textStyle = active
+        ? TextStyle(color: selected ? scheme.onPrimaryContainer : scheme.primary, fontWeight: FontWeight.w700)
+        : null;
 
     final Widget leading;
     if (row.isDir) {
