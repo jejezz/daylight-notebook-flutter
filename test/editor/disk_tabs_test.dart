@@ -9,6 +9,8 @@ import 'package:daylight_notebook/l10n/app_localizations.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 /// 다른 프로그램이 파일을 바꾼 것처럼: 내용을 쓰고 수정 시각을 확실히 옮긴다.
 void changeOnDisk(String path, String text, {int minutes = 1}) => File(path)
   ..writeAsStringSync(text)
@@ -21,9 +23,9 @@ void main() {
     root = Directory.systemTemp.createTempSync('dn_disk_');
     ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   String p(String name) => '${root.path}/$name';

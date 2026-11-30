@@ -14,6 +14,8 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -24,10 +26,10 @@ void main() {
     ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     hub = EditorMenuHub();
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
     hub.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(

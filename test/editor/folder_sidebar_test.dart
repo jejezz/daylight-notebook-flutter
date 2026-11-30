@@ -10,6 +10,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   group('FolderSidebarState', () {
     test('opening a folder shows the sidebar; width is clamped; refresh bumps the revision', () {
@@ -50,9 +52,9 @@ void main() {
       );
       picked = null;
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<void> pump(WidgetTester tester) => tester.pumpWidget(

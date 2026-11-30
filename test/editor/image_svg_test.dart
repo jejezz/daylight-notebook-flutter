@@ -19,6 +19,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../support/temp_dir.dart';
+
 /// 3 × 2 빨간 PNG.
 final _png = base64.decode(
   'iVBORw0KGgoAAAANSUhEUgAAAAMAAAACCAYAAACddGYaAAAAEUlEQVR4nGP4z8DwH4YZkDkAm34L9XKwuTwAAAAASUVORK5CYII=',
@@ -37,10 +39,10 @@ void main() {
     ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     hub = EditorMenuHub();
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
     hub.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> pump(WidgetTester tester) => tester.pumpWidget(

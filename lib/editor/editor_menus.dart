@@ -74,7 +74,15 @@ List<(String Function(AppLocalizations), List<List<Object>>)> get _layout => [
         ]),
       ],
       [CommandIds.toggleComment, CommandIds.toggleBlockComment],
-      [CommandIds.formatDocument, CommandIds.compactJson],
+      [
+        CommandIds.formatDocument,
+        CommandIds.compactJson,
+        _Sub((l) => l.menuConvert, [
+          [CommandIds.base64Encode, CommandIds.base64Decode, CommandIds.urlEncode, CommandIds.urlDecode],
+          [CommandIds.timestampToDate, CommandIds.dateToTimestamp],
+          [CommandIds.hashes],
+        ]),
+      ],
       [
         _Sub((l) => l.menuBookmarks, [
           [CommandIds.toggleBookmark, CommandIds.nextBookmark, CommandIds.previousBookmark],

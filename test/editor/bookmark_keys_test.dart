@@ -12,15 +12,17 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   testWidgets('⌘F2 toggles on the cursor line, F2 jumps, a click on the margin toggles', (tester) async {
     SharedPreferences.setMockInitialValues({});
     final settings = await EditorSettings.load();
     final root = Directory.systemTemp.createTempSync('dn_bm_keys_');
     final ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
-    addTearDown(() {
+    addTearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
     final doc = ws.newFile()..controller.text = 'zero\none\ntwo\nthree';
     await tester.pumpWidget(

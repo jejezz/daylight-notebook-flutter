@@ -9,6 +9,8 @@ import 'package:daylight_notebook/viewers/viewer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -22,9 +24,9 @@ void main() {
         '10:00 INFO start\n10:01 WARN disk almost full\n10:02 ERROR disk failed\n10:03 DEBUG retry\n10:04 ERROR network down\n',
       );
   });
-  tearDown(() {
+  tearDown(() async {
     ws.dispose();
-    root.deleteSync(recursive: true);
+    await deleteTempDir(root);
   });
 
   Future<void> waitFor(WidgetTester tester, bool Function() done, {int tries = 150}) async {

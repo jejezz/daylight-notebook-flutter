@@ -5,6 +5,8 @@ import 'package:daylight_notebook/core/platform/file_paths.dart';
 import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/temp_dir.dart';
+
 void main() {
   group('Windows paths', () {
     String canon(String path) => canonicalPath(path, windows: true, currentDirectory: r'D:\work\here');
@@ -66,7 +68,7 @@ void main() {
 
   test('Windows: a file opened under another spelling goes to the same tab', () async {
     final root = Directory.systemTemp.createTempSync('dn_paths_');
-    addTearDown(() => root.deleteSync(recursive: true));
+    addTearDown(() => deleteTempDir(root));
     File('${root.path}\\Note.txt').writeAsStringSync('a');
     final ws = Workspace(copies: SaveCopies(Directory('${root.path}\\copies')));
     addTearDown(ws.dispose);

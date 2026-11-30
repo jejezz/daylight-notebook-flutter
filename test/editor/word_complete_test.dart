@@ -14,6 +14,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../support/temp_dir.dart';
+
 /// 입력기가 하듯 글자를 넣는다. 포크는 통째 값이 아니라 바뀐 조각(delta)으로 받고, 입력 통로에 폭 없는 공백 하나를 둔다.
 /// 포크는 입력 50 ms 뒤에 자동 완성 후보를 묻는다.
 Future<void> typeLikeIme(WidgetTester tester, String text) async {
@@ -100,9 +102,9 @@ void main() {
       root = Directory.systemTemp.createTempSync('dn_words_');
       ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<EditorDocument> open(WidgetTester tester) async {

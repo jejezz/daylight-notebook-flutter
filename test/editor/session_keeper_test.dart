@@ -14,6 +14,8 @@ import 'package:daylight_notebook/editor/workspace.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 
+import '../support/temp_dir.dart';
+
 /// 앱 한 번 실행에 해당한다. 같은 폴더로 다시 만들면 "다음 실행"이다.
 class Run {
   Run(this.root)
@@ -60,7 +62,7 @@ Future<void> until(Future<bool> Function() done) async {
 void main() {
   late Directory root;
   setUp(() => root = Directory.systemTemp.createTempSync('dn_keeper_'));
-  tearDown(() => root.deleteSync(recursive: true));
+  tearDown(() => deleteTempDir(root));
 
   String p(String name) => '${root.path}/$name';
 

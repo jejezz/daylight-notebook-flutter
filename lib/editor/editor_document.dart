@@ -583,12 +583,13 @@ class EditorDocument extends ChangeNotifier {
     return buffer.toString();
   }
 
-  /// 저장했다. 지금 글이 새 기준이 된다.
-  void markSaved(Saved result) {
+  /// 저장했다. 디스크에 쓴 글([written])과 형식([writtenFormat])이 새 기준이 된다. 쓰는 동안 입력했으면 문서는
+  /// 계속 수정된 상태다. 주지 않으면 지금 것을 쓴 것으로 본다.
+  void markSaved(Saved result, {CodeLines? written, TextFormat? writtenFormat}) {
     final renamed = path != result.path;
     path = result.path;
     untitledNumber = null;
-    _formatChanged = false;
+    _formatChanged = writtenFormat != null && writtenFormat != format;
     mixedLineEndings = false;
     if (renamed && !_languageChosen) {
       _language = FileLanguage.of(
@@ -597,9 +598,13 @@ class EditorDocument extends ChangeNotifier {
       );
     }
     _syncedWithDisk(result.modified, result.byteLength);
-    _saved = controller.codeLines;
-    _seen = _saved!;
-    _dirty = false;
+    final now = controller.codeLines;
+    final saved = written ?? now;
+    _seen = now;
+    // 쓰는 동안 접기만 했으면 지금 모양을 기준으로 삼는다.
+    final same = identical(saved, now) || _onlyFolded(saved, now);
+    _saved = same ? now : saved;
+    _dirty = !same;
     notifyListeners();
   }
 

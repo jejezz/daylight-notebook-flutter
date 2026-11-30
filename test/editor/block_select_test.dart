@@ -20,6 +20,8 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'word_complete_test.dart' show typeLikeIme;
 
+import '../support/temp_dir.dart';
+
 /// 블록 아래로 넓히기 명령.
 Command editorCommandsForTest() =>
     editorCommands(_Host(Workspace(copies: SaveCopies(Directory.systemTemp))))[CommandIds.blockDown];
@@ -28,6 +30,8 @@ class _Host extends Fake implements EditorCommandHost {
   _Host(this.workspace);
   @override
   final Workspace workspace;
+  @override
+  bool get canFullScreen => false;
 }
 
 void main() {
@@ -107,9 +111,9 @@ void main() {
       root = Directory.systemTemp.createTempSync('dn_block_');
       ws = Workspace(copies: SaveCopies(Directory('${root.path}/copies')), windows: false);
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<EditorDocument> open(WidgetTester tester, String text) async {

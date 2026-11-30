@@ -5,6 +5,7 @@
 // [documents] 는 두 영역을 합친 탭 순서다 — 세션·디스크 확인·빠른 전환이 이것을 쓰고, 영역의 탭 줄은 그중 제 것만 보인다.
 // 한쪽 영역의 탭이 모두 닫히거나 옮겨 가면 분할이 풀린다.
 
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/foundation.dart';
@@ -272,16 +273,35 @@ class Workspace extends ChangeNotifier {
   /// [doc] 을 [path] (없으면 원래 경로)에 저장한다. 표현할 수 없는 글자가 있으면 [Unencodable],
   /// I/O 실패는 [SaveException].
   Future<SaveResult> save(EditorDocument doc, {String? path}) async {
-    final target = path ?? doc.path;
-    if (target == null) throw ArgumentError('an untitled document needs a path');
-    final result = await saveDocument(target, doc.controller.text, doc.format, copies);
-    if (result is Saved) {
-      doc.markSaved(result);
-      recent?.add(target);
-      notifyListeners();
+    // 같은 문서를 겹쳐 쓰지 않는다 (직접 저장과 자동 저장): 앞의 것이 끝난 뒤에.
+    for (var earlier = _saving[doc]; earlier != null; earlier = _saving[doc]) {
+      await earlier;
     }
-    return result;
+    final done = Completer<void>();
+    _saving[doc] = done.future;
+    try {
+      final target = path ?? doc.path;
+      if (target == null) throw ArgumentError('an untitled document needs a path');
+      // 쓰는 동안에도 입력할 수 있다: 쓰는 글과 형식을 지금 잡아 둔다.
+      final lines = doc.controller.codeLines;
+      final format = doc.format;
+      final result = await saveDocument(target, doc.controller.text, format, copies);
+      if (result is Saved && _documents.contains(doc)) {
+        doc.markSaved(result, written: lines, writtenFormat: format);
+        recent?.add(target);
+        notifyListeners();
+      }
+      return result;
+    } finally {
+      _saving.remove(doc);
+      done.complete();
+    }
   }
+
+  final _saving = <EditorDocument, Future<void>>{};
+
+  /// [doc] 을 쓰는 중인지.
+  bool isSaving(EditorDocument doc) => _saving.containsKey(doc);
 
   bool _checking = false;
 
@@ -293,9 +313,10 @@ class Workspace extends ChangeNotifier {
     try {
       for (final doc in [..._documents]) {
         final path = doc.path;
-        if (path == null) continue;
+        if (path == null || isSaving(doc)) continue;
         final stat = await File(path).stat();
-        if (!_documents.contains(doc)) continue;
+        // 우리가 쓰는 중인 파일은 바깥 변경이 아니다.
+        if (!_documents.contains(doc) || isSaving(doc)) continue;
         if (stat.type == FileSystemEntityType.notFound) {
           doc.markExternal(ExternalChange.deleted);
           continue;

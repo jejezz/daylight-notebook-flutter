@@ -623,6 +623,84 @@ class AppLocalizationsKo extends AppLocalizations {
   String get menuWordWrap => '자동 줄 바꿈';
 
   @override
+  String get menuFullScreen => '전체 화면';
+
+  @override
+  String get fullScreenHint => '전체 화면입니다. F11 로 나갑니다.';
+
+  @override
+  String get fullScreenHintMac => '전체 화면입니다. ⌃⌘F 로 나갑니다.';
+
+  @override
+  String get fullScreenExit => '전체 화면 나가기';
+
+  @override
+  String get settingsAutoSave => '자동 저장';
+
+  @override
+  String get settingsAutoSaveHelp =>
+      '파일이 있는 문서를 입력이 멈추고 3초 뒤나 창을 벗어날 때 저장합니다. 새 문서, 줄끝이 섞인 파일, 2 MB 넘는 파일은 저장하지 않습니다.';
+
+  @override
+  String autoSaveFailed(String name, String error) {
+    return '$name 을(를) 자동 저장하지 못했습니다: $error';
+  }
+
+  @override
+  String get menuConvert => '변환';
+
+  @override
+  String get menuBase64Encode => 'Base64 인코딩';
+
+  @override
+  String get menuBase64Decode => 'Base64 해석';
+
+  @override
+  String get menuUrlEncode => 'URL 인코딩';
+
+  @override
+  String get menuUrlDecode => 'URL 해석';
+
+  @override
+  String get menuTimestampToDate => '타임스탬프 → 날짜';
+
+  @override
+  String get menuDateToTimestamp => '날짜 → 타임스탬프';
+
+  @override
+  String get menuHashes => '해시 보기…';
+
+  @override
+  String get hashTitleSelection => '고른 글의 해시';
+
+  @override
+  String get hashTitleDocument => '문서 전체의 해시';
+
+  @override
+  String get hashNote => '편집기의 글을 UTF-8, 줄끝 LF 로 계산합니다. 파일의 해시와 다를 수 있습니다.';
+
+  @override
+  String get hashCopy => '복사';
+
+  @override
+  String get convertNeedsSelection => '바꿀 글을 먼저 선택하세요.';
+
+  @override
+  String get convertNotBase64 => 'Base64 가 아닙니다.';
+
+  @override
+  String get convertNotUtf8 => '해석한 결과가 글(UTF-8)이 아니어서 바꾸지 않았습니다.';
+
+  @override
+  String get convertNotUrl => 'URL 인코딩된 글이 아닙니다.';
+
+  @override
+  String get convertNotTimestamp => '유닉스 타임스탬프(숫자)가 아닙니다.';
+
+  @override
+  String get convertNotDate => '날짜가 아닙니다. 예: 2026-11-30 17:15:00';
+
+  @override
   String get menuReopenClosed => '닫은 탭 다시 열기';
 
   @override

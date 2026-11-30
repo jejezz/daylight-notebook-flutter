@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../app_identity.dart';
+import '../core/text/convert.dart';
 import '../core/text/code_mask.dart';
 import '../core/platform/save_dialog.dart';
 import '../core/document/document_io.dart';
@@ -25,7 +26,9 @@ import '../core/platform/shell_actions.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
+import '../window/full_screen.dart';
 import '../window/focus_tint.dart';
+import 'auto_save.dart';
 import 'editor_commands.dart';
 import 'editor_document.dart';
 import 'editor_menus.dart';
@@ -47,6 +50,7 @@ import '../core/text/formatters.dart';
 import '../core/search/folder_search.dart';
 import 'folding.dart';
 import 'go_to_line.dart';
+import 'hash_dialog.dart';
 import 'indent_guides.dart';
 import 'session_keeper.dart';
 import 'status_bar.dart';
@@ -93,6 +97,8 @@ class WorkspaceScreen extends StatefulWidget {
     this.restoreReport,
     this.openRequests,
     this.bringToFront,
+    this.fullScreen,
+    this.autoSaveDelay = const Duration(seconds: 3),
     this.menuHub,
     this.diskCheckInterval = const Duration(seconds: 2),
     this.pendingSaveCopies = const [],
@@ -114,6 +120,12 @@ class WorkspaceScreen extends StatefulWidget {
 
   /// 요청을 받았을 때 창을 앞으로 (데스크톱).
   final Future<void> Function()? bringToFront;
+
+  /// 전체 화면 (V-13). 없으면 쓸 수 없다 (시험).
+  final FullScreenController? fullScreen;
+
+  /// 자동 저장(F-12)을 켰을 때, 입력이 이만큼 멈추면 저장한다.
+  final Duration autoSaveDelay;
 
   /// macOS 메뉴 막대에 지금 동작을 올리는 곳 (O-07).
   final EditorMenuHub? menuHub;
@@ -150,9 +162,18 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     _folderSearch.attach(_ws, _title);
     _ws.addListener(_publishMenus);
     _ws.recent?.addListener(_publishMenus);
+    widget.fullScreen?.addListener(_fullScreenChanged);
+    _autoSaver = AutoSaver(
+      workspace: _ws,
+      delay: widget.autoSaveDelay,
+      enabled: () => mounted && (_editorSettings?.autoSave ?? false),
+      onProblem: _autoSaveFailed,
+    );
     _publishMenus();
     // 앱 밖의 변경: 창에 돌아올 때 바로, 그리고 몇 초마다 (stat 만 하므로 가볍다).
     _lifecycle = AppLifecycleListener(
+      // 창을 벗어나면 바로 자동 저장한다 (F-12).
+      onInactive: () => unawaited(_autoSaver.flush()),
       onResume: () {
         _ws.checkDisk();
         // 앱 밖에서 파일이 생기거나 지워졌을 수 있다.
@@ -189,6 +210,42 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   /// 끌어다 놓은 것을 연다. 폴더는 폴더 사이드바(F-09, M2) 전까지 건너뛰고 알린다.
   Timer? _diskTimer;
   late final AppLifecycleListener _lifecycle;
+  late final AutoSaver _autoSaver;
+  EditorSettings? _editorSettings;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // 설정이 바뀔 때마다 온다: 자동 저장을 켜면 이미 고친 문서도 저장한다.
+    final settings = EditorSettingsScope.maybeOf(context);
+    final turnedOn = (settings?.autoSave ?? false) && !_autoSaveWasOn;
+    _editorSettings = settings;
+    _autoSaveWasOn = settings?.autoSave ?? false;
+    if (turnedOn) _autoSaver.scheduleAll();
+  }
+
+  bool _autoSaveWasOn = false;
+
+  void _autoSaveFailed(EditorDocument doc, Object cause) {
+    if (!mounted) return;
+    if (cause is Unencodable) {
+      _error(
+        _l10n.saveUnencodable(cause.character, doc.format.encodingLabel, cause.line + 1, cause.column + 1),
+        null,
+      );
+    } else {
+      final inner = cause is SaveException ? cause.cause : cause;
+      _error(_l10n.autoSaveFailed(_title(doc), _describe(inner)), inner);
+    }
+  }
+
+  void _fullScreenChanged() {
+    if (!mounted) return;
+    setState(() {});
+    if (widget.fullScreen?.value ?? false) {
+      _snack(_mac ? _l10n.fullScreenHintMac : _l10n.fullScreenHint);
+    }
+  }
 
   /// 저장하다 꺼져 남은 복사본을 하나씩 묻는다: 새 탭으로 열기 / 나중에 / 지우기.
   Future<void> _askAboutSaveCopies() async {
@@ -233,6 +290,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     widget.openRequests?.detach();
     _diskTimer?.cancel();
     _lifecycle.dispose();
+    _autoSaver.dispose();
+    widget.fullScreen?.removeListener(_fullScreenChanged);
     _ws.removeListener(_publishMenus);
     _ws.recent?.removeListener(_publishMenus);
     _folderSearch.dispose();
@@ -317,7 +376,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     if (!saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) return false;
     var path = doc.path;
     if (path == null || saveAs) {
-      path = await _pickTarget(doc.fileName ?? '${_title(doc)}.txt');
+      // 다른 곳에 저장하려는 동안 원래 파일에 자동 저장하지 않는다.
+      path = await _autoSaver.hold(doc, () => _pickTarget(doc.fileName ?? '${_title(doc)}.txt'));
       if (path == null || !mounted) return false;
     }
     try {
@@ -405,13 +465,16 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   /// 닫았으면 true. 고친 문서는 먼저 묻는다.
   Future<bool> _close(EditorDocument doc) async {
-    if (doc.dirty) {
-      final answer = await _askUnsaved(doc);
-      if (answer == _Unsaved.cancel || !mounted) return false;
-      if (answer == _Unsaved.save && !await _save(doc)) return false;
-    }
-    _ws.close(doc);
-    return true;
+    // 묻는 동안 자동 저장이 대신 저장하지 않게: "저장 안 함"이 그대로 지켜진다.
+    return _autoSaver.hold(doc, () async {
+      if (doc.dirty) {
+        final answer = await _askUnsaved(doc);
+        if (answer == _Unsaved.cancel || !mounted) return false;
+        if (answer == _Unsaved.save && !await _save(doc)) return false;
+      }
+      _ws.close(doc);
+      return true;
+    });
   }
 
   /// 수정한 문서를 탭 순서대로 모두 저장한다 (F-01). 이름이 없는 문서는 저장 창을 띄우고, 거기서 그만두거나
@@ -522,6 +585,35 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   @override
   void toggleWordWrap() => _zoom((s) => s.setWordWrap(!s.wordWrap));
+
+  @override
+  bool get canFullScreen => widget.fullScreen != null;
+
+  @override
+  void toggleFullScreen() => unawaited(widget.fullScreen?.toggle() ?? Future<void>.value());
+
+  @override
+  void convert(EditorDocument doc, TextConversion conversion) {
+    try {
+      if (!convertSelectionIn(doc, conversion)) _snack(_l10n.convertNeedsSelection);
+    } on ConversionException catch (e) {
+      _snack(switch (e.problem) {
+        ConversionProblem.notBase64 => _l10n.convertNotBase64,
+        ConversionProblem.notUtf8 => _l10n.convertNotUtf8,
+        ConversionProblem.notUrl => _l10n.convertNotUrl,
+        ConversionProblem.notTimestamp => _l10n.convertNotTimestamp,
+        ConversionProblem.notDate => _l10n.convertNotDate,
+      });
+    }
+  }
+
+  @override
+  void showHashes(EditorDocument doc) {
+    final selected = selectedTextOf(doc);
+    unawaited(
+      showHashDialog(context, selected.isEmpty ? doc.controller.text : selected, selection: selected.isNotEmpty),
+    );
+  }
 
   @override
   void toggleWhitespace() => _zoom((s) => s.setShowWhitespace(!s.showWhitespace));
@@ -871,6 +963,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   static bool get _mac => defaultTargetPlatform == TargetPlatform.macOS;
 
+  bool get _fullScreen => widget.fullScreen?.value ?? false;
+
   /// 지금 할 수 있는 명령을 메뉴 막대에 올린다. 탭·문서·최근 파일이 바뀔 때마다 부른다.
   void _publishMenus() {
     final hub = widget.menuHub;
@@ -904,7 +998,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
               child: Stack(
                 children: [
                   Scaffold(
-                    appBar: AppBar(
+                    // 전체 화면(V-13)에서는 앱 바·도구 줄·상태 줄을 숨긴다.
+                    appBar: _fullScreen ? null : AppBar(
                       flexibleSpace: const FocusTint(),
                       title: const Text(AppIdentity.displayName),
                       actions: [
@@ -988,10 +1083,24 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                           ),
                         ),
                         // 그림은 줄·인코딩이 없다: 크기·배율은 뷰어가 보인다.
-                        if (_ws.active case final doc? when !doc.viewOnly) _statusBar(doc),
+                        if (_ws.active case final doc? when !doc.viewOnly && !_fullScreen) _statusBar(doc),
                       ],
                     ),
                   ),
+                  if (_fullScreen)
+                    Positioned(
+                      right: AppSpacing.md,
+                      bottom: AppSpacing.md,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: IconButton.filledTonal(
+                          key: const ValueKey('exit-full-screen'),
+                          tooltip: _l10n.fullScreenExit,
+                          icon: const AppIcon(AppIcons.x),
+                          onPressed: toggleFullScreen,
+                        ),
+                      ),
+                    ),
                   if (_dragging) const Positioned.fill(child: _DropOverlay()),
                 ],
               ),
@@ -1247,8 +1356,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
           onMenu: (doc, at) => unawaited(_tabMenu(doc, at)),
         ),
         const Divider(height: 1),
-        _toolbar(pane, doc),
-        const Divider(height: 1),
+        if (!_fullScreen) ...[_toolbar(pane, doc), const Divider(height: 1)],
         if (doc.external != ExternalChange.none) _externalBar(doc),
         Expanded(child: _documentBody(doc)),
       ],

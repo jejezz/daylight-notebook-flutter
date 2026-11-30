@@ -7,10 +7,12 @@ import 'package:daylight_notebook/core/document/huge_text.dart';
 import 'package:daylight_notebook/core/document/text_format.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../../support/temp_dir.dart';
+
 void main() {
   late Directory root;
   setUp(() => root = Directory.systemTemp.createTempSync('dn_huge_'));
-  tearDown(() => root.deleteSync(recursive: true));
+  tearDown(() => deleteTempDir(root));
 
   Future<LineIndex> index(String path, TextEncoding e, {int start = 0, int every = 32}) async {
     final i = LineIndex(every: every)..checkpoints[0] = start;
