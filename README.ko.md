@@ -9,7 +9,7 @@
 <h1 align="center">Daylight Notebook</h1>
 
 <p align="center">
-  가볍고 빠른 <b>크로스플랫폼 Notepad++ 대안</b> — Windows, macOS, Linux 용 텍스트·코드 편집기. <b>만드는 중:</b> 아직 편집 기능은 없습니다.
+  가볍고 빠른 <b>크로스플랫폼 Notepad++ 대안</b> — Windows, macOS, Linux 용 텍스트·코드 편집기. 한국어 옛 인코딩, 수 GB 로그, 매일 하는 정규식 정리를 다룹니다.
 </p>
 
 <p align="center">
@@ -30,14 +30,16 @@
 
 ## 기능
 
-- **{{TODO: 기능}}** — {{TODO: 무엇을 하는지 구체적으로 (이름, 숫자, 형식)}}
-- **{{TODO: 기능}}** — {{TODO: …}}
-- **{{TODO: 기능}}** — {{TODO: …}}
+- **Notepad++ 에서 하던 일** — 탭, 화면 나누기, 구문 강조와 접기, `$1` 을 쓰는 정규식 찾기·바꾸기(선택 영역·열린 문서 모두·폴더 전체, 미리보기), 줄 정렬·정리, 대소문자 바꾸기, 북마크, 블록 선택, 명령 팔레트, 그리고 강제 종료 뒤에도 저장 안 한 글을 되살리는 세션 복원
+- **인코딩을 제대로** — UTF-8(BOM 있음·없음), UTF-16 LE/BE, **CP949 / EUC-KR** 을 알아서 감지하고, Shift-JIS·GBK·Big5·Windows-125x 도 고를 수 있습니다. CP949 파일을 열어 그대로 저장하면 바이트가 같고, 그 인코딩에 없는 글자는 저장 전에 알려 줍니다. 줄끝 LF / CRLF / CR 표시·변환
+- **큰 파일과 로그** — 50 MB 넘는 파일은 줄을 뒤에서 색인하는 읽기 전용 보기로 엽니다. 1 GB 파일도 첫 화면은 몇 밀리초, 끝까지 찾기는 약 4초. 늘어나는 로그를 따라가고, 레벨·글로 거르고, 레벨마다 색을 입힙니다
+- **뷰어 내장** — 스크롤이 맞춰지는 Markdown 나란히 미리 보기, 이미지(PNG·JPEG·GIF·WebP·BMP)와 SVG, Hex, 정렬되는 표로 보는 CSV/TSV, 경로를 복사할 수 있는 JSON/XML 트리, 두 파일 나란히 비교
+- **빨리 뜨고, 빨리 쳐진다** — 창이 약 0.25초에 뜨고, 10 MB 파일에서 강조를 켠 채로 입력해도 한 프레임 안에 넉넉히 들어옵니다
 - **라이트·다크, 한국어·English** — 시스템 설정을 따르거나 툴바에서 고를 수 있습니다
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="360" alt="{{TODO: 화면 1}}">
-  <img src="docs/screenshots/detail.png" width="360" alt="{{TODO: 화면 2}}">
+  <img src="docs/screenshots/home.png" width="360" alt="탭·구문 강조·폴더 사이드바가 있는 편집 화면">
+  <img src="docs/screenshots/detail.png" width="360" alt="폴더에서 찾기와 결과 패널">
 </p>
 
 ## 설치
@@ -54,7 +56,7 @@
 
 ## 동작 방식
 
-{{TODO: 궁금한 사람을 위한 2~4문장 — 흥미로운 기술적 선택 한 가지. 말할 것이 없으면 이 절을 지웁니다.}}
+편집기는 [re_editor](https://github.com/reqable/re-editor) 를 큰 문서에 맞게 고친 포크 [daylight-editor-flutter](https://github.com/jejezz/daylight-editor-flutter) 입니다. 줄 찾기는 조각 색인으로 하고, 긴 문서는 보이는 줄 둘레만 강조합니다. 파일 읽기·인코딩 풀기, 줄 목록 만들기, 폴더 찾기, 큰 파일 색인처럼 입력을 막을 일은 모두 다른 isolate 에서 합니다. 50 MB 넘는 파일은 편집기에 넣지 않고, 32줄마다 시작 위치만 기억하는 읽기 전용 보기가 화면에 보이는 256줄 쪽만 읽습니다.
 
 ## 개발
 

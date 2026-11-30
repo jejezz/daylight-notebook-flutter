@@ -9,7 +9,7 @@
 <h1 align="center">Daylight Notebook</h1>
 
 <p align="center">
-  A fast, lightweight <b>cross-platform Notepad++ alternative</b> — a text and code editor for Windows, macOS and Linux. <b>Work in progress:</b> editing features are not here yet.
+  A fast, lightweight <b>cross-platform Notepad++ alternative</b> — a text and code editor for Windows, macOS and Linux that handles Korean legacy encodings, multi-gigabyte logs and everyday regex cleanup.
 </p>
 
 <p align="center">
@@ -30,14 +30,16 @@
 
 ## Features
 
-- **{{TODO: Feature}}** — {{TODO: what it does, concretely (names, numbers, formats)}}
-- **{{TODO: Feature}}** — {{TODO: …}}
-- **{{TODO: Feature}}** — {{TODO: …}}
+- **The Notepad++ essentials** — tabs, split view, syntax highlighting and folding, regex find & replace with `$1` across a selection, all open files or a whole folder (with preview), line sorting and cleanup, case conversion, bookmarks, column selection, a command palette, and session restore that brings back unsaved text after a crash
+- **Encodings done right** — UTF-8 (with or without BOM), UTF-16 LE/BE and **CP949 / EUC-KR** detected automatically; Shift-JIS, GBK, Big5 and Windows-125x on demand. Opening and saving a CP949 file keeps it byte-for-byte identical, and you are warned before saving characters the encoding can't hold. LF / CRLF / CR shown and converted
+- **Huge files and logs** — files over 50 MB open read-only in a viewer that indexes lines in the background: the first screen of a 1 GB file in milliseconds, a full-text search through it in about 4 seconds. Logs can be followed as they grow, filtered by level or text, and coloured by level
+- **Built-in viewers** — Markdown preview side by side with scroll sync, images (PNG, JPEG, GIF, WebP, BMP) and SVG, a hex view, CSV/TSV as a sortable table, JSON/XML as a tree with path copy, and a side-by-side diff of two files
+- **Fast to start, fast to type** — a window in about a quarter of a second, and typing in a 10 MB file stays well within one frame, highlighting included
 - **Light & dark, English & 한국어** — follows the system, or pick one in the toolbar
 
 <p align="center">
-  <img src="docs/screenshots/home.png" width="360" alt="{{TODO: screen 1}}">
-  <img src="docs/screenshots/detail.png" width="360" alt="{{TODO: screen 2}}">
+  <img src="docs/screenshots/home.png" width="360" alt="Editor with tabs, syntax highlighting and the folder sidebar">
+  <img src="docs/screenshots/detail.png" width="360" alt="Find in folder with the results panel">
 </p>
 
 ## Install
@@ -54,7 +56,7 @@ Download from [**Releases**](https://github.com/jejezz/daylight-notebook-flutter
 
 ## How it works
 
-{{TODO: 2–4 sentences for the curious — the one interesting technical choice (e.g. "Dart drives the UI; a 100-line Swift bridge covers Trash and Full Disk Access"). Delete this section if there is nothing interesting to say.}}
+The editor is a fork of [re_editor](https://github.com/reqable/re-editor), [daylight-editor-flutter](https://github.com/jejezz/daylight-editor-flutter), tuned for large documents: line lookups use a segment index, and long files are highlighted only around the visible lines. Anything that would block typing — reading and decoding files, building the line list, folder search, indexing huge files — runs in a background isolate. Files over 50 MB never enter the editor at all: a read-only viewer keeps an index of every 32nd line and reads only the 256-line pages on screen.
 
 ## Development
 
