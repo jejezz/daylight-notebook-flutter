@@ -1,4 +1,4 @@
-// 탭 줄 아래의 도구 줄: 왼쪽에 언어(또는 보기 종류), 오른쪽에 글자 배율·모두 접기·모두 펴기·정렬·미리 보기·저장.
+// 탭 줄 아래의 도구 줄: 왼쪽에 언어(또는 보기 종류), 오른쪽에 글자 배율·모두 접기·모두 펴기·정렬·미리 보기·저장·다른 이름으로 저장.
 // 구성은 daylight-taskbench lib/editor/editor_pane.dart 의 `_Toolbar` 를 옮겼다.
 // 달라진 곳: 아이콘은 AppIcon, 나란히 미리 보기 단추, 보기만 하는 문서(그림·Hex·비교·초대형)의 이름과 단추,
 // 큰 파일에서는 접기 단추를 숨긴다, 분할 화면에서는 영역마다 하나다.
@@ -25,6 +25,7 @@ class EditorToolbar extends StatelessWidget {
     required this.onPreview,
     required this.onSplitPreview,
     required this.onSave,
+    required this.onSaveAs,
   });
 
   static const height = 40.0;
@@ -40,6 +41,7 @@ class EditorToolbar extends StatelessWidget {
   final VoidCallback onPreview;
   final VoidCallback onSplitPreview;
   final VoidCallback onSave;
+  final VoidCallback onSaveAs;
 
   /// 왼쪽에 보일 이름: 강조 언어, 보기만 하는 문서는 그 종류.
   static String labelOf(EditorDocument doc, AppLocalizations l10n) {
@@ -62,15 +64,17 @@ class EditorToolbar extends StatelessWidget {
         editing && doc.readOnly == null && (doc.language.id == 'json' || doc.language.id == 'xml');
     final canPreview = !doc.viewOnly && doc.hasViewer;
 
-    Widget button(String key, DuotoneIcon icon, String tip, VoidCallback? onPressed, {bool? selected}) => IconButton(
+    Widget iconButton(String key, Widget icon, String tip, VoidCallback? onPressed, {bool? selected}) => IconButton(
       key: ValueKey(key),
       tooltip: tip,
       iconSize: 18,
       visualDensity: VisualDensity.compact,
       isSelected: selected,
-      icon: AppIcon(icon),
+      icon: icon,
       onPressed: onPressed,
     );
+    Widget button(String key, DuotoneIcon icon, String tip, VoidCallback? onPressed, {bool? selected}) =>
+        iconButton(key, AppIcon(icon), tip, onPressed, selected: selected);
 
     return SizedBox(
       height: height,
@@ -126,8 +130,11 @@ class EditorToolbar extends StatelessWidget {
                           selected: doc.viewMode == ViewMode.split,
                         ),
                       ],
-                      if (!doc.viewOnly)
+                      if (!doc.viewOnly) ...[
                         button('save-button', AppIcons.floppyDisk, tooltip(CommandIds.save), doc.dirty ? onSave : null),
+                        // 고치지 않은 문서도 다른 이름으로 남길 수 있다: 늘 켜 둔다.
+                        iconButton('save-as-button', const _SaveAsIcon(), tooltip(CommandIds.saveAs), onSaveAs),
+                      ],
                     ],
                   ),
                 ],
@@ -138,4 +145,26 @@ class EditorToolbar extends StatelessWidget {
       ),
     );
   }
+}
+
+/// "다른 이름으로 저장": 디스켓에 작은 연필을 겹친 그림 (아이콘 글꼴에 알아볼 만한 한 글자가 없다).
+class _SaveAsIcon extends StatelessWidget {
+  const _SaveAsIcon();
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.none,
+    children: [
+      const AppIcon(AppIcons.floppyDisk),
+      Positioned(
+        right: -4,
+        bottom: -3,
+        child: DecoratedBox(
+          // 디스켓의 선과 섞이지 않게 바탕색으로 받친다.
+          decoration: BoxDecoration(color: Theme.of(context).scaffoldBackgroundColor, shape: BoxShape.circle),
+          child: const AppIcon(AppIcons.pencilSimple, size: 12),
+        ),
+      ),
+    ],
+  );
 }

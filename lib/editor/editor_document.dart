@@ -403,6 +403,9 @@ class EditorDocument extends ChangeNotifier {
   TextFormat format;
   ReadOnlyReason? readOnly;
 
+  /// 바이너리이거나 해석에 실패해, 편집기의 글을 저장하면 원본 바이트를 잃는 문서.
+  bool get lossy => readOnly == ReadOnlyReason.binary || readOnly == ReadOnlyReason.undecodable;
+
   /// 읽기 전용을 켜고 끌 수 있는지 (F-08): 고칠 수 있는 문서이거나, 풀 수 있는 이유로 읽기 전용일 때.
   bool get canToggleReadOnly => readOnly == null || readOnly!.canUnlock;
 

@@ -262,6 +262,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String saveLossy(String name) {
+    return '$name was not read completely as text, so it is not saved: saving would corrupt it. If it is a text file, reopen it with another encoding from the status bar.';
+  }
+
+  @override
+  String get saveTypeText => 'Text documents (*.txt)';
+
+  @override
+  String saveTypeOther(String name, String extension) {
+    return '$name files (*.$extension)';
+  }
+
+  @override
+  String get saveTypeAll => 'All files (*.*)';
+
+  @override
+  String get overwriteExistsTitle => 'The file already exists';
+
+  @override
+  String overwriteExistsBody(String name) {
+    return 'The content of $name will be replaced with this tab.';
+  }
+
+  @override
   String saveFailed(String error) {
     return 'Could not save: $error';
   }

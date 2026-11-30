@@ -165,6 +165,15 @@
       }
     }
   },
+  "saveLossy": "{name} was not read completely as text, so it is not saved: saving would corrupt it. If it is a text file, reopen it with another encoding from the status bar.",
+  "@saveLossy": {"placeholders": {"name": {"type": "String"}}},
+  "saveTypeText": "Text documents (*.txt)",
+  "saveTypeOther": "{name} files (*.{extension})",
+  "@saveTypeOther": {"placeholders": {"name": {"type": "String"}, "extension": {"type": "String"}}},
+  "saveTypeAll": "All files (*.*)",
+  "overwriteExistsTitle": "The file already exists",
+  "overwriteExistsBody": "The content of {name} will be replaced with this tab.",
+  "@overwriteExistsBody": {"placeholders": {"name": {"type": "String"}}},
   "saveFailed": "Could not save: {error}",
   "@saveFailed": {
     "placeholders": {
