@@ -73,4 +73,20 @@ void main() {
     expect(find.byType(ChoiceChip), findsWidgets);
     expect(find.text('Appearance'), findsOneWidget);
   });
+
+  for (final size in const [Size(1200, 720), Size(480, 480)]) {
+    testWidgets('a line across the dialog separates the content from the close row (${size.width.toInt()})', (
+      tester,
+    ) async {
+      await _pump(tester, size: size);
+      final line = tester.getRect(find.byKey(const ValueKey('dialog-footer-divider')));
+      final dialog = tester.getRect(find.descendant(of: find.byType(Dialog), matching: find.byType(Material)).first);
+      expect(line.left, closeTo(dialog.left, 1.5));
+      expect(line.right, closeTo(dialog.right, 1.5));
+      final close = tester.getRect(find.widgetWithText(TextButton, 'Close'));
+      expect(close.top - line.bottom, greaterThanOrEqualTo(8));
+      expect(tester.getRect(find.byType(SingleChildScrollView).last).bottom, lessThanOrEqualTo(line.top));
+      expect(tester.takeException(), isNull);
+    });
+  }
 }

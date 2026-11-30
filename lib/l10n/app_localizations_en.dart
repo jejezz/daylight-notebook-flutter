@@ -402,7 +402,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEditorColorThemeHint =>
-      'Themes with light and dark variants follow the app mode';
+      'Only \"Follow app colors\" changes with the appearance mode';
+
+  @override
+  String get settingsEditorThemeLight => 'Light themes';
+
+  @override
+  String get settingsEditorThemeDark => 'Dark themes';
 
   @override
   String get findHint => 'Find';
@@ -475,6 +481,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEditorFontHint => 'Default monospace font';
+
+  @override
+  String get settingsEditorFontMono => 'Mono';
+
+  @override
+  String get settingsEditorFontSearch => 'Search fonts';
+
+  @override
+  String get settingsEditorFontNone => 'No matching font';
+
+  @override
+  String get toolbarCompare => 'Compare';
 
   @override
   String get settingsEditorFontDefault => 'Use default';

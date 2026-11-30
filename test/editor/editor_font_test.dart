@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:daylight_notebook/core/document/safe_write.dart';
+import 'package:daylight_notebook/core/platform/system_fonts.dart';
 import 'package:daylight_notebook/editor/editor_fonts.dart';
 import 'package:daylight_notebook/editor/editor_settings.dart';
 import 'package:daylight_notebook/editor/editor_theme.dart';
@@ -10,6 +11,7 @@ import 'package:daylight_notebook/l10n/app_localizations.dart';
 import 'package:daylight_notebook/settings/settings_dialog.dart';
 import 'package:daylight_notebook/theme/app_theme.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:re_editor/re_editor.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -55,11 +57,21 @@ void main() {
       expect(const EditorFont(ligatures: true).fontFeatures, isEmpty);
     });
 
-    test('suggestions per OS put the system fonts first', () {
-      expect(suggestedEditorFonts(os: 'macos').first, 'Menlo');
-      expect(suggestedEditorFonts(os: 'windows').first, 'Consolas');
-      expect(suggestedEditorFonts(os: 'linux').first, 'DejaVu Sans Mono');
-      expect(suggestedEditorFonts(os: 'macos'), contains('D2Coding'));
+    test('the font list is cleaned and sorted by the shown name', () {
+      final fonts = parseSystemFonts([
+        {'family': 'Segoe UI'},
+        {'family': 'Consolas', 'mono': true},
+        {'family': 'consolas'},
+        {'family': ''},
+        'junk',
+        {'family': 'Malgun Gothic', 'name': '맑은 고딕'},
+        {'family': 'Wingdings', 'symbol': true},
+      ]);
+      expect([for (final f in fonts) f.name], ['Consolas', 'Segoe UI', 'Wingdings', '맑은 고딕']);
+      expect(fonts.first.mono, isTrue);
+      expect(fonts.last.family, 'Malgun Gothic');
+      expect(fonts.last.isNamed('malgun gothic'), isTrue);
+      expect(fonts.last.isNamed('맑은 고딕'), isTrue);
     });
 
     test('a font that does not exist is reported as missing', () {
@@ -111,16 +123,125 @@ void main() {
       expect(style().fontFeatures, isEmpty);
     });
 
-    testWidgets('settings dialog edits the font and warns about a missing one', (tester) async {
+    /// 러너가 보내는 글꼴 목록을 흉내 낸다.
+    void installFonts(WidgetTester tester, List<Map<String, Object>> fonts) {
+      tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(systemFontsChannel, (call) async => fonts);
+      addTearDown(() => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(systemFontsChannel, null));
+    }
+
+    Future<void> openDialog(WidgetTester tester) async {
       tester.view.physicalSize = const Size(1200, 1000);
       tester.view.devicePixelRatio = 1;
       addTearDown(tester.view.reset);
       await pump(tester);
       showSettingsDialog(tester.element(find.byType(WorkspaceScreen)), initial: SettingsSection.editor);
       await settle(tester);
+      await tester.pump(); // 글꼴 목록이 온 뒤의 화면
+    }
+
+    String fieldText(WidgetTester tester) => tester.widget<Text>(find.byKey(const ValueKey('editor-font-name'))).data!;
+
+    const installed = [
+      {'family': 'Segoe UI'},
+      {'family': 'Consolas', 'mono': true},
+      {'family': 'Malgun Gothic', 'name': '맑은 고딕'},
+    ];
+
+    Future<void> openPicker(WidgetTester tester) async {
+      await tester.ensureVisible(find.byKey(const ValueKey('editor-font-field')));
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('editor-font-field')));
+      await settle(tester);
+    }
+
+    testWidgets('the picker lists installed fonts, tags the fixed-width ones and takes any of them', (tester) async {
+      installFonts(tester, installed);
+      await openDialog(tester);
+      await openPicker(tester);
+      for (final family in ['Consolas', 'Segoe UI', 'Malgun Gothic']) {
+        expect(find.byKey(ValueKey('editor-font-$family')), findsOneWidget);
+      }
+      expect(find.text('JetBrains Mono'), findsNothing, reason: 'not installed');
+      expect(find.byKey(const ValueKey('editor-font-mono-Consolas')), findsOneWidget);
+      expect(find.byKey(const ValueKey('editor-font-mono-Segoe UI')), findsNothing);
+      expect(find.text('고정폭'), findsOneWidget);
+
+      // 고정폭이 아닌 글꼴.
+      await tester.tap(find.byKey(const ValueKey('editor-font-Segoe UI')));
+      await settle(tester);
+      expect(find.byKey(const ValueKey('editor-font-list')), findsNothing);
+      expect(settings.font.family, 'Segoe UI');
+      expect(fieldText(tester), 'Segoe UI');
+      expect(find.byKey(const ValueKey('editor-font-missing')), findsNothing);
+
+      // 다시 열면 모두 보인다.
+      await openPicker(tester);
+      expect(find.byKey(const ValueKey('editor-font-Consolas')), findsOneWidget);
+    });
+
+    testWidgets('typing filters the list; Enter takes the match; the stored name is the family', (tester) async {
+      installFonts(tester, installed);
+      await openDialog(tester);
+      await openPicker(tester);
+      await tester.enterText(find.byKey(const ValueKey('editor-font-search')), '맑은');
+      await settle(tester);
+      expect(find.byKey(const ValueKey('editor-font-Consolas')), findsNothing);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(settings.font.family, 'Malgun Gothic');
+      expect(fieldText(tester), '맑은 고딕');
+    });
+
+    testWidgets('arrow keys move through the list', (tester) async {
+      installFonts(tester, installed);
+      await openDialog(tester);
+      await openPicker(tester);
+      await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(settings.font.family, 'Segoe UI');
+    });
+
+    testWidgets('a name that is not installed cannot be chosen', (tester) async {
+      installFonts(tester, installed);
+      settings.setFontFamily('Consolas');
+      await openDialog(tester);
+      await openPicker(tester);
+      await tester.enterText(find.byKey(const ValueKey('editor-font-search')), 'No Such Font');
+      await settle(tester);
+      expect(find.text('맞는 글꼴이 없습니다'), findsOneWidget);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await settle(tester);
+      expect(settings.font.family, 'Consolas');
+    });
+
+    testWidgets('a stored font that is gone is reported until another is chosen', (tester) async {
+      installFonts(tester, installed);
+      settings.setFontFamily('JetBrains Mono');
+      await openDialog(tester);
+      expect(find.byKey(const ValueKey('editor-font-missing')), findsOneWidget);
+      await tester.ensureVisible(find.text('기본으로'));
+      await settle(tester);
+      await tester.tap(find.text('기본으로'));
+      await settle(tester);
+      expect(settings.font.family, isNull);
+      expect(find.byKey(const ValueKey('editor-font-missing')), findsNothing);
+    });
+
+    testWidgets('without a font list the name is typed, with a warning for a missing one', (tester) async {
+      installFonts(tester, const []);
+      tester.view.physicalSize = const Size(1200, 1000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      await pump(tester);
+      showSettingsDialog(tester.element(find.byType(WorkspaceScreen)), initial: SettingsSection.editor);
+      await settle(tester);
+      await tester.pump(); // 빈 글꼴 목록이 온 뒤의 화면
       expect(find.byKey(const ValueKey('editor-preview')), findsOneWidget);
       expect(find.byKey(const ValueKey('editor-font-missing')), findsNothing);
 
+      await tester.ensureVisible(find.byKey(const ValueKey('editor-font-field')));
+      await settle(tester);
       await tester.enterText(find.byKey(const ValueKey('editor-font-field')), 'No Such Mono');
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await settle(tester);

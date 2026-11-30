@@ -2,10 +2,14 @@
 // 배율 부분은 daylight-taskbench lib/editor/editor_zoom.dart 의 EditorZoom 을 옮겼다 (범위·단계·저장 방식 같음).
 // 템플릿의 AppSettings(외형·언어)와 나눠, 템플릿 파일을 앱 고유 값으로 채우지 않는다.
 
+import 'dart:ui' show PlatformDispatcher;
+
+import 'package:flutter/material.dart' show ThemeMode;
 import 'package:flutter/widgets.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../core/text/indent.dart';
+import '../settings/app_settings.dart';
 import 'editor_theme.dart';
 
 class EditorSettings extends ChangeNotifier {
@@ -47,7 +51,7 @@ class EditorSettings extends ChangeNotifier {
     final zoom = prefs.getDouble(zoomKey);
     return EditorSettings._(
       prefs,
-      EditorColorTheme.byName(prefs.getString(colorThemeKey)),
+      _loadColorTheme(prefs),
       zoom == null ? 1 : _round(zoom),
       EditorFont(
         family: _cleanFamily(prefs.getString(fontFamilyKey)),
@@ -59,6 +63,19 @@ class EditorSettings extends ChangeNotifier {
       prefs.getBool(showWhitespaceKey) ?? false,
       prefs.getBool(showLineEndsKey) ?? false,
     );
+  }
+
+  /// 예전의 짝 테마 이름은 지금 모드에서 보이던 쪽으로 한 번 바꿔 저장한다 — 그 뒤로는 모드를 바꿔도 그대로다.
+  static EditorColorTheme _loadColorTheme(SharedPreferences prefs) {
+    final stored = prefs.getString(colorThemeKey);
+    final legacy = switch (ThemeMode.values.asNameMap()[prefs.getString(AppSettings.themeModeKey)]) {
+      ThemeMode.light => Brightness.light,
+      ThemeMode.dark => Brightness.dark,
+      _ => PlatformDispatcher.instance.platformBrightness,
+    };
+    final theme = EditorColorTheme.byName(stored, legacy: legacy);
+    if (stored != null && stored != theme.name) prefs.setString(colorThemeKey, theme.name).ignore();
+    return theme;
   }
 
   /// 입력하면서 문서 안 낱말을 제안한다 (E-08).

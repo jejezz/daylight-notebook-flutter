@@ -748,8 +748,20 @@ abstract class AppLocalizations {
   /// No description provided for @settingsEditorColorThemeHint.
   ///
   /// In ko, this message translates to:
-  /// **'라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다'**
+  /// **'\'앱 색 따르기\'만 외형의 모드를 따릅니다'**
   String get settingsEditorColorThemeHint;
+
+  /// No description provided for @settingsEditorThemeLight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밝은 테마'**
+  String get settingsEditorThemeLight;
+
+  /// No description provided for @settingsEditorThemeDark.
+  ///
+  /// In ko, this message translates to:
+  /// **'어두운 테마'**
+  String get settingsEditorThemeDark;
 
   /// No description provided for @findHint.
   ///
@@ -882,6 +894,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'기본 고정폭 글꼴'**
   String get settingsEditorFontHint;
+
+  /// No description provided for @settingsEditorFontMono.
+  ///
+  /// In ko, this message translates to:
+  /// **'고정폭'**
+  String get settingsEditorFontMono;
+
+  /// No description provided for @settingsEditorFontSearch.
+  ///
+  /// In ko, this message translates to:
+  /// **'글꼴 찾기'**
+  String get settingsEditorFontSearch;
+
+  /// No description provided for @settingsEditorFontNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 글꼴이 없습니다'**
+  String get settingsEditorFontNone;
+
+  /// No description provided for @toolbarCompare.
+  ///
+  /// In ko, this message translates to:
+  /// **'비교'**
+  String get toolbarCompare;
 
   /// No description provided for @settingsEditorFontDefault.
   ///

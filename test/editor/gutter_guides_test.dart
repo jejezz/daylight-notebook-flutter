@@ -33,7 +33,8 @@ void main() {
           data: ThemeData(colorScheme: ColorScheme.fromSeed(seedColor: Colors.blue, brightness: b)),
           child: Builder(
             builder: (context) {
-              colors = EditorColors.of(context, EditorColorTheme.github);
+              final theme = b == Brightness.dark ? EditorColorTheme.githubDark : EditorColorTheme.githubLight;
+              colors = EditorColors.of(context, theme);
               return const SizedBox();
             },
           ),

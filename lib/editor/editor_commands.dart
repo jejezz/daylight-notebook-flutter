@@ -537,7 +537,7 @@ CommandRegistry editorCommands(EditorCommandHost h) {
       enabled: doc?.hex ?? false,
       run: () => withDoc((d) => h.reopenAs(d, hex: false)),
     ),
-    // 나란히 미리 보기 (W-01). VS Code 의 ⌘K V 같은 이어 누르기 키가 없어 단축키는 두지 않는다 (앱 바 단추·메뉴·팔레트).
+    // 나란히 미리 보기 (W-01). VS Code 의 ⌘K V 같은 이어 누르기 키가 없어 단축키는 두지 않는다 (도구 줄 단추·메뉴·팔레트).
     Command(
       id: CommandIds.splitPreview,
       label: (l) => l.actionSplitPreview,

@@ -156,13 +156,15 @@ void main() {
       await settle(tester);
     }
 
-    testWidgets('zoom shortcuts change the editor font and the status bar shows it', (tester) async {
+    testWidgets('zoom shortcuts change the editor font and the toolbar shows it', (tester) async {
       ws.fromClipboard('hello');
       await pump(tester);
       await settle(tester);
       double fontSize() => tester.widget<CodeEditor>(find.byType(CodeEditor)).style!.fontSize!;
       final base = fontSize();
-      expect(find.byKey(const ValueKey('status-zoom')), findsNothing);
+      final zoomButton = find.byKey(const ValueKey('toolbar-zoom'));
+      expect(find.text('100%'), findsOneWidget);
+      expect(tester.widget<TextButton>(zoomButton).onPressed, isNull);
 
       await press(tester, LogicalKeyboardKey.equal);
       await press(tester, LogicalKeyboardKey.equal);
@@ -173,10 +175,10 @@ void main() {
       await press(tester, LogicalKeyboardKey.minus);
       expect(find.text('110%'), findsOneWidget);
 
-      await tester.tap(find.byKey(const ValueKey('status-zoom')));
+      await tester.tap(zoomButton);
       await settle(tester);
       expect(settings.zoom, 1);
-      expect(find.byKey(const ValueKey('status-zoom')), findsNothing);
+      expect(find.text('100%'), findsOneWidget);
     });
 
     testWidgets('fold all and unfold all; the status bar keeps real line numbers', (tester) async {

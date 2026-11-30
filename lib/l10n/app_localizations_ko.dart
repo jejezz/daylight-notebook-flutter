@@ -390,7 +390,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorThemeApp => '앱 색 따르기';
 
   @override
-  String get settingsEditorColorThemeHint => '라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다';
+  String get settingsEditorColorThemeHint => '\'앱 색 따르기\'만 외형의 모드를 따릅니다';
+
+  @override
+  String get settingsEditorThemeLight => '밝은 테마';
+
+  @override
+  String get settingsEditorThemeDark => '어두운 테마';
 
   @override
   String get findHint => '찾기';
@@ -463,6 +469,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsEditorFontHint => '기본 고정폭 글꼴';
+
+  @override
+  String get settingsEditorFontMono => '고정폭';
+
+  @override
+  String get settingsEditorFontSearch => '글꼴 찾기';
+
+  @override
+  String get settingsEditorFontNone => '맞는 글꼴이 없습니다';
+
+  @override
+  String get toolbarCompare => '비교';
 
   @override
   String get settingsEditorFontDefault => '기본으로';

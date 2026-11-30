@@ -3,6 +3,7 @@
 import 'package:flutter/material.dart';
 
 import '../l10n/app_localizations.dart';
+import '../theme/dialog_body.dart';
 import 'editor_document.dart';
 
 sealed class CompareChoice {
@@ -43,11 +44,15 @@ Future<CompareChoice?> showComparePicker(
     );
     return AlertDialog(
       title: Text(l10n.compareWith(titleOf(current))),
-      contentPadding: const EdgeInsets.symmetric(vertical: 8),
+      contentPadding: const EdgeInsets.only(top: 8),
+      actionsPadding: DialogBody.actionsPadding,
       content: SizedBox(
         width: 420,
-        child: ListView(
+        child: DialogBody(
+          expand: false,
+          child: ListView(
           shrinkWrap: true,
+          padding: const EdgeInsets.only(bottom: 8),
           children: [
             if (current.path != null && current.dirty)
               tile(const CompareWithSaved(), l10n.compareSaved, key: const ValueKey('compare-saved')),
@@ -60,6 +65,7 @@ Future<CompareChoice?> showComparePicker(
                 child: Text(l10n.compareNoTabs, style: theme.textTheme.bodySmall),
               ),
           ],
+          ),
         ),
       ),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonCancel))],

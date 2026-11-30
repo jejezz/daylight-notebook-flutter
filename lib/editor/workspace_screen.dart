@@ -29,6 +29,7 @@ import 'editor_document.dart';
 import 'editor_menus.dart';
 import 'editor_settings.dart';
 import 'editor_theme.dart';
+import 'editor_toolbar.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
@@ -843,27 +844,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                             icon: const AppIcon(AppIcons.clipboardText),
                             onPressed: _fromClipboard,
                           ),
-                          if (_ws.active case final doc? when doc.hasViewer && !doc.viewOnly) ...[
-                            IconButton(
-                              key: const ValueKey('preview-toggle'),
-                              tooltip: doc.preview ? _l10n.actionEditSource : tip(CommandIds.markdownPreview),
-                              icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
-                              onPressed: doc.togglePreview,
-                            ),
-                            IconButton(
-                              key: const ValueKey('split-preview-toggle'),
-                              tooltip: tip(CommandIds.splitPreview),
-                              isSelected: doc.viewMode == ViewMode.split,
-                              icon: const AppIcon(AppIcons.columns),
-                              onPressed: doc.toggleSplitPreview,
-                            ),
-                          ],
-                          IconButton(
-                            key: const ValueKey('save-button'),
-                            tooltip: tip(CommandIds.save),
-                            icon: const AppIcon(AppIcons.floppyDisk),
-                            onPressed: (_ws.active?.dirty ?? false) ? () => _save(_ws.active!) : null,
-                          ),
                           IconButton(
                             tooltip: tip(CommandIds.find),
                             icon: const AppIcon(AppIcons.magnifyingGlass),
@@ -1187,9 +1167,30 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
           onMenu: (doc, at) => unawaited(_tabMenu(doc, at)),
         ),
         const Divider(height: 1),
+        _toolbar(pane, doc),
+        const Divider(height: 1),
         if (doc.external != ExternalChange.none) _externalBar(doc),
         Expanded(child: _documentBody(doc)),
       ],
+    );
+  }
+
+  /// 탭 줄 아래의 도구 줄. 단추를 누른 영역이 "지금 영역"이 된다 (분할 화면에서 상태 줄·명령이 그 문서를 본다).
+  Widget _toolbar(int pane, EditorDocument doc) {
+    final commands = editorCommands(this);
+    VoidCallback inPane(VoidCallback action) => () {
+      _ws.focusPane(pane);
+      action();
+    };
+    return EditorToolbar(
+      document: doc,
+      tooltip: (id) => commands.tooltip(id, _l10n, mac: _mac),
+      onFoldAll: inPane(() => foldAll(doc.chunks)),
+      onUnfoldAll: inPane(() => unfoldAll(doc.controller, doc.chunks)),
+      onFormat: inPane(() => formatDocument(doc)),
+      onPreview: inPane(doc.togglePreview),
+      onSplitPreview: inPane(doc.toggleSplitPreview),
+      onSave: inPane(() => _save(doc)),
     );
   }
 
@@ -1250,8 +1251,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       doc.focusNode.requestFocus();
     },
     onPosition: () => _goToLine(doc),
-    zoomPercent: EditorSettingsScope.maybeOf(context)?.zoomPercent,
-    onResetZoom: () => _zoom((s) => s.resetZoom()),
   );
 
   void _zoom(void Function(EditorSettings settings) change) {
@@ -1397,6 +1396,17 @@ class _TabStrip extends StatelessWidget {
   final String closeTooltip;
   final void Function(EditorDocument) onClose;
 
+  static const _prose = {'plain', 'markdown'};
+
+  static (DuotoneIcon, Color) _tabIcon(EditorDocument doc, ColorScheme scheme) {
+    if (doc.compare != null) return (AppIcons.columns, scheme.tertiary);
+    if (doc.image != null) return (AppIcons.eye, scheme.tertiary);
+    if (doc.hex) return (AppIcons.code, scheme.onSurfaceVariant);
+    return _prose.contains(doc.language.id)
+        ? (AppIcons.fileText, scheme.secondary)
+        : (AppIcons.code, scheme.primary);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1417,12 +1427,18 @@ class _TabStrip extends StatelessWidget {
         itemBuilder: (context, i) {
           final doc = docs[i];
           final selected = identical(doc, shown);
+          // 파일 종류 아이콘 (daylight-taskbench 의 탭과 같은 모양): 글은 문서, 코드는 꺾쇠, 비교는 두 칸.
+          final (icon, iconColor) = _tabIcon(doc, scheme);
           return ReorderableDragStartListener(
             key: ValueKey(doc.id),
             index: i,
             child: Material(
               color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
-              shape: selected && marked ? Border(top: BorderSide(color: scheme.primary, width: 2)) : null,
+              // 고른 탭은 아래에 강조선. 나뉘어 있으면 포커스가 있는 영역의 탭에 위쪽 선도 긋는다.
+              shape: Border(
+                top: selected && marked ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
+                bottom: selected ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
+              ),
               child: InkWell(
                 onTap: () {
                   workspace.activateDocument(doc);
@@ -1433,6 +1449,8 @@ class _TabStrip extends StatelessWidget {
                   padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
                   child: Row(
                     children: [
+                      AppIcon(icon, size: 16, color: iconColor),
+                      const SizedBox(width: 6),
                       Text(
                         doc.dirty ? '● ${titleOf(doc)}' : titleOf(doc),
                         style: AppFonts.userContent.copyWith(
@@ -1585,7 +1603,7 @@ class _EditorView extends StatelessWidget {
                 editing: editing,
                 indicator: notifier,
                 horizontal: document.scroll.horizontalScroller,
-                charWidth: EditorColors.charWidthOf(editorTextStyle(zoom, font)),
+                charWidth: EditorColors.spaceWidthOf(editorTextStyle(zoom, font)),
                 textInset: _textInset,
                 colors: colors.guideColors,
               ),

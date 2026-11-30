@@ -125,6 +125,7 @@ void main() {
     final state = tester.state(find.byType(WorkspaceScreen)) as dynamic;
     state.showShortcuts();
     await settle(tester);
+    expect(find.byKey(const ValueKey('dialog-footer-divider')), findsOneWidget);
     expect(find.text('단축키 목록'), findsWidgets);
     expect(find.text('파일'), findsOneWidget);
     expect(find.textContaining('다른 이름으로 저장'), findsOneWidget);

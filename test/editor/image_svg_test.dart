@@ -78,7 +78,9 @@ void main() {
     await waitFor(tester, find.textContaining('3 × 2'));
     expect(find.byType(ImageView), findsOneWidget);
     expect(find.byType(CodeEditor), findsNothing);
-    expect(find.textContaining('PNG'), findsOneWidget);
+    expect(tester.widget<Text>(find.byKey(const ValueKey('zoom-info'))).data, startsWith('PNG'));
+    expect(find.byKey(const ValueKey('save-button')), findsNothing);
+    expect(find.byKey(const ValueKey('toolbar-zoom')), findsNothing, reason: 'the viewer zooms the image itself');
     expect(find.textContaining('3 × 2'), findsOneWidget);
     expect(find.byKey(const ValueKey('preview-toggle')), findsNothing);
     final commands = hub.value!.commands;

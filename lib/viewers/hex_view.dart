@@ -12,6 +12,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/document/hex_source.dart';
+import '../editor/editor_fonts.dart';
 import '../editor/editor_settings.dart';
 import '../editor/editor_theme.dart';
 import '../l10n/app_localizations.dart';
@@ -191,10 +192,10 @@ class _HexViewState extends State<HexView> {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final settings = EditorSettingsScope.maybeOf(context);
-    final style = editorTextStyle(
-      settings?.zoom ?? 1,
-      settings?.font ?? const EditorFont(),
-    ).copyWith(color: scheme.onSurface, height: 1.4);
+    // 글자 칸을 맞춰 그리므로 고정폭이 아닌 글꼴을 골랐으면 기본 고정폭 글꼴로.
+    final chosen = settings?.font ?? const EditorFont();
+    final fixed = isMonospaceStyle(editorTextStyle(1, chosen)) ? chosen : chosen.copyWith(family: () => null);
+    final style = editorTextStyle(settings?.zoom ?? 1, fixed).copyWith(color: scheme.onSurface, height: 1.4);
     final measure = TextPainter(
       text: TextSpan(text: '0', style: style),
       textDirection: TextDirection.ltr,

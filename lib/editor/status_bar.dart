@@ -66,8 +66,6 @@ class StatusBar extends StatelessWidget {
     this.onIndent,
     this.onToggleReadOnly,
     this.onPosition,
-    this.zoomPercent,
-    this.onResetZoom,
   });
 
   final EditorDocument document;
@@ -83,10 +81,6 @@ class StatusBar extends StatelessWidget {
 
   /// 위치를 누르면 줄 이동 (S-05).
   final VoidCallback? onPosition;
-
-  /// 편집기 배율 (V-04). 100 이 아닐 때만 보이고, 누르면 기본 크기로.
-  final int? zoomPercent;
-  final VoidCallback? onResetZoom;
 
   @override
   Widget build(BuildContext context) {
@@ -123,14 +117,6 @@ class StatusBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (zoomPercent case final percent? when percent != 100)
-                Tooltip(
-                  message: l10n.statusZoomReset,
-                  child: InkWell(
-                    onTap: onResetZoom,
-                    child: _Cell(child: Text('$percent%', key: const ValueKey('status-zoom'))),
-                  ),
-                ),
               if (doc.readOnly != null)
                 _Badge(
                   l10n.statusReadOnly,

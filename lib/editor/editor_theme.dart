@@ -2,8 +2,8 @@
 //
 // "앱 색 따르기"는 지금 앱 테마(ColorScheme)에서 색을 고른다 — daylight-taskbench lib/editor/editor_theme.dart 의
 // highlightTheme 을 옮겼다. 달라진 곳: Taskbench 의 TaskbenchStyle(성공·경고색) 대신 AppColors 를 쓴다.
-// 나머지는 re_highlight 에 들어 있는 highlight.js 테마다. 라이트·다크 짝이 있는 테마는 앱의 밝기를 따르고,
-// 한쪽만 있는 테마는 앱 밝기와 상관없이 그 색으로 보인다 (편집기만 어둡게 쓰는 사람이 많다).
+// 나머지는 re_highlight 에 들어 있는 highlight.js 테마다. 고른 테마는 외형의 모드(라이트·다크)와 상관없이 그 색으로
+// 보인다 — 라이트·다크 짝이 있는 테마도 따로 고른다 (편집기만 어둡게 쓰는 사람이 많다). 모드를 따르는 것은 "앱 색 따르기"뿐이다.
 
 import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';
@@ -27,41 +27,49 @@ import '../theme/app_theme.dart';
 import 'file_language.dart';
 
 enum EditorColorTheme {
-  app(null, null),
-  github(githubTheme, githubDarkTheme),
-  atomOne(atomOneLightTheme, atomOneDarkTheme),
-  visualStudio(vsTheme, vs2015Theme),
-  tokyoNight(tokyoNightLightTheme, tokyoNightDarkTheme),
-  stackOverflow(stackoverflowLightTheme, stackoverflowDarkTheme),
-  accessible(a11YLightTheme, a11YDarkTheme),
-  monokai(null, monokaiSublimeTheme),
-  nord(null, nordTheme),
-  nightOwl(null, nightOwlTheme);
+  app('App', null, null),
+  githubLight('GitHub', githubTheme, Brightness.light),
+  atomOneLight('Atom One', atomOneLightTheme, Brightness.light),
+  visualStudioLight('Visual Studio', vsTheme, Brightness.light),
+  tokyoNightLight('Tokyo Night', tokyoNightLightTheme, Brightness.light),
+  stackOverflowLight('Stack Overflow', stackoverflowLightTheme, Brightness.light),
+  accessibleLight('A11y', a11YLightTheme, Brightness.light),
+  githubDark('GitHub', githubDarkTheme, Brightness.dark),
+  atomOneDark('Atom One', atomOneDarkTheme, Brightness.dark),
+  visualStudioDark('VS 2015', vs2015Theme, Brightness.dark),
+  tokyoNightDark('Tokyo Night', tokyoNightDarkTheme, Brightness.dark),
+  stackOverflowDark('Stack Overflow', stackoverflowDarkTheme, Brightness.dark),
+  accessibleDark('A11y', a11YDarkTheme, Brightness.dark),
+  monokai('Monokai', monokaiSublimeTheme, Brightness.dark),
+  nord('Nord', nordTheme, Brightness.dark),
+  nightOwl('Night Owl', nightOwlTheme, Brightness.dark);
 
-  const EditorColorTheme(this._light, this._dark);
+  const EditorColorTheme(this.label, this.style, this.brightness);
 
-  final Map<String, TextStyle>? _light;
-  final Map<String, TextStyle>? _dark;
+  /// 테마 이름 (고유 이름이라 번역하지 않는다. "앱 색 따르기"만 화면이 번역한다). 밝고 어두운 것은 설정 창이 묶어 보인다.
+  final String label;
 
-  /// 테마 이름 (고유 이름이라 번역하지 않는다. "앱 색 따르기"만 화면이 번역한다).
-  String get label => switch (this) {
-    app => 'App',
-    github => 'GitHub',
-    atomOne => 'Atom One',
-    visualStudio => 'Visual Studio',
-    tokyoNight => 'Tokyo Night',
-    stackOverflow => 'Stack Overflow',
-    accessible => 'A11y',
-    monokai => 'Monokai',
-    nord => 'Nord',
-    nightOwl => 'Night Owl',
+  /// highlight.js 테마. [app] 이면 null (앱 색에서 만든다).
+  final Map<String, TextStyle>? style;
+
+  /// 이 테마의 밝기. [app] 이면 null (외형의 모드를 따른다).
+  final Brightness? brightness;
+
+  /// 예전에는 짝 테마를 이름 하나로 저장하고 모드에 따라 골랐다.
+  static const _paired = {
+    'github': (githubLight, githubDark),
+    'atomOne': (atomOneLight, atomOneDark),
+    'visualStudio': (visualStudioLight, visualStudioDark),
+    'tokyoNight': (tokyoNightLight, tokyoNightDark),
+    'stackOverflow': (stackOverflowLight, stackOverflowDark),
+    'accessible': (accessibleLight, accessibleDark),
   };
 
-  /// 지금 앱 밝기에서 쓸 highlight.js 테마. [app] 이면 null.
-  Map<String, TextStyle>? styleFor(Brightness brightness) =>
-      brightness == Brightness.dark ? (_dark ?? _light) : (_light ?? _dark);
-
-  static EditorColorTheme byName(String? name) => values.asNameMap()[name] ?? app;
+  /// 저장된 이름으로 찾는다. 모르는 이름이면 [app]. 예전의 짝 이름이면 [legacy] 밝기의 것 (그때 보이던 색).
+  static EditorColorTheme byName(String? name, {Brightness legacy = Brightness.light}) {
+    if (_paired[name] case final pair?) return legacy == Brightness.dark ? pair.$2 : pair.$1;
+    return values.asNameMap()[name] ?? app;
+  }
 }
 
 /// 편집기 한 화면의 색.
@@ -102,17 +110,21 @@ class EditorColors {
     return picked.isEmpty ? [lineNumber] : picked;
   }
 
-  /// 고정폭 글꼴의 글자 하나 폭 (안내선 간격).
-  static double charWidthOf(TextStyle style) {
-    final painter = TextPainter(text: TextSpan(text: '0', style: style), textDirection: TextDirection.ltr)..layout();
-    final w = painter.width;
-    painter.dispose();
-    return w;
+  /// 빈칸 하나의 폭 (들여쓰기 안내선 간격). 고정폭이 아닌 글꼴에서도 들여쓴 곳에 선이 오게 글자가 아니라 빈칸을 잰다.
+  static double spaceWidthOf(TextStyle style) {
+    double widthOf(String text) {
+      final painter = TextPainter(text: TextSpan(text: text, style: style), textDirection: TextDirection.ltr)..layout();
+      final w = painter.width;
+      painter.dispose();
+      return w;
+    }
+
+    return (widthOf('0${' ' * 10}0') - widthOf('00')) / 10;
   }
 
   factory EditorColors.of(BuildContext context, EditorColorTheme theme) {
     final scheme = Theme.of(context).colorScheme;
-    final style = theme.styleFor(scheme.brightness);
+    final style = theme.style;
     if (style == null) {
       return EditorColors(
         background: scheme.surface,

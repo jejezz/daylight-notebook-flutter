@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../commands/command.dart';
 import '../l10n/app_localizations.dart';
 import '../theme/app_theme.dart';
+import '../theme/dialog_body.dart';
 
 /// 편집기가 직접 받는 키 (re_editor 기본표와 editor_shortcuts.dart). 바뀌면 함께 고친다.
 List<(String, String, String)> _editorKeys(AppLocalizations l) => [
@@ -95,10 +96,14 @@ class _ShortcutListState extends State<_ShortcutList> {
 
     return AlertDialog(
       title: Text(l10n.shortcutsTitle),
+      contentPadding: const EdgeInsets.only(top: 16),
+      actionsPadding: DialogBody.actionsPadding,
       content: SizedBox(
-        width: 520,
+        width: 568,
         height: 480,
-        child: Column(
+        child: DialogBody(
+          padding: const EdgeInsets.fromLTRB(24, 0, 24, AppSpacing.md),
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             TextField(
@@ -128,6 +133,7 @@ class _ShortcutListState extends State<_ShortcutList> {
               style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
             ),
           ],
+          ),
         ),
       ),
       actions: [TextButton(onPressed: () => Navigator.of(context).pop(), child: Text(l10n.commonClose))],
