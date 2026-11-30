@@ -60,6 +60,7 @@ void main() {
   Future<void> compareWith(WidgetTester tester, Finder choice) async {
     hub.value!.commands[CommandIds.compare].run();
     await settle(tester);
+    expect(find.byKey(const ValueKey('dialog-footer-divider')), findsOneWidget);
     await tester.tap(choice);
     for (var i = 0; i < 50 && find.byType(CompareView).evaluate().isEmpty; i++) {
       await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 20)));

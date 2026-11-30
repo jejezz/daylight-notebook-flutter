@@ -5,7 +5,7 @@
 // - 한 단계 폭 감지와 줄 읽기를 조각(segment) 단위로 한다: codeLines[i] 는 조각을 처음부터 찾아 큰 문서에서 느리다.
 //
 // 줄 번호 옆 표시 줄의 맨 끝에 폭 0으로 놓고, 줄 위치는 편집기가 알려 주는 보이는 줄들의 위치(접힌 구간 포함)를 쓴다.
-// 선은 이 위젯 오른쪽, 곧 글이 시작하는 곳부터 그린다. 글자 폭은 고정폭 글꼴이라고 보고 [charWidth] 로 계산한다.
+// 선은 이 위젯 오른쪽, 곧 글이 시작하는 곳부터 그린다. [charWidth] 는 빈칸 하나의 폭이다.
 
 import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';

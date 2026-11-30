@@ -4,6 +4,14 @@
 
 #include "flutter/generated_plugin_registrant.h"
 #include "single_instance.h"
+#include "system_fonts.h"
+
+namespace {
+
+// Posted by the font thread: lparam owns the flutter::EncodableList.
+constexpr UINT kFontsListed = WM_APP + 0x444E;
+
+}  // namespace
 
 FlutterWindow::FlutterWindow(const flutter::DartProject& project)
     : project_(project) {}
@@ -40,6 +48,20 @@ bool FlutterWindow::OnCreate() {
       result->NotImplemented();
     }
   });
+  fonts_channel_ =
+      std::make_unique<flutter::MethodChannel<flutter::EncodableValue>>(
+          flutter_controller_->engine()->messenger(),
+          "art.zoomon.daylightnotebook/fonts",
+          &flutter::StandardMethodCodec::GetInstance());
+  fonts_channel_->SetMethodCallHandler(
+      [this](const auto& call, auto result) {
+        if (call.method_name() == "list") {
+          font_requests_.push_back(std::move(result));
+          ListFonts();
+        } else {
+          result->NotImplemented();
+        }
+      });
   // Lets a second launch find this window (titles change with the document).
   ::SetPropW(GetHandle(), single_instance::kWindowProperty,
              reinterpret_cast<HANDLE>(1));
@@ -54,6 +76,25 @@ bool FlutterWindow::OnCreate() {
   return true;
 }
 
+void FlutterWindow::ListFonts() {
+  if (font_thread_.joinable()) return;  // Already reading.
+  HWND window = GetHandle();
+  font_thread_ = std::thread([window]() {
+    auto fonts = std::make_unique<flutter::EncodableList>(ListSystemFonts());
+    if (::PostMessageW(window, kFontsListed, 0,
+                       reinterpret_cast<LPARAM>(fonts.get()))) {
+      fonts.release();
+    }
+  });
+}
+
+void FlutterWindow::ReplyFonts(std::unique_ptr<flutter::EncodableList> fonts) {
+  if (font_thread_.joinable()) font_thread_.join();
+  const flutter::EncodableValue value(std::move(*fonts));
+  for (auto& request : font_requests_) request->Success(value);
+  font_requests_.clear();
+}
+
 void FlutterWindow::Deliver() {
   if (!dart_ready_ || pending_.empty()) return;
   flutter::EncodableList list;
@@ -66,6 +107,9 @@ void FlutterWindow::Deliver() {
 void FlutterWindow::OnDestroy() {
   ::RemovePropW(GetHandle(), single_instance::kWindowProperty);
   channel_ = nullptr;
+  if (font_thread_.joinable()) font_thread_.join();
+  font_requests_.clear();
+  fonts_channel_ = nullptr;
   if (flutter_controller_) {
     flutter_controller_ = nullptr;
   }
@@ -77,6 +121,12 @@ LRESULT
 FlutterWindow::MessageHandler(HWND hwnd, UINT const message,
                               WPARAM const wparam,
                               LPARAM const lparam) noexcept {
+  if (message == kFontsListed) {
+    ReplyFonts(std::unique_ptr<flutter::EncodableList>(
+        reinterpret_cast<flutter::EncodableList*>(lparam)));
+    return 0;
+  }
+
   // File paths handed over by a second launch (UTF-8, NUL separated).
   if (message == WM_COPYDATA) {
     auto* data = reinterpret_cast<COPYDATASTRUCT*>(lparam);

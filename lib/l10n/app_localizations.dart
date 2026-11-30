@@ -524,6 +524,42 @@ abstract class AppLocalizations {
   /// **'열지 못했습니다: {error}'**
   String openFailed(String error);
 
+  /// No description provided for @saveLossy.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 은(는) 글로 모두 읽지 못한 파일이라 저장하지 않습니다. 저장하면 내용이 깨집니다. 글 파일이면 상태 줄에서 인코딩을 골라 다시 여세요.'**
+  String saveLossy(String name);
+
+  /// No description provided for @saveTypeText.
+  ///
+  /// In ko, this message translates to:
+  /// **'텍스트 문서 (*.txt)'**
+  String get saveTypeText;
+
+  /// No description provided for @saveTypeOther.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 파일 (*.{extension})'**
+  String saveTypeOther(String name, String extension);
+
+  /// No description provided for @saveTypeAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모든 파일 (*.*)'**
+  String get saveTypeAll;
+
+  /// No description provided for @overwriteExistsTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일이 이미 있습니다'**
+  String get overwriteExistsTitle;
+
+  /// No description provided for @overwriteExistsBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 의 내용을 지우고 이 탭의 글로 덮어씁니다.'**
+  String overwriteExistsBody(String name);
+
   /// No description provided for @saveFailed.
   ///
   /// In ko, this message translates to:
@@ -748,8 +784,20 @@ abstract class AppLocalizations {
   /// No description provided for @settingsEditorColorThemeHint.
   ///
   /// In ko, this message translates to:
-  /// **'라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다'**
+  /// **'\'앱 색 따르기\'만 외형의 모드를 따릅니다'**
   String get settingsEditorColorThemeHint;
+
+  /// No description provided for @settingsEditorThemeLight.
+  ///
+  /// In ko, this message translates to:
+  /// **'밝은 테마'**
+  String get settingsEditorThemeLight;
+
+  /// No description provided for @settingsEditorThemeDark.
+  ///
+  /// In ko, this message translates to:
+  /// **'어두운 테마'**
+  String get settingsEditorThemeDark;
 
   /// No description provided for @findHint.
   ///
@@ -882,6 +930,30 @@ abstract class AppLocalizations {
   /// In ko, this message translates to:
   /// **'기본 고정폭 글꼴'**
   String get settingsEditorFontHint;
+
+  /// No description provided for @settingsEditorFontMono.
+  ///
+  /// In ko, this message translates to:
+  /// **'고정폭'**
+  String get settingsEditorFontMono;
+
+  /// No description provided for @settingsEditorFontSearch.
+  ///
+  /// In ko, this message translates to:
+  /// **'글꼴 찾기'**
+  String get settingsEditorFontSearch;
+
+  /// No description provided for @settingsEditorFontNone.
+  ///
+  /// In ko, this message translates to:
+  /// **'맞는 글꼴이 없습니다'**
+  String get settingsEditorFontNone;
+
+  /// No description provided for @toolbarCompare.
+  ///
+  /// In ko, this message translates to:
+  /// **'비교'**
+  String get toolbarCompare;
 
   /// No description provided for @settingsEditorFontDefault.
   ///
@@ -1117,6 +1189,12 @@ abstract class AppLocalizations {
   /// **'폴더에서 찾기'**
   String get folderSearchTitle;
 
+  /// No description provided for @folderSearchOpenTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'열린 문서에서 찾기'**
+  String get folderSearchOpenTitle;
+
   /// No description provided for @folderSearchFolderHint.
   ///
   /// In ko, this message translates to:
@@ -1203,7 +1281,7 @@ abstract class AppLocalizations {
   /// No description provided for @folderSearchClose.
   ///
   /// In ko, this message translates to:
-  /// **'폴더 찾기 닫기'**
+  /// **'찾기 패널 닫기'**
   String get folderSearchClose;
 
   /// No description provided for @folderSearchCollapseAll.

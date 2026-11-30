@@ -82,7 +82,7 @@ void main() {
           locale: const Locale('ko'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: WorkspaceScreen(workspace: ws, onAbout: () {}, pickSave: (_) async => null),
+          home: WorkspaceScreen(workspace: ws, onAbout: () {}, pickSave: (_, _) async => null),
         ),
       ),
     );

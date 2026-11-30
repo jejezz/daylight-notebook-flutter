@@ -262,6 +262,30 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String saveLossy(String name) {
+    return '$name was not read completely as text, so it is not saved: saving would corrupt it. If it is a text file, reopen it with another encoding from the status bar.';
+  }
+
+  @override
+  String get saveTypeText => 'Text documents (*.txt)';
+
+  @override
+  String saveTypeOther(String name, String extension) {
+    return '$name files (*.$extension)';
+  }
+
+  @override
+  String get saveTypeAll => 'All files (*.*)';
+
+  @override
+  String get overwriteExistsTitle => 'The file already exists';
+
+  @override
+  String overwriteExistsBody(String name) {
+    return 'The content of $name will be replaced with this tab.';
+  }
+
+  @override
   String saveFailed(String error) {
     return 'Could not save: $error';
   }
@@ -402,7 +426,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEditorColorThemeHint =>
-      'Themes with light and dark variants follow the app mode';
+      'Only \"Follow app colors\" changes with the appearance mode';
+
+  @override
+  String get settingsEditorThemeLight => 'Light themes';
+
+  @override
+  String get settingsEditorThemeDark => 'Dark themes';
 
   @override
   String get findHint => 'Find';
@@ -475,6 +505,18 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get settingsEditorFontHint => 'Default monospace font';
+
+  @override
+  String get settingsEditorFontMono => 'Mono';
+
+  @override
+  String get settingsEditorFontSearch => 'Search fonts';
+
+  @override
+  String get settingsEditorFontNone => 'No matching font';
+
+  @override
+  String get toolbarCompare => 'Compare';
 
   @override
   String get settingsEditorFontDefault => 'Use default';
@@ -604,6 +646,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get folderSearchTitle => 'Find in Folder';
+
+  @override
+  String get folderSearchOpenTitle => 'Find in Open Documents';
 
   @override
   String get folderSearchFolderHint => 'Folder';

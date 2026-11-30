@@ -255,6 +255,30 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String saveLossy(String name) {
+    return '$name 은(는) 글로 모두 읽지 못한 파일이라 저장하지 않습니다. 저장하면 내용이 깨집니다. 글 파일이면 상태 줄에서 인코딩을 골라 다시 여세요.';
+  }
+
+  @override
+  String get saveTypeText => '텍스트 문서 (*.txt)';
+
+  @override
+  String saveTypeOther(String name, String extension) {
+    return '$name 파일 (*.$extension)';
+  }
+
+  @override
+  String get saveTypeAll => '모든 파일 (*.*)';
+
+  @override
+  String get overwriteExistsTitle => '파일이 이미 있습니다';
+
+  @override
+  String overwriteExistsBody(String name) {
+    return '$name 의 내용을 지우고 이 탭의 글로 덮어씁니다.';
+  }
+
+  @override
   String saveFailed(String error) {
     return '저장하지 못했습니다: $error';
   }
@@ -390,7 +414,13 @@ class AppLocalizationsKo extends AppLocalizations {
   String get editorThemeApp => '앱 색 따르기';
 
   @override
-  String get settingsEditorColorThemeHint => '라이트·다크 짝이 있는 테마는 앱 모드를 따릅니다';
+  String get settingsEditorColorThemeHint => '\'앱 색 따르기\'만 외형의 모드를 따릅니다';
+
+  @override
+  String get settingsEditorThemeLight => '밝은 테마';
+
+  @override
+  String get settingsEditorThemeDark => '어두운 테마';
 
   @override
   String get findHint => '찾기';
@@ -463,6 +493,18 @@ class AppLocalizationsKo extends AppLocalizations {
 
   @override
   String get settingsEditorFontHint => '기본 고정폭 글꼴';
+
+  @override
+  String get settingsEditorFontMono => '고정폭';
+
+  @override
+  String get settingsEditorFontSearch => '글꼴 찾기';
+
+  @override
+  String get settingsEditorFontNone => '맞는 글꼴이 없습니다';
+
+  @override
+  String get toolbarCompare => '비교';
 
   @override
   String get settingsEditorFontDefault => '기본으로';
@@ -592,6 +634,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get folderSearchTitle => '폴더에서 찾기';
 
   @override
+  String get folderSearchOpenTitle => '열린 문서에서 찾기';
+
+  @override
   String get folderSearchFolderHint => '폴더';
 
   @override
@@ -674,7 +719,7 @@ class AppLocalizationsKo extends AppLocalizations {
   String get folderSearchCancelled => '멈췄습니다';
 
   @override
-  String get folderSearchClose => '폴더 찾기 닫기';
+  String get folderSearchClose => '찾기 패널 닫기';
 
   @override
   String get folderSearchCollapseAll => '모두 접기';

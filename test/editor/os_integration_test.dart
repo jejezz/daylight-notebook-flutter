@@ -12,6 +12,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
+import '../support/temp_dir.dart';
+
 const channel = MethodChannel(OpenRequests.channelName);
 
 /// 네이티브 쪽이 'open' 을 보낸 것처럼 한다.
@@ -80,9 +82,9 @@ void main() {
         windows: false,
       );
     });
-    tearDown(() {
+    tearDown(() async {
       ws.dispose();
-      root.deleteSync(recursive: true);
+      await deleteTempDir(root);
     });
 
     Future<void> settle(WidgetTester tester) => tester.pump(const Duration(milliseconds: 300));

@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:file_selector/file_selector.dart';
 import 'package:daylight_notebook/core/document/safe_write.dart';
 import 'package:daylight_notebook/core/session/recent_files.dart';
 import 'package:desktop_drop/desktop_drop.dart';
@@ -43,7 +44,10 @@ void main() {
           workspace: ws,
           onAbout: () {},
           pickOpen: () async => openPath,
-          pickSave: (_) async => savePath,
+          pickSave: (_, _) async => switch (savePath) {
+            final path? => FileSaveLocation(path),
+            null => null,
+          },
           readClipboard: () async => clipboard,
         ),
       ),

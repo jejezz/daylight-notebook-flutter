@@ -16,6 +16,14 @@ abstract final class AppIcons {
     IconData(0xe095, fontFamily: _family),
     IconData(0xe094, fontFamily: _family),
   );
+  static const arrowsInLineVertical = DuotoneIcon(
+    IconData(0xe533, fontFamily: _family),
+    IconData(0xe532, fontFamily: _family),
+  );
+  static const arrowsOutLineVertical = DuotoneIcon(
+    IconData(0xe537, fontFamily: _family),
+    IconData(0xe536, fontFamily: _family),
+  );
   static const caretDown = DuotoneIcon(
     IconData(0xe137, fontFamily: _family),
     IconData(0xe136, fontFamily: _family),

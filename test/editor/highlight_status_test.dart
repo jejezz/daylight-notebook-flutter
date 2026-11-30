@@ -98,23 +98,32 @@ void main() {
     expect(formatSize(1536), '1.5 KB');
   });
 
-  test('every editor theme gives readable colors in both modes', () {
+  test('every editor theme has its own colors and a fixed brightness; only "app" follows the mode', () {
     for (final theme in EditorColorTheme.values) {
-      for (final b in Brightness.values) {
-        final style = theme.styleFor(b);
-        if (theme == EditorColorTheme.app) {
-          expect(style, isNull);
-        } else {
-          expect(style!['root']!.backgroundColor, isNotNull, reason: '$theme $b');
-        }
+      if (theme == EditorColorTheme.app) {
+        expect(theme.style, isNull);
+        expect(theme.brightness, isNull);
+        continue;
       }
+      final background = theme.style!['root']!.backgroundColor;
+      expect(background, isNotNull, reason: '$theme');
+      expect(ThemeData.estimateBrightnessForColor(background!), theme.brightness, reason: '$theme');
     }
     expect(EditorColorTheme.byName('nope'), EditorColorTheme.app);
-    expect(
-      EditorColorTheme.github.styleFor(Brightness.dark),
-      isNot(EditorColorTheme.github.styleFor(Brightness.light)),
-    );
-    expect(EditorColorTheme.monokai.styleFor(Brightness.light), EditorColorTheme.monokai.styleFor(Brightness.dark));
+    expect(EditorColorTheme.byName('githubDark'), EditorColorTheme.githubDark);
+  });
+
+  test('a stored paired theme becomes the side that was showing, once', () async {
+    expect(EditorColorTheme.byName('github'), EditorColorTheme.githubLight);
+    expect(EditorColorTheme.byName('atomOne', legacy: Brightness.dark), EditorColorTheme.atomOneDark);
+    expect(EditorColorTheme.byName('monokai'), EditorColorTheme.monokai);
+
+    SharedPreferences.setMockInitialValues({EditorSettings.colorThemeKey: 'tokyoNight', 'theme_mode': 'dark'});
+    expect((await EditorSettings.load()).colorTheme, EditorColorTheme.tokyoNightDark);
+    final prefs = await SharedPreferences.getInstance();
+    expect(prefs.getString(EditorSettings.colorThemeKey), 'tokyoNightDark');
+    await prefs.setString('theme_mode', 'light');
+    expect((await EditorSettings.load()).colorTheme, EditorColorTheme.tokyoNightDark);
   });
 
   group('screen', () {
@@ -151,7 +160,8 @@ void main() {
       await pump(tester);
       await settle(tester);
       expect(find.text('줄 1, 열 1'), findsOneWidget);
-      expect(find.text('일반 텍스트'), findsOneWidget);
+      Finder inStatus(String text) => find.descendant(of: find.byType(StatusBar), matching: find.text(text));
+      expect(inStatus('일반 텍스트'), findsOneWidget);
       expect(find.text('UTF-8'), findsOneWidget);
       expect(find.text('LF'), findsOneWidget);
 
@@ -166,7 +176,8 @@ void main() {
       await settle(tester);
 
       // 메뉴가 열리는지 본다. 항목 고르기는 메뉴의 onSelected 로 한다 (긴 메뉴는 시험 화면 밖으로 나간다).
-      await tester.tap(find.text('일반 텍스트'));
+      Finder inStatus(String text) => find.descendant(of: find.byType(StatusBar), matching: find.text(text));
+      await tester.tap(inStatus('일반 텍스트'));
       await settle(tester);
       expect(find.text('Rust'), findsWidgets);
       // 긴 메뉴가 화면을 넘지 않게 항목은 촘촘하다 (CheckedPopupMenuItem 은 48px).
@@ -179,7 +190,7 @@ void main() {
       );
       await settle(tester);
       expect(doc.language.id, 'sql');
-      expect(find.text('SQL'), findsOneWidget);
+      expect(inStatus('SQL'), findsOneWidget);
 
       tester.widget<PopupMenuButton<LineEnding>>(find.byType(PopupMenuButton<LineEnding>)).onSelected!(LineEnding.crlf);
       await settle(tester);
@@ -220,6 +231,7 @@ void main() {
       );
       await settle(tester);
       expect(find.text('저장할 인코딩 바꾸기'), findsOneWidget);
+      expect(find.byKey(const ValueKey('dialog-footer-divider')), findsOneWidget);
       expect(find.text('CP932'), findsOneWidget);
       expect(find.text('Windows-1250'), findsOneWidget);
       await tester.tap(find.byKey(const ValueKey('encoding-shiftJis')));
@@ -240,6 +252,45 @@ void main() {
       expect(background(), isNot(appBackground));
     });
 
+    testWidgets('light and dark editor themes can be chosen in either app mode, and keep their colors', (tester) async {
+      tester.view.physicalSize = const Size(1200, 900);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      ws.fromClipboard('x');
+      Color? background() => tester.widget<CodeEditor>(find.byType(CodeEditor)).style!.backgroundColor;
+      for (final mode in [ThemeMode.dark, ThemeMode.light]) {
+        await tester.pumpWidget(
+          EditorSettingsScope(
+            settings: editorSettings,
+            child: MaterialApp(
+              theme: ThemeData(brightness: Brightness.light),
+              darkTheme: ThemeData(brightness: Brightness.dark),
+              themeMode: mode,
+              locale: const Locale('ko'),
+              localizationsDelegates: AppLocalizations.localizationsDelegates,
+              supportedLocales: AppLocalizations.supportedLocales,
+              home: WorkspaceScreen(workspace: ws, onAbout: () {}),
+            ),
+          ),
+        );
+        await settle(tester);
+        showSettingsDialog(tester.element(find.byType(WorkspaceScreen)), initial: SettingsSection.editor);
+        await settle(tester);
+        expect(find.text('밝은 테마'), findsOneWidget);
+        expect(find.text('어두운 테마'), findsOneWidget);
+        for (final theme in EditorColorTheme.values) {
+          expect(find.byKey(ValueKey('editor-theme-${theme.name}')), findsOneWidget, reason: '$mode $theme');
+        }
+        await tester.ensureVisible(find.byKey(const ValueKey('editor-theme-githubLight')));
+        await settle(tester);
+        await tester.tap(find.byKey(const ValueKey('editor-theme-githubLight')));
+        await settle(tester);
+        await tester.tap(find.text('닫기'));
+        await settle(tester);
+        expect(background(), EditorColorTheme.githubLight.style!['root']!.backgroundColor, reason: '$mode');
+      }
+    });
+
     testWidgets('settings dialog lists editor themes and saves the choice', (tester) async {
       tester.view.physicalSize = const Size(1200, 900);
       tester.view.devicePixelRatio = 1;
@@ -249,6 +300,8 @@ void main() {
       showSettingsDialog(context, initial: SettingsSection.editor);
       await settle(tester);
       expect(find.text('앱 색 따르기'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const ValueKey('editor-theme-nord')));
+      await settle(tester);
       await tester.tap(find.byKey(const ValueKey('editor-theme-nord')));
       await settle(tester);
       expect(editorSettings.colorTheme, EditorColorTheme.nord);

@@ -779,13 +779,18 @@ class _HugeTextViewState extends State<HugeTextView> {
     )..layout();
     final charWidth = measure.width;
     _rowHeight = measure.height.ceilToDouble() + 2;
+    // 옆으로 밀 수 있는 폭은 넓은 글자로 어림한다: 고정폭이 아닌 글꼴에서도 긴 줄의 끝이 잘리지 않게.
+    measure
+      ..text = TextSpan(text: 'W', style: style)
+      ..layout();
+    final wideWidth = measure.width;
     measure.dispose();
     final lines = _index.lines;
     final rows = _rowCount;
     final numberWidth = charWidth * (_thousands(lines).length + 1) + AppSpacing.md;
     final muted = style.copyWith(color: scheme.onSurfaceVariant);
-    final mark = scheme.tertiary.withValues(alpha: 0.3);
-    final markCurrent = scheme.tertiary.withValues(alpha: 0.65);
+    final mark = scheme.primary.withValues(alpha: 0.3);
+    final markCurrent = scheme.primary.withValues(alpha: 0.55);
     final a = _anchor, b = _selected;
     final from = a == null || b == null ? -1 : (a < b ? a : b);
     final to = a == null || b == null ? -2 : (a < b ? b : a);
@@ -924,7 +929,7 @@ class _HugeTextViewState extends State<HugeTextView> {
             Expanded(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final wanted = numberWidth + AppSpacing.md * 2 + charWidth * (_longest + 2);
+                  final wanted = numberWidth + AppSpacing.md * 2 + wideWidth * (_longest + 2);
                   final width = wanted > constraints.maxWidth ? wanted : constraints.maxWidth;
                   return Scrollbar(
                     controller: _horizontal,

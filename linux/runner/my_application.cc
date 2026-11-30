@@ -6,6 +6,7 @@
 #endif
 
 #include "flutter/generated_plugin_registrant.h"
+#include "system_fonts.h"
 
 // Single instance and "open this file" requests (FEATURES.md O-02, O-03).
 // Changed from the Flutter template: the application is unique (no
@@ -25,6 +26,7 @@ struct _MyApplication {
   char** dart_entrypoint_arguments;
   GtkWindow* window;
   FlMethodChannel* open_channel;
+  FlMethodChannel* fonts_channel;  // installed fonts (system_fonts.h)
   gboolean dart_ready;
   GPtrArray* pending_paths;  // gchar*, owned
 };
@@ -138,6 +140,9 @@ static void my_application_activate(GApplication* application) {
   fl_method_channel_set_method_call_handler(self->open_channel,
                                             open_method_call_cb, self, nullptr);
 
+  self->fonts_channel = system_fonts_channel_new(
+      fl_engine_get_binary_messenger(fl_view_get_engine(view)));
+
   gtk_widget_grab_focus(GTK_WIDGET(view));
 }
 
@@ -197,6 +202,7 @@ static void my_application_dispose(GObject* object) {
   MyApplication* self = MY_APPLICATION(object);
   g_clear_pointer(&self->dart_entrypoint_arguments, g_strfreev);
   g_clear_object(&self->open_channel);
+  g_clear_object(&self->fonts_channel);
   g_clear_pointer(&self->pending_paths, g_ptr_array_unref);
   G_OBJECT_CLASS(my_application_parent_class)->dispose(object);
 }

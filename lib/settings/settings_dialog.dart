@@ -6,10 +6,12 @@
 // (서비스별 설정 등)은 [SettingsSection]에 더한다.
 // [Daylight Notebook] "편집기" 구역(색 테마, 글꼴·줄 간격·합자)을 더했다.
 
+import '../core/platform/system_fonts.dart';
 import '../core/text/indent.dart';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../editor/editor_fonts.dart';
 import '../editor/editor_settings.dart';
@@ -17,6 +19,7 @@ import '../editor/editor_theme.dart';
 import '../l10n/app_localizations.dart';
 import 'settings_menus.dart';
 import '../theme/app_icons.dart';
+import '../theme/dialog_body.dart';
 
 enum SettingsSection {
   appearance(AppIcons.palette),
@@ -67,60 +70,67 @@ class _SettingsDialogState extends State<SettingsDialog> {
       },
     );
 
+    final body = wide
+        ? Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SizedBox(
+                width: 160,
+                child: ListView(
+                  children: [
+                    for (final s in SettingsSection.values)
+                      _SectionTile(
+                        selected: s == _section,
+                        icon: s.icon,
+                        label: s.label(l10n),
+                        onTap: () => setState(() => _section = s),
+                      ),
+                  ],
+                ),
+              ),
+              const VerticalDivider(),
+              Expanded(child: content),
+            ],
+          )
+        : Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  children: [
+                    for (final s in SettingsSection.values)
+                      Padding(
+                        padding: const EdgeInsets.only(right: 8),
+                        child: ChoiceChip(
+                          selected: s == _section,
+                          showCheckmark: false,
+                          avatar: AppIcon(s.icon, size: 16),
+                          label: Text(s.label(l10n)),
+                          onSelected: (_) => setState(() => _section = s),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+              const Divider(),
+              Expanded(child: content),
+            ],
+          );
+    // [Daylight Notebook] 내용이 길어 스크롤되므로 닫기 줄 위에 창 너비의 선을 긋는다 (DialogBody).
+    final left = wide ? 0.0 : 24.0;
     return AlertDialog(
       insetPadding: const EdgeInsets.all(16),
       title: Text(l10n.settingsTitle),
-      contentPadding: EdgeInsets.fromLTRB(wide ? 0 : 24, 8, 24, 0),
+      contentPadding: const EdgeInsets.only(top: 8),
+      actionsPadding: DialogBody.actionsPadding,
       content: SizedBox(
-        width: width,
+        width: width + left + 24,
         height: height,
-        child: wide
-            ? Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SizedBox(
-                    width: 160,
-                    child: ListView(
-                      children: [
-                        for (final s in SettingsSection.values)
-                          _SectionTile(
-                            selected: s == _section,
-                            icon: s.icon,
-                            label: s.label(l10n),
-                            onTap: () => setState(() => _section = s),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const VerticalDivider(),
-                  Expanded(child: content),
-                ],
-              )
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SingleChildScrollView(
-                    scrollDirection: Axis.horizontal,
-                    child: Row(
-                      children: [
-                        for (final s in SettingsSection.values)
-                          Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              selected: s == _section,
-                              showCheckmark: false,
-                              avatar: AppIcon(s.icon, size: 16),
-                              label: Text(s.label(l10n)),
-                              onSelected: (_) => setState(() => _section = s),
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  const Divider(),
-                  Expanded(child: content),
-                ],
-              ),
+        child: DialogBody(
+          padding: EdgeInsets.only(left: left, right: 24),
+          child: body,
+        ),
       ),
       actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonClose))],
     );
@@ -193,7 +203,7 @@ class _AppearanceSection extends StatelessWidget {
   }
 }
 
-/// 편집기 색 테마 (V-06). 칩마다 그 테마의 배경과 글자색 견본을 보인다.
+/// 편집기 구역: 색 테마(V-06), 글꼴(V-05), 보기 선택.
 class _EditorSection extends StatelessWidget {
   const _EditorSection();
 
@@ -207,41 +217,23 @@ class _EditorSection extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _Heading(l10n.settingsEditorColorTheme, first: true),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final theme in EditorColorTheme.values)
-              Builder(
-                builder: (context) {
-                  final colors = EditorColors.of(context, theme);
-                  final keyword = colors.highlight['keyword']?.color ?? colors.text;
-                  return ChoiceChip(
-                    key: ValueKey('editor-theme-${theme.name}'),
-                    selected: settings.colorTheme == theme,
-                    showCheckmark: false,
-                    avatar: Container(
-                      width: 16,
-                      height: 16,
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: colors.background,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(color: scheme.outlineVariant),
-                      ),
-                      child: Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(color: keyword, shape: BoxShape.circle),
-                      ),
-                    ),
-                    label: Text(theme == EditorColorTheme.app ? l10n.editorThemeApp : theme.label),
-                    onSelected: (_) => settings.setColorTheme(theme),
-                  );
-                },
-              ),
-          ],
-        ),
+        _ThemeChips(settings: settings, themes: const [EditorColorTheme.app]),
+        for (final (label, brightness) in [
+          (l10n.settingsEditorThemeLight, Brightness.light),
+          (l10n.settingsEditorThemeDark, Brightness.dark),
+        ]) ...[
+          Padding(
+            padding: const EdgeInsets.only(top: 10, bottom: 6),
+            child: Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.onSurfaceVariant)),
+          ),
+          _ThemeChips(
+            settings: settings,
+            themes: [
+              for (final t in EditorColorTheme.values)
+                if (t.brightness == brightness) t,
+            ],
+          ),
+        ],
         Padding(
           padding: const EdgeInsets.only(top: 8),
           child: Text(
@@ -335,7 +327,57 @@ class _EditorSection extends StatelessWidget {
   }
 }
 
-/// 글꼴 이름 칸. 이 OS 에서 흔한 고정폭 글꼴을 제안하고, 직접 적을 수도 있다. 없는 글꼴이면 경고를 보인다.
+/// 색 테마 칩 한 묶음. 칩마다 그 테마의 배경과 글자색 견본을 보인다.
+class _ThemeChips extends StatelessWidget {
+  const _ThemeChips({required this.settings, required this.themes});
+
+  final EditorSettings settings;
+  final List<EditorColorTheme> themes;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    return Wrap(
+      spacing: 8,
+      runSpacing: 8,
+      children: [
+        for (final theme in themes)
+          Builder(
+            builder: (context) {
+              final colors = EditorColors.of(context, theme);
+              final keyword = colors.highlight['keyword']?.color ?? colors.text;
+              return ChoiceChip(
+                key: ValueKey('editor-theme-${theme.name}'),
+                selected: settings.colorTheme == theme,
+                showCheckmark: false,
+                avatar: Container(
+                  width: 16,
+                  height: 16,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colors.background,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(color: scheme.outlineVariant),
+                  ),
+                  child: Container(
+                    width: 7,
+                    height: 7,
+                    decoration: BoxDecoration(color: keyword, shape: BoxShape.circle),
+                  ),
+                ),
+                label: Text(theme == EditorColorTheme.app ? l10n.editorThemeApp : theme.label),
+                onSelected: (_) => settings.setColorTheme(theme),
+              );
+            },
+          ),
+      ],
+    );
+  }
+}
+
+/// 글꼴 칸 (V-05): 누르면 설치된 글꼴 목록([_FontPicker])에서 고른다. 고정폭이 아닌 글꼴도 고를 수 있고, 고정폭
+/// 글꼴에는 표를 붙인다. 목록을 읽지 못하면 이름을 직접 적는다.
 class _FontField extends StatefulWidget {
   const _FontField({required this.settings});
 
@@ -346,86 +388,105 @@ class _FontField extends StatefulWidget {
 }
 
 class _FontFieldState extends State<_FontField> {
+  /// 목록이 없을 때 이름을 적는 칸.
   late final _text = TextEditingController(text: widget.settings.font.family ?? '');
-  final _focus = FocusNode();
+
+  /// null 이면 읽는 중.
+  List<SystemFont>? _fonts;
+
+  @override
+  void initState() {
+    super.initState();
+    loadSystemFonts().then((fonts) {
+      if (mounted) setState(() => _fonts = fonts);
+    });
+  }
 
   @override
   void dispose() {
     _text.dispose();
-    _focus.dispose();
     super.dispose();
   }
 
-  void _apply(String value) => widget.settings.setFontFamily(value);
+  /// 지금 고른 글꼴 (설치돼 있으면).
+  SystemFont? get _current {
+    final family = widget.settings.font.family;
+    if (family == null) return null;
+    for (final f in _fonts ?? const <SystemFont>[]) {
+      if (f.isNamed(family)) return f;
+    }
+    return null;
+  }
+
+  Future<void> _pick() async {
+    final picked = await showDialog<SystemFont>(
+      context: context,
+      builder: (_) => _FontPicker(fonts: _fonts!, selected: _current),
+    );
+    if (picked != null) widget.settings.setFontFamily(picked.family);
+  }
+
+  Widget _typed(AppLocalizations l10n) => TextField(
+    key: const ValueKey('editor-font-field'),
+    controller: _text,
+    decoration: InputDecoration(isDense: true, hintText: l10n.settingsEditorFontHint),
+    onSubmitted: widget.settings.setFontFamily,
+    onTapOutside: (_) {
+      FocusManager.instance.primaryFocus?.unfocus();
+      widget.settings.setFontFamily(_text.text);
+    },
+  );
+
+  Widget _chooser(AppLocalizations l10n, ThemeData theme) {
+    final current = _current;
+    final name = current?.name ?? widget.settings.font.family;
+    return InkWell(
+      key: const ValueKey('editor-font-field'),
+      borderRadius: BorderRadius.circular(8),
+      onTap: _fonts == null ? null : _pick,
+      child: InputDecorator(
+        decoration: const InputDecoration(isDense: true),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                name ?? l10n.settingsEditorFontHint,
+                key: const ValueKey('editor-font-name'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: name == null ? TextStyle(color: theme.colorScheme.onSurfaceVariant) : null,
+              ),
+            ),
+            if (current?.mono ?? false) const _MonoTag(),
+            const SizedBox(width: 8),
+            AppIcon(AppIcons.caretDown, size: 16, color: theme.colorScheme.onSurfaceVariant),
+          ],
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final family = widget.settings.font.family;
-    final missing = family != null && !isFontInstalled(family);
-    final suggestions = suggestedEditorFonts();
+    final fonts = _fonts;
+    final typed = fonts != null && fonts.isEmpty;
+    final missing = family != null && fonts != null && (typed ? !isFontInstalled(family) : _current == null);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            Expanded(
-              child: RawAutocomplete<String>(
-                textEditingController: _text,
-                focusNode: _focus,
-                optionsBuilder: (value) {
-                  final q = value.text.trim().toLowerCase();
-                  // 비었거나 이미 고른 이름이면 전부 보여 준다: 다른 글꼴로 바꾸려고 칸을 비울 필요가 없다.
-                  if (q.isEmpty || suggestions.any((f) => f.toLowerCase() == q)) return suggestions;
-                  return suggestions.where((f) => f.toLowerCase().contains(q));
-                },
-                onSelected: _apply,
-                fieldViewBuilder: (context, controller, focusNode, onSubmit) => TextField(
-                  key: const ValueKey('editor-font-field'),
-                  controller: controller,
-                  focusNode: focusNode,
-                  decoration: InputDecoration(isDense: true, hintText: l10n.settingsEditorFontHint),
-                  onSubmitted: (value) {
-                    onSubmit();
-                    _apply(value);
-                  },
-                  onTapOutside: (_) {
-                    focusNode.unfocus();
-                    _apply(controller.text);
-                  },
-                ),
-                optionsViewBuilder: (context, onSelected, options) => Align(
-                  alignment: Alignment.topLeft,
-                  child: Material(
-                    elevation: 4,
-                    borderRadius: BorderRadius.circular(8),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxHeight: 220, maxWidth: 280),
-                      child: ListView(
-                        padding: EdgeInsets.zero,
-                        shrinkWrap: true,
-                        children: [
-                          for (final option in options)
-                            ListTile(
-                              dense: true,
-                              title: Text(option, style: TextStyle(fontFamily: option)),
-                              onTap: () => onSelected(option),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
+            Expanded(child: typed ? _typed(l10n) : _chooser(l10n, theme)),
             const SizedBox(width: 8),
             TextButton(
               onPressed: family == null
                   ? null
                   : () {
                       _text.clear();
-                      _apply('');
+                      widget.settings.setFontFamily(null);
                     },
               child: Text(l10n.settingsEditorFontDefault),
             ),
@@ -437,10 +498,185 @@ class _FontFieldState extends State<_FontField> {
             child: Text(
               l10n.settingsEditorFontMissing(family),
               key: const ValueKey('editor-font-missing'),
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(color: scheme.error),
+              style: theme.textTheme.bodySmall?.copyWith(color: theme.colorScheme.error),
             ),
           ),
       ],
+    );
+  }
+}
+
+/// 고정폭 글꼴에 붙이는 표.
+class _MonoTag extends StatelessWidget {
+  const _MonoTag({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      margin: const EdgeInsets.only(left: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(4),
+      ),
+      child: Text(
+        AppLocalizations.of(context).settingsEditorFontMono,
+        style: theme.textTheme.labelSmall?.copyWith(color: theme.colorScheme.onSurfaceVariant),
+      ),
+    );
+  }
+}
+
+/// 글꼴 고르기 창: 위 칸에 적어 거르고, 누르거나 ↑↓ 와 Enter 로 고른다. 이름은 그 글꼴 모양으로 (기호 글꼴은 앱
+/// 글꼴로). 보이는 줄만 만든다 — 글꼴이 수백 개여도 여는 데 시간이 들지 않는다.
+class _FontPicker extends StatefulWidget {
+  const _FontPicker({required this.fonts, this.selected});
+
+  final List<SystemFont> fonts;
+  final SystemFont? selected;
+
+  @override
+  State<_FontPicker> createState() => _FontPickerState();
+}
+
+class _FontPickerState extends State<_FontPicker> {
+  static const _rowExtent = 36.0;
+
+  final _query = TextEditingController();
+  late List<SystemFont> _shown = widget.fonts;
+  late int _highlighted = math.max(0, widget.fonts.indexWhere((f) => f.family == widget.selected?.family));
+
+  /// 열 때 지금 글꼴이 위에서 몇 줄 아래 보이게.
+  late final _scroll = ScrollController(initialScrollOffset: math.max(0, _highlighted - 3) * _rowExtent);
+
+  @override
+  void dispose() {
+    _query.dispose();
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  void _filter(String value) {
+    final q = value.trim().toLowerCase();
+    setState(() {
+      _shown = q.isEmpty
+          ? widget.fonts
+          : [
+              for (final f in widget.fonts)
+                if (f.name.toLowerCase().contains(q) || f.family.toLowerCase().contains(q)) f,
+            ];
+      _highlighted = 0;
+    });
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _move(int by) {
+    if (_shown.isEmpty) return;
+    setState(() => _highlighted = (_highlighted + by).clamp(0, _shown.length - 1));
+    if (!_scroll.hasClients) return;
+    final p = _scroll.position;
+    final top = _highlighted * _rowExtent;
+    if (top < p.pixels) {
+      _scroll.jumpTo(top);
+    } else if (top + _rowExtent > p.pixels + p.viewportDimension) {
+      _scroll.jumpTo(top + _rowExtent - p.viewportDimension);
+    }
+  }
+
+  void _choose(SystemFont font) => Navigator.pop(context, font);
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = AppLocalizations.of(context);
+    final scheme = Theme.of(context).colorScheme;
+    final screen = MediaQuery.sizeOf(context);
+    return AlertDialog(
+      insetPadding: const EdgeInsets.all(16),
+      title: Text(l10n.settingsEditorFont),
+      contentPadding: const EdgeInsets.only(top: 8),
+      actionsPadding: DialogBody.actionsPadding,
+      content: SizedBox(
+        width: math.min(432.0, screen.width - 32),
+        height: (screen.height - 32 - 150).clamp(160.0, 440.0),
+        child: DialogBody(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+          children: [
+            CallbackShortcuts(
+              bindings: {
+                const SingleActivator(LogicalKeyboardKey.arrowDown): () => _move(1),
+                const SingleActivator(LogicalKeyboardKey.arrowUp): () => _move(-1),
+              },
+              child: TextField(
+                key: const ValueKey('editor-font-search'),
+                controller: _query,
+                autofocus: true,
+                decoration: InputDecoration(
+                  isDense: true,
+                  hintText: l10n.settingsEditorFontSearch,
+                  prefixIcon: const Padding(
+                    padding: EdgeInsets.all(8),
+                    child: AppIcon(AppIcons.magnifyingGlass, size: 18),
+                  ),
+                  prefixIconConstraints: const BoxConstraints(minWidth: 34, minHeight: 34),
+                ),
+                onChanged: _filter,
+                onSubmitted: (_) {
+                  if (_shown.isNotEmpty) _choose(_shown[_highlighted]);
+                },
+              ),
+            ),
+            const SizedBox(height: 8),
+            Expanded(
+              child: _shown.isEmpty
+                  ? Center(child: Text(l10n.settingsEditorFontNone))
+                  : Material(
+                      type: MaterialType.transparency,
+                      child: ListView.builder(
+                        key: const ValueKey('editor-font-list'),
+                        controller: _scroll,
+                        itemExtent: _rowExtent,
+                        itemCount: _shown.length,
+                        itemBuilder: (context, i) {
+                          final font = _shown[i];
+                          final selected = font.family == widget.selected?.family;
+                          return InkWell(
+                            key: ValueKey('editor-font-${font.family}'),
+                            onTap: () => _choose(font),
+                            child: Container(
+                              color: i == _highlighted ? scheme.primary.withValues(alpha: 0.12) : null,
+                              padding: const EdgeInsets.symmetric(horizontal: 8),
+                              child: Row(
+                                children: [
+                                  SizedBox(
+                                    width: 24,
+                                    child: selected
+                                        ? AppIcon(AppIcons.check, size: 16, color: scheme.primary)
+                                        : null,
+                                  ),
+                                  Expanded(
+                                    child: Text(
+                                      font.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(fontFamily: font.symbol ? null : font.family),
+                                    ),
+                                  ),
+                                  if (font.mono) _MonoTag(key: ValueKey('editor-font-mono-${font.family}')),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ],
+          ),
+        ),
+      ),
+      actions: [TextButton(onPressed: () => Navigator.pop(context), child: Text(l10n.commonClose))],
     );
   }
 }

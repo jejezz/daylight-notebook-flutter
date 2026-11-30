@@ -66,8 +66,6 @@ class StatusBar extends StatelessWidget {
     this.onIndent,
     this.onToggleReadOnly,
     this.onPosition,
-    this.zoomPercent,
-    this.onResetZoom,
   });
 
   final EditorDocument document;
@@ -84,10 +82,6 @@ class StatusBar extends StatelessWidget {
   /// 위치를 누르면 줄 이동 (S-05).
   final VoidCallback? onPosition;
 
-  /// 편집기 배율 (V-04). 100 이 아닐 때만 보이고, 누르면 기본 크기로.
-  final int? zoomPercent;
-  final VoidCallback? onResetZoom;
-
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
@@ -96,9 +90,10 @@ class StatusBar extends StatelessWidget {
     final textStyle = theme.textTheme.bodySmall!.copyWith(color: scheme.onSurfaceVariant, fontSize: 12);
     final doc = document;
     return DecoratedBox(
+      // 위에 붙는 편집 영역·찾기 패널과 한 덩어리로 보이지 않게 바탕을 한 단계 띄우고 진한 선을 긋는다.
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        border: Border(top: BorderSide(color: scheme.outlineVariant)),
+        color: scheme.surfaceContainerHighest,
+        border: Border(top: BorderSide(color: scheme.outline)),
       ),
       child: SizedBox(
         height: 26,
@@ -123,14 +118,6 @@ class StatusBar extends StatelessWidget {
                 ),
               ),
               const Spacer(),
-              if (zoomPercent case final percent? when percent != 100)
-                Tooltip(
-                  message: l10n.statusZoomReset,
-                  child: InkWell(
-                    onTap: onResetZoom,
-                    child: _Cell(child: Text('$percent%', key: const ValueKey('status-zoom'))),
-                  ),
-                ),
               if (doc.readOnly != null)
                 _Badge(
                   l10n.statusReadOnly,

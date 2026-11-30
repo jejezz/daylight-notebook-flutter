@@ -14,6 +14,7 @@ import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 
 import '../app_identity.dart';
+import '../core/platform/save_dialog.dart';
 import '../core/document/document_io.dart';
 import '../core/document/safe_write.dart';
 import '../core/platform/file_paths.dart';
@@ -29,6 +30,7 @@ import 'editor_document.dart';
 import 'editor_menus.dart';
 import 'editor_settings.dart';
 import 'editor_theme.dart';
+import 'editor_toolbar.dart';
 import 'editor_zoom.dart';
 import 'find_panel.dart';
 import 'folder_search_panel.dart';
@@ -58,13 +60,18 @@ import '../viewers/viewer_pane.dart';
 import '../theme/app_icons.dart';
 
 typedef PickOpenPath = Future<String?> Function();
-typedef PickSavePath = Future<String?> Function(String suggestedName);
+/// 저장 창: 제안하는 이름과 "파일 형식" 목록을 받아, 고른 경로와 형식을 돌려준다.
+typedef PickSavePath = Future<FileSaveLocation?> Function(String suggestedName, List<XTypeGroup> types);
 typedef ReadClipboard = Future<String?> Function();
 typedef PickFolder = Future<String?> Function(String? initialDirectory);
 
 Future<String?> _pickOpen() async => (await openFile())?.path;
 
-Future<String?> _pickSave(String suggestedName) async => (await getSaveLocation(suggestedName: suggestedName))?.path;
+Future<FileSaveLocation?> _pickSave(String suggestedName, List<XTypeGroup> types) => getSaveLocation(
+  suggestedName: suggestedName,
+  // macOS 저장 창은 이름의 확장자를 그대로 지킨다. 형식을 넘기면 그 확장자만 허용하게 될 수 있어 넘기지 않는다.
+  acceptedTypeGroups: Platform.isMacOS ? const [] : types,
+);
 
 Future<String?> _pickFolder(String? initialDirectory) => getDirectoryPath(initialDirectory: initialDirectory);
 
@@ -300,10 +307,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   /// 저장했으면 true.
   Future<bool> _save(EditorDocument doc, {bool saveAs = false}) async {
     if (doc.viewOnly) return false; // 그림은 저장하지 않는다 (글이 없다).
+    if (doc.lossy) {
+      // 보이는 글이 원본 바이트를 담지 못한다: 같은 이름이든 다른 이름이든 쓰면 깨진 글이 된다.
+      _error(_l10n.saveLossy(_title(doc)), null);
+      return false;
+    }
     if (!saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) return false;
     var path = doc.path;
     if (path == null || saveAs) {
-      path = await widget.pickSave(doc.fileName ?? '${_title(doc)}.txt');
+      path = await _pickTarget(doc.fileName ?? '${_title(doc)}.txt');
       if (path == null || !mounted) return false;
     }
     try {
@@ -338,13 +350,36 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     }
   }
 
-  /// 앱 밖에서 바뀐 파일을 내 글로 덮어쓸지. 기본 포커스는 취소.
-  Future<bool> _confirmOverwrite() async {
+  /// 저장 창에서 저장할 곳을 고른다. 그만두면 null.
+  Future<String?> _pickTarget(String suggestedName) async {
+    final picked = await widget.pickSave(
+      suggestedName,
+      saveTypeGroups(
+        suggestedName,
+        textLabel: _l10n.saveTypeText,
+        otherLabel: (e) => _l10n.saveTypeOther(e.toUpperCase(), e),
+        allLabel: _l10n.saveTypeAll,
+      ),
+    );
+    if (picked == null || !mounted) return null;
+    final path = completeSavePath(picked.path, picked.activeFilter);
+    // 확장자를 붙인 이름은 저장 창이 확인하지 않은 이름이다: 이미 있으면 묻는다.
+    if (path != picked.path && File(path).existsSync()) {
+      final name = path.split(RegExp(r'[/\\]')).last;
+      if (!await _confirmOverwrite(title: _l10n.overwriteExistsTitle, body: _l10n.overwriteExistsBody(name))) {
+        return null;
+      }
+    }
+    return path;
+  }
+
+  /// 앱 밖에서 바뀐 파일(또는 [title]·[body] 가 말하는 파일)을 내 글로 덮어쓸지. 기본 포커스는 취소.
+  Future<bool> _confirmOverwrite({String? title, String? body}) async {
     final ok = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: Text(_l10n.overwriteTitle),
-        content: Text(_l10n.overwriteBody),
+        title: Text(title ?? _l10n.overwriteTitle),
+        content: Text(body ?? _l10n.overwriteBody),
         actions: [
           TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(_l10n.commonCancel)),
           FilledButton(
@@ -620,6 +655,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     _ws.activateDocument(doc);
     final commands = editorCommands(this);
     final ids = [
+      CommandIds.save,
+      CommandIds.saveAs,
       CommandIds.copyPath,
       CommandIds.revealInFolder,
       CommandIds.openTerminal,
@@ -842,27 +879,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                             tooltip: tip(CommandIds.importClipboard),
                             icon: const AppIcon(AppIcons.clipboardText),
                             onPressed: _fromClipboard,
-                          ),
-                          if (_ws.active case final doc? when doc.hasViewer && !doc.viewOnly) ...[
-                            IconButton(
-                              key: const ValueKey('preview-toggle'),
-                              tooltip: doc.preview ? _l10n.actionEditSource : tip(CommandIds.markdownPreview),
-                              icon: AppIcon(doc.preview ? AppIcons.pencilSimple : AppIcons.eye),
-                              onPressed: doc.togglePreview,
-                            ),
-                            IconButton(
-                              key: const ValueKey('split-preview-toggle'),
-                              tooltip: tip(CommandIds.splitPreview),
-                              isSelected: doc.viewMode == ViewMode.split,
-                              icon: const AppIcon(AppIcons.columns),
-                              onPressed: doc.toggleSplitPreview,
-                            ),
-                          ],
-                          IconButton(
-                            key: const ValueKey('save-button'),
-                            tooltip: tip(CommandIds.save),
-                            icon: const AppIcon(AppIcons.floppyDisk),
-                            onPressed: (_ws.active?.dirty ?? false) ? () => _save(_ws.active!) : null,
                           ),
                           IconButton(
                             tooltip: tip(CommandIds.find),
@@ -1116,7 +1132,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                 (_l10n.externalKeepMine, doc.keepMine),
               ])
                 TextButton(
-                  // 보라 바탕 위 파란 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
+                  // 칠한 바탕 위 주색 글씨는 읽기 어렵다: 알림 줄과 같은 글자색, 굵게.
                   style: TextButton.styleFrom(
                     foregroundColor: scheme.onTertiaryContainer,
                     textStyle: const TextStyle(fontWeight: FontWeight.w700),
@@ -1187,9 +1203,31 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
           onMenu: (doc, at) => unawaited(_tabMenu(doc, at)),
         ),
         const Divider(height: 1),
+        _toolbar(pane, doc),
+        const Divider(height: 1),
         if (doc.external != ExternalChange.none) _externalBar(doc),
         Expanded(child: _documentBody(doc)),
       ],
+    );
+  }
+
+  /// 탭 줄 아래의 도구 줄. 단추를 누른 영역이 "지금 영역"이 된다 (분할 화면에서 상태 줄·명령이 그 문서를 본다).
+  Widget _toolbar(int pane, EditorDocument doc) {
+    final commands = editorCommands(this);
+    VoidCallback inPane(VoidCallback action) => () {
+      _ws.focusPane(pane);
+      action();
+    };
+    return EditorToolbar(
+      document: doc,
+      tooltip: (id) => commands.tooltip(id, _l10n, mac: _mac),
+      onFoldAll: inPane(() => foldAll(doc.chunks)),
+      onUnfoldAll: inPane(() => unfoldAll(doc.controller, doc.chunks)),
+      onFormat: inPane(() => formatDocument(doc)),
+      onPreview: inPane(doc.togglePreview),
+      onSplitPreview: inPane(doc.toggleSplitPreview),
+      onSave: inPane(() => _save(doc)),
+      onSaveAs: inPane(() => _save(doc, saveAs: true)),
     );
   }
 
@@ -1250,8 +1288,6 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       doc.focusNode.requestFocus();
     },
     onPosition: () => _goToLine(doc),
-    zoomPercent: EditorSettingsScope.maybeOf(context)?.zoomPercent,
-    onResetZoom: () => _zoom((s) => s.resetZoom()),
   );
 
   void _zoom(void Function(EditorSettings settings) change) {
@@ -1397,6 +1433,17 @@ class _TabStrip extends StatelessWidget {
   final String closeTooltip;
   final void Function(EditorDocument) onClose;
 
+  static const _prose = {'plain', 'markdown'};
+
+  static (DuotoneIcon, Color) _tabIcon(EditorDocument doc, ColorScheme scheme) {
+    // 색은 색 구성의 주색(코드)과 흐린 글자색만 쓴다.
+    final dim = scheme.onSurfaceVariant;
+    if (doc.compare != null) return (AppIcons.columns, dim);
+    if (doc.image != null) return (AppIcons.eye, dim);
+    if (doc.hex) return (AppIcons.code, dim);
+    return _prose.contains(doc.language.id) ? (AppIcons.fileText, dim) : (AppIcons.code, scheme.primary);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -1417,12 +1464,18 @@ class _TabStrip extends StatelessWidget {
         itemBuilder: (context, i) {
           final doc = docs[i];
           final selected = identical(doc, shown);
+          // 파일 종류 아이콘 (daylight-taskbench 의 탭과 같은 모양): 글은 문서, 코드는 꺾쇠, 비교는 두 칸.
+          final (icon, iconColor) = _tabIcon(doc, scheme);
           return ReorderableDragStartListener(
             key: ValueKey(doc.id),
             index: i,
             child: Material(
               color: selected ? scheme.surfaceContainerHighest : Colors.transparent,
-              shape: selected && marked ? Border(top: BorderSide(color: scheme.primary, width: 2)) : null,
+              // 고른 탭은 아래에 강조선. 나뉘어 있으면 포커스가 있는 영역의 탭에 위쪽 선도 긋는다.
+              shape: Border(
+                top: selected && marked ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
+                bottom: selected ? BorderSide(color: scheme.primary, width: 2) : BorderSide.none,
+              ),
               child: InkWell(
                 onTap: () {
                   workspace.activateDocument(doc);
@@ -1433,6 +1486,8 @@ class _TabStrip extends StatelessWidget {
                   padding: const EdgeInsets.only(left: AppSpacing.md, right: AppSpacing.xs),
                   child: Row(
                     children: [
+                      AppIcon(icon, size: 16, color: iconColor),
+                      const SizedBox(width: 6),
                       Text(
                         doc.dirty ? '● ${titleOf(doc)}' : titleOf(doc),
                         style: AppFonts.userContent.copyWith(
@@ -1585,7 +1640,7 @@ class _EditorView extends StatelessWidget {
                 editing: editing,
                 indicator: notifier,
                 horizontal: document.scroll.horizontalScroller,
-                charWidth: EditorColors.charWidthOf(editorTextStyle(zoom, font)),
+                charWidth: EditorColors.spaceWidthOf(editorTextStyle(zoom, font)),
                 textInset: _textInset,
                 colors: colors.guideColors,
               ),
