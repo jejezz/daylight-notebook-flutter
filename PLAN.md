@@ -139,7 +139,7 @@ M0 에서 Windows 기준 PC(Ryzen 7 3700X, 32 GB, RTX 3070, Windows 11)의 relea
 | 빈 창 메모리 | 150 MB 이하 | Windows 87 MB, macOS 125 MB (M1 앱, Skia — Impeller 일 때 147 MB, 결정 19) | 통과 |
 | Windows 설치 파일 | 40 MB 이하 | 14 MB (CI 빌드 확인, 2026-11-29, M1 `663d223`) | 통과 |
 
-참고: 이 PC 에 있는 형제 앱의 Windows release 폴더는 42–103 MB 다. Flutter 엔진 때문에 크기와 메모리에서 Notepad++ 만큼 작아지기는 어렵다. "가벼움"의 기준은 **체감 속도**에 두고, 크기는 의존성을 늘리지 않는 것으로 지킨다. 글꼴(SeoulNamsan 3종, 규약)이 약 12 MB 를 차지하므로 서브셋을 검토한다.
+참고: 이 PC 에 있는 형제 앱의 Windows release 폴더는 42–103 MB 다. Flutter 엔진 때문에 크기와 메모리에서 Notepad++ 만큼 작아지기는 어렵다. "가벼움"의 기준은 **체감 속도**에 두고, 크기는 의존성을 늘리지 않는 것으로 지킨다. 글꼴(GowunDodum 3종, 규약)이 약 12 MB 를 차지하므로 서브셋을 검토한다.
 
 ## 3. 출발점 분석
 
