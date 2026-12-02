@@ -86,11 +86,9 @@ flutter:
     - assets/icon/app_icon.png
     - assets/licenses/
   fonts:
-    - family: SeoulNamsan
+    - family: GowunDodum
       fonts:
-        - { asset: assets/fonts/seoul_namsan_regular.ttf, weight: 400 }
-        - { asset: assets/fonts/seoul_namsan_bold.ttf, weight: 700 }
-        - { asset: assets/fonts/seoul_namsan_extra_bold.ttf, weight: 800 }
+        - { asset: assets/fonts/GowunDodum-Regular.ttf, weight: 400 }
     # 앱 안 UI 아이콘 (Phosphor Duotone, MIT — lib/theme/app_icons.dart, tool/icons/gen_phosphor.py)
     - family: PhosphorDuotone
       fonts:

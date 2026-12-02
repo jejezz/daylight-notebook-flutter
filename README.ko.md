@@ -75,7 +75,7 @@ Avalonia 를 권하지만, 이 앱은 예외로 **Flutter** 를 씁니다. Dayli
 
 ## 크레딧
 
-- 글꼴: [서울남산체](https://www.seoul.go.kr/seoul/font.do) (서울특별시)
+- 글꼴: [고운돋움](https://github.com/yangheeryu/Gowun-Dodum) (SIL OFL)
 - 아이콘: [Icons8](https://icons8.com)
 
 ## 라이선스
