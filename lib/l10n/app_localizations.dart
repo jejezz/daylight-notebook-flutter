@@ -530,6 +530,24 @@ abstract class AppLocalizations {
   /// **'{name} 은(는) 글로 모두 읽지 못한 파일이라 저장하지 않습니다. 저장하면 내용이 깨집니다. 글 파일이면 상태 줄에서 인코딩을 골라 다시 여세요.'**
   String saveLossy(String name);
 
+  /// No description provided for @saveReplacedTitle.
+  ///
+  /// In ko, this message translates to:
+  /// **'깨진 글자를 바꿔 저장할까요?'**
+  String get saveReplacedTitle;
+
+  /// No description provided for @saveReplacedBody.
+  ///
+  /// In ko, this message translates to:
+  /// **'{name} 에는 글로 읽지 못한 바이트가 있습니다. 새 파일에는 그 자리가 � 로 바뀌어 저장됩니다. 원본은 그대로 둡니다.'**
+  String saveReplacedBody(String name);
+
+  /// No description provided for @saveLossyOriginal.
+  ///
+  /// In ko, this message translates to:
+  /// **'원본에는 덮어쓰지 않습니다. 다른 이름을 고르세요.'**
+  String get saveLossyOriginal;
+
   /// No description provided for @saveTypeText.
   ///
   /// In ko, this message translates to:
@@ -586,7 +604,7 @@ abstract class AppLocalizations {
   /// No description provided for @readOnlyUndecodable.
   ///
   /// In ko, this message translates to:
-  /// **'인코딩을 알 수 없어 읽기 전용으로 열었습니다'**
+  /// **'인코딩을 알 수 없어 읽기 전용으로 열었습니다. 고치려면 다른 이름으로 저장하세요.'**
   String get readOnlyUndecodable;
 
   /// No description provided for @readOnlyLineTooLong.

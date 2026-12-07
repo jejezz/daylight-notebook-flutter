@@ -589,6 +589,12 @@ class EditorDocument extends ChangeNotifier {
     final renamed = path != result.path;
     path = result.path;
     untitledNumber = null;
+    // 읽지 못한 글을 새 파일로 저장했다: 이제 디스크의 글과 화면의 글이 같으니 고칠 수 있다.
+    if (readOnly == ReadOnlyReason.undecodable) {
+      final huge = controller.text.split('\n').any((line) => line.length > DocumentLimits.hugeLine);
+      readOnly = huge ? ReadOnlyReason.lineTooLong : null;
+      encodingConfident = true;
+    }
     _formatChanged = writtenFormat != null && writtenFormat != format;
     mixedLineEndings = false;
     if (renamed && !_languageChosen) {

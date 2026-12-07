@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:daylight_notebook/core/document/document_io.dart';
 import 'package:daylight_notebook/core/document/safe_write.dart';
 import 'package:daylight_notebook/editor/editor_commands.dart';
 import 'package:daylight_notebook/editor/editor_settings.dart';
@@ -158,28 +159,58 @@ void main() {
     expect(key('tab-menu-file.saveAs'), findsOneWidget);
   });
 
-  testWidgets('a file that was not decoded is never written over', (tester) async {
+  testWidgets('a partly unreadable file is saved under another name, never over itself', (tester) async {
     const bytes = [0x61, 0x80, 0xFF, 0xFF, 0x62, 0x0A];
     final file = File('${root.path}/junk.txt')..writeAsBytesSync(bytes);
-    var asked = false;
+    var target = file.path;
+    var asked = 0;
     await pumpPicking(tester, (_, _) async {
-      asked = true;
-      return FileSaveLocation(file.path);
+      asked++;
+      return FileSaveLocation(target);
     });
     final doc = (await tester.runAsync(() => ws.open(file.path)))!;
     await settle(tester);
-    expect(doc.lossy, isTrue);
+    expect(doc.readOnly, ReadOnlyReason.undecodable);
 
+    // 먼저 묻고, 취소하면 저장 창도 띄우지 않는다.
     await tester.tap(key('save-as-button'));
     await settle(tester);
-    expect(find.textContaining('저장하지 않습니다'), findsOneWidget);
-    expect(asked, isFalse);
+    await tester.tap(find.text('취소'));
+    await settle(tester);
+    expect(asked, 0);
 
-    // 같은 이름으로 저장 (⌘S / Ctrl+S 가 부르는 것).
+    // 같은 이름으로 저장 (⌘S / Ctrl+S 가 부르는 것)도 같은 것을 묻는다.
     (tester.state(find.byType(WorkspaceScreen)) as EditorCommandHost).save(doc);
-    await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 200)));
+    await settle(tester);
+    await tester.tap(find.text('취소'));
     await settle(tester);
     expect(file.readAsBytesSync(), bytes);
+
+    // 원본을 고르면 쓰지 않는다.
+    Future<void> saveAs() async {
+      await tester.tap(key('save-as-button'));
+      await settle(tester);
+      await tester.tap(find.widgetWithText(FilledButton, '다른 이름으로 저장…'));
+      await settle(tester);
+    }
+
+    await saveAs();
+    expect(find.textContaining('덮어쓰지 않습니다'), findsOneWidget);
+    expect(file.readAsBytesSync(), bytes);
+
+    // 알림은 닫을 수 있다.
+    await tester.pumpAndSettle();
+    await tester.tap(key('snack-close'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('덮어쓰지 않습니다'), findsNothing);
+
+    target = '${root.path}/clean.txt';
+    await saveAs();
+    await until(tester, () => doc.path!.endsWith('clean.txt'));
+    expect(File(target).readAsStringSync(), 'a\uFFFD\uFFFD\uFFFDb\n');
+    expect(file.readAsBytesSync(), bytes);
+    expect(doc.readOnly, isNull);
+    expect(doc.dirty, isFalse);
   });
 
   testWidgets('the save dialog gets file types; a name without extension takes the chosen one', (tester) async {
