@@ -368,17 +368,27 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   /// 저장했으면 true.
   Future<bool> _save(EditorDocument doc, {bool saveAs = false}) async {
     if (doc.viewOnly) return false; // 그림은 저장하지 않는다 (글이 없다).
-    if (doc.lossy) {
-      // 보이는 글이 원본 바이트를 담지 못한다: 같은 이름이든 다른 이름이든 쓰면 깨진 글이 된다.
+    // 바이너리를 글로 본 것은 같은 이름이든 다른 이름이든 쓰면 쓸 수 없는 파일이 된다.
+    if (doc.readOnly == ReadOnlyReason.binary) {
       _error(_l10n.saveLossy(_title(doc)), null);
       return false;
     }
-    if (!saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) return false;
+    // 일부 바이트만 읽지 못한 글: 원본은 덮어쓰지 않고, 알린 뒤 새 파일로는 저장한다.
+    final original = doc.readOnly == ReadOnlyReason.undecodable ? doc.path : null;
+    if (original != null && !await _confirmReplaced(doc)) return false;
+    if (!mounted) return false;
+    if (original == null && !saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) {
+      return false;
+    }
     var path = doc.path;
-    if (path == null || saveAs) {
+    if (path == null || saveAs || original != null) {
       // 다른 곳에 저장하려는 동안 원래 파일에 자동 저장하지 않는다.
       path = await _autoSaver.hold(doc, () => _pickTarget(doc.fileName ?? '${_title(doc)}.txt'));
       if (path == null || !mounted) return false;
+      if (original != null && samePath(path, original)) {
+        _error(_l10n.saveLossyOriginal, null);
+        return false;
+      }
     }
     try {
       final result = await _ws.save(doc, path: path);
@@ -396,20 +406,32 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       if (!mounted) return false;
       if (isPermissionDenied(e.cause)) {
         // 쓰기 권한이 없다 (F-08): 다른 이름으로 저장하게 한다.
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(_l10n.saveDenied(path.split(RegExp(r'[/\\]')).last)),
-              duration: const Duration(seconds: 8),
-              action: SnackBarAction(label: _l10n.menuSaveAs, onPressed: () => unawaited(_save(doc, saveAs: true))),
-            ),
-          );
+        _actionSnack(
+          _l10n.saveDenied(path.split(RegExp(r'[/\\]')).last),
+          _l10n.menuSaveAs,
+          () => unawaited(_save(doc, saveAs: true)),
+        );
         return false;
       }
       _error(_l10n.saveFailed(_describe(e.cause)), e);
       return false;
     }
+  }
+
+  /// 읽지 못한 바이트가 대체 글자로 바뀐 채 저장된다고 알린다. 기본 포커스는 취소.
+  Future<bool> _confirmReplaced(EditorDocument doc) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_l10n.saveReplacedTitle),
+        content: Text(_l10n.saveReplacedBody(_title(doc))),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(_l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(_l10n.menuSaveAs)),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   /// 저장 창에서 저장할 곳을 고른다. 그만두면 null.
@@ -535,15 +557,38 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   }
 
   /// ui-ux.md §6: 오류는 스낵바로, 원문을 복사할 수 있게.
-  void _error(String message, Object? cause) {
-    ScaffoldMessenger.of(context)
+  void _error(String message, Object? cause) => _actionSnack(
+    message,
+    _l10n.commonCopy,
+    () => Clipboard.setData(ClipboardData(text: cause == null ? message : '$message\n$cause')),
+  );
+
+  /// 단추와 닫기 단추가 있는 알림. `SnackBar.action` 을 쓰면 누를 때까지 사라지지 않고,
+  /// `showCloseIcon` 은 Material 아이콘을 그려서 둘 다 본문에 직접 둔다.
+  void _actionSnack(String message, String label, VoidCallback onPressed) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
-          action: SnackBarAction(
-            label: _l10n.commonCopy,
-            onPressed: () => Clipboard.setData(ClipboardData(text: cause == null ? message : '$message\n$cause')),
+          duration: const Duration(seconds: 8),
+          content: Row(
+            children: [
+              Expanded(child: Text(message)),
+              TextButton(
+                onPressed: () {
+                  messenger.hideCurrentSnackBar();
+                  onPressed();
+                },
+                child: Text(label),
+              ),
+              IconButton(
+                key: const ValueKey('snack-close'),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: const AppIcon(AppIcons.x, size: 16),
+                onPressed: messenger.hideCurrentSnackBar,
+              ),
+            ],
           ),
         ),
       );

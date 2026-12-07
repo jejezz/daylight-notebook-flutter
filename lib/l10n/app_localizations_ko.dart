@@ -260,6 +260,17 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get saveReplacedTitle => '깨진 글자를 바꿔 저장할까요?';
+
+  @override
+  String saveReplacedBody(String name) {
+    return '$name 에는 글로 읽지 못한 바이트가 있습니다. 새 파일에는 그 자리가 � 로 바뀌어 저장됩니다. 원본은 그대로 둡니다.';
+  }
+
+  @override
+  String get saveLossyOriginal => '원본에는 덮어쓰지 않습니다. 다른 이름을 고르세요.';
+
+  @override
   String get saveTypeText => '텍스트 문서 (*.txt)';
 
   @override
@@ -297,7 +308,8 @@ class AppLocalizationsKo extends AppLocalizations {
   String get readOnlyBinary => '바이너리 파일이라 읽기 전용으로 열었습니다';
 
   @override
-  String get readOnlyUndecodable => '인코딩을 알 수 없어 읽기 전용으로 열었습니다';
+  String get readOnlyUndecodable =>
+      '인코딩을 알 수 없어 읽기 전용으로 열었습니다. 고치려면 다른 이름으로 저장하세요.';
 
   @override
   String get readOnlyLineTooLong => '너무 긴 줄이 있어 읽기 전용으로 열었습니다';
