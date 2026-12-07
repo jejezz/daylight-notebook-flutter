@@ -23,6 +23,7 @@ import '../core/platform/file_paths.dart';
 import '../core/platform/open_requests.dart';
 import '../core/platform/open_target.dart';
 import '../core/platform/shell_actions.dart';
+import '../commands/command.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
@@ -30,6 +31,7 @@ import '../window/full_screen.dart';
 import '../window/focus_tint.dart';
 import 'auto_save.dart';
 import 'editor_commands.dart';
+import 'editor_context_menu.dart';
 import 'editor_document.dart';
 import 'editor_menus.dart';
 import 'editor_settings.dart';
@@ -368,17 +370,27 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   /// 저장했으면 true.
   Future<bool> _save(EditorDocument doc, {bool saveAs = false}) async {
     if (doc.viewOnly) return false; // 그림은 저장하지 않는다 (글이 없다).
-    if (doc.lossy) {
-      // 보이는 글이 원본 바이트를 담지 못한다: 같은 이름이든 다른 이름이든 쓰면 깨진 글이 된다.
+    // 바이너리를 글로 본 것은 같은 이름이든 다른 이름이든 쓰면 쓸 수 없는 파일이 된다.
+    if (doc.readOnly == ReadOnlyReason.binary) {
       _error(_l10n.saveLossy(_title(doc)), null);
       return false;
     }
-    if (!saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) return false;
+    // 일부 바이트만 읽지 못한 글: 원본은 덮어쓰지 않고, 알린 뒤 새 파일로는 저장한다.
+    final original = doc.readOnly == ReadOnlyReason.undecodable ? doc.path : null;
+    if (original != null && !await _confirmReplaced(doc)) return false;
+    if (!mounted) return false;
+    if (original == null && !saveAs && doc.external == ExternalChange.modified && !await _confirmOverwrite()) {
+      return false;
+    }
     var path = doc.path;
-    if (path == null || saveAs) {
+    if (path == null || saveAs || original != null) {
       // 다른 곳에 저장하려는 동안 원래 파일에 자동 저장하지 않는다.
       path = await _autoSaver.hold(doc, () => _pickTarget(doc.fileName ?? '${_title(doc)}.txt'));
       if (path == null || !mounted) return false;
+      if (original != null && samePath(path, original)) {
+        _error(_l10n.saveLossyOriginal, null);
+        return false;
+      }
     }
     try {
       final result = await _ws.save(doc, path: path);
@@ -396,20 +408,32 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       if (!mounted) return false;
       if (isPermissionDenied(e.cause)) {
         // 쓰기 권한이 없다 (F-08): 다른 이름으로 저장하게 한다.
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(
-            SnackBar(
-              content: Text(_l10n.saveDenied(path.split(RegExp(r'[/\\]')).last)),
-              duration: const Duration(seconds: 8),
-              action: SnackBarAction(label: _l10n.menuSaveAs, onPressed: () => unawaited(_save(doc, saveAs: true))),
-            ),
-          );
+        _actionSnack(
+          _l10n.saveDenied(path.split(RegExp(r'[/\\]')).last),
+          _l10n.menuSaveAs,
+          () => unawaited(_save(doc, saveAs: true)),
+        );
         return false;
       }
       _error(_l10n.saveFailed(_describe(e.cause)), e);
       return false;
     }
+  }
+
+  /// 읽지 못한 바이트가 대체 글자로 바뀐 채 저장된다고 알린다. 기본 포커스는 취소.
+  Future<bool> _confirmReplaced(EditorDocument doc) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(_l10n.saveReplacedTitle),
+        content: Text(_l10n.saveReplacedBody(_title(doc))),
+        actions: [
+          TextButton(autofocus: true, onPressed: () => Navigator.pop(context, false), child: Text(_l10n.commonCancel)),
+          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(_l10n.menuSaveAs)),
+        ],
+      ),
+    );
+    return ok ?? false;
   }
 
   /// 저장 창에서 저장할 곳을 고른다. 그만두면 null.
@@ -535,15 +559,38 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
   }
 
   /// ui-ux.md §6: 오류는 스낵바로, 원문을 복사할 수 있게.
-  void _error(String message, Object? cause) {
-    ScaffoldMessenger.of(context)
+  void _error(String message, Object? cause) => _actionSnack(
+    message,
+    _l10n.commonCopy,
+    () => Clipboard.setData(ClipboardData(text: cause == null ? message : '$message\n$cause')),
+  );
+
+  /// 단추와 닫기 단추가 있는 알림. `SnackBar.action` 을 쓰면 누를 때까지 사라지지 않고,
+  /// `showCloseIcon` 은 Material 아이콘을 그려서 둘 다 본문에 직접 둔다.
+  void _actionSnack(String message, String label, VoidCallback onPressed) {
+    final messenger = ScaffoldMessenger.of(context);
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
-          content: Text(message),
-          action: SnackBarAction(
-            label: _l10n.commonCopy,
-            onPressed: () => Clipboard.setData(ClipboardData(text: cause == null ? message : '$message\n$cause')),
+          duration: const Duration(seconds: 8),
+          content: Row(
+            children: [
+              Expanded(child: Text(message)),
+              TextButton(
+                onPressed: () {
+                  messenger.hideCurrentSnackBar();
+                  onPressed();
+                },
+                child: Text(label),
+              ),
+              IconButton(
+                key: const ValueKey('snack-close'),
+                tooltip: MaterialLocalizations.of(context).closeButtonTooltip,
+                icon: const AppIcon(AppIcons.x, size: 16),
+                onPressed: messenger.hideCurrentSnackBar,
+              ),
+            ],
           ),
         ),
       );
@@ -1391,7 +1438,15 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     if (imageViewer != null) {
       return ViewerPane(key: ValueKey('${doc.id}#image'), document: doc, viewer: imageViewer);
     }
-    final editor = _EditorView(key: _editorKey(doc), document: doc, onSave: () => _save(doc));
+    final editor = _EditorView(
+      key: _editorKey(doc),
+      document: doc,
+      onSave: () => _save(doc),
+      commands: () {
+        _ws.activateDocument(doc);
+        return editorCommands(this);
+      },
+    );
     final viewer = viewerFor(doc);
     if (viewer == null) return editor;
     return switch (doc.viewMode) {
@@ -1670,7 +1725,7 @@ class _TabStrip extends StatelessWidget {
 /// 편집 화면. 색은 편집기 색 테마(V-06), 강조 언어는 문서의 언어(V-01). 큰 파일은 강조하지 않는다.
 /// 접기(V-02)는 아직 보이지 않으므로 접기 분석도 끈다 (PLAN.md §3.2 P3).
 class _EditorView extends StatelessWidget {
-  const _EditorView({super.key, required this.document, required this.onSave});
+  const _EditorView({super.key, required this.document, required this.onSave, required this.commands});
 
   /// 줄 번호 칸의 여백 (배율을 곱한다): 왼쪽 가장자리, 번호와 접기 표시 사이, 접기 표시 뒤.
   static const _gutterStart = 12.0;
@@ -1682,6 +1737,9 @@ class _EditorView extends StatelessWidget {
 
   final EditorDocument document;
   final VoidCallback onSave;
+
+  /// 오른쪽 클릭 메뉴의 명령 (editor_context_menu.dart).
+  final CommandRegistry Function() commands;
 
   /// 세션에서 되살린 맨 위 줄로 스크롤한다. 줄 높이는 처음 배치한 줄에서 얻고, 되살릴 접힌 곳이 있으면 접은 뒤에 한다
   /// (접으면 아래 줄이 올라온다). 둘 다 비동기라 잠깐씩 기다린다 — 접기 분석이 1초 안에 끝나지 않으면 그냥 스크롤한다.
@@ -1729,121 +1787,128 @@ class _EditorView extends StatelessWidget {
     final normal = StatusBar.highlightOn(document);
     final view = ZoomWheel(
       scrollers: [document.scroll.verticalScroller, document.scroll.horizontalScroller],
-      child: CodeEditor(
+      child: EditorContextMenu(
         controller: document.controller,
-        scrollController: document.scroll,
-        findController: document.find,
         focusNode: document.focusNode,
-        findBuilder: (context, find, readOnly) => FindPanel(controller: find, readOnly: readOnly),
-        // Windows·Linux 는 Windows 관례의 낱말 이동 키 (editor_shortcuts.dart).
-        shortcutsActivatorsBuilder: const AppShortcutsBuilder(),
-        autofocus: true,
         readOnly: document.readOnly != null,
-        wordWrap: wrap,
-        // 긴 줄 보호 (PLAN.md §4.3).
-        maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
-        // 큰 파일은 접기 분석을 끈다 (P3).
-        chunkAnalyzer: chunkAnalyzerFor(document.language, enabled: normal),
-        padding: const EdgeInsets.only(left: _textInset, right: AppSpacing.sm, top: AppSpacing.xs),
-        shortcutOverrideActions: {
-          CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
-          // 주석 전환 (E-03): 언어별 규칙은 앱에 있다.
-          CodeShortcutCommentIntent: CallbackAction<CodeShortcutCommentIntent>(
-            onInvoke: (intent) => toggleCommentIn(document, block: !intent.single),
+        commands: commands,
+        builder: (toolbar) => CodeEditor(
+          toolbarController: toolbar,
+          controller: document.controller,
+          scrollController: document.scroll,
+          findController: document.find,
+          focusNode: document.focusNode,
+          findBuilder: (context, find, readOnly) => FindPanel(controller: find, readOnly: readOnly),
+          // Windows·Linux 는 Windows 관례의 낱말 이동 키 (editor_shortcuts.dart).
+          shortcutsActivatorsBuilder: const AppShortcutsBuilder(),
+          autofocus: true,
+          readOnly: document.readOnly != null,
+          wordWrap: wrap,
+          // 긴 줄 보호 (PLAN.md §4.3).
+          maxLengthSingleLineRendering: document.longLines ? DocumentLimits.longLine : null,
+          // 큰 파일은 접기 분석을 끈다 (P3).
+          chunkAnalyzer: chunkAnalyzerFor(document.language, enabled: normal),
+          padding: const EdgeInsets.only(left: _textInset, right: AppSpacing.sm, top: AppSpacing.xs),
+          shortcutOverrideActions: {
+            CodeShortcutSaveIntent: CallbackAction<CodeShortcutSaveIntent>(onInvoke: (_) => onSave()),
+            // 주석 전환 (E-03): 언어별 규칙은 앱에 있다.
+            CodeShortcutCommentIntent: CallbackAction<CodeShortcutCommentIntent>(
+              onInvoke: (intent) => toggleCommentIn(document, block: !intent.single),
+            ),
+          },
+          style: colors.style(
+            language: document.language,
+            highlightOn: StatusBar.syntaxOn(document),
+            zoom: zoom,
+            editorFont: font,
           ),
-        },
-        style: colors.style(
-          language: document.language,
-          highlightOn: StatusBar.syntaxOn(document),
-          zoom: zoom,
-          editorFont: font,
-        ),
-        indicatorBuilder: (context, editing, chunks, notifier) {
-          document.chunks = chunks;
-          document.indicator = notifier;
-          // 줄 번호 칸: 편집기보다 조금 밝거나 어두운 배경, 앞뒤 여백, 접기 표시, 오른쪽 경계선. 끝에 들여쓰기 안내선(폭 0).
-          return Row(
-            children: [
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  color: colors.gutterBackground,
-                  border: Border(right: BorderSide(color: colors.gutterBorder)),
-                ),
-                child: Row(
-                  children: [
-                    // 앞 여백 자리에 북마크 점 (S-06): 줄 번호 칸 폭은 그대로.
-                    BookmarkMargin(
-                      width: _gutterStart * zoom,
-                      document: document,
-                      indicator: notifier,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    DefaultCodeLineNumber(
-                      controller: editing,
-                      notifier: notifier,
-                      minNumberCount: 3,
-                      textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
-                      focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
-                    ),
-                    SizedBox(width: _gutterGap * zoom),
-                    if (normal)
-                      DefaultCodeChunkIndicator(
-                        width: 14 * zoom,
-                        controller: chunks,
+          indicatorBuilder: (context, editing, chunks, notifier) {
+            document.chunks = chunks;
+            document.indicator = notifier;
+            // 줄 번호 칸: 편집기보다 조금 밝거나 어두운 배경, 앞뒤 여백, 접기 표시, 오른쪽 경계선. 끝에 들여쓰기 안내선(폭 0).
+            return Row(
+              children: [
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: colors.gutterBackground,
+                    border: Border(right: BorderSide(color: colors.gutterBorder)),
+                  ),
+                  child: Row(
+                    children: [
+                      // 앞 여백 자리에 북마크 점 (S-06): 줄 번호 칸 폭은 그대로.
+                      BookmarkMargin(
+                        width: _gutterStart * zoom,
+                        document: document,
+                        indicator: notifier,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      DefaultCodeLineNumber(
+                        controller: editing,
                         notifier: notifier,
-                        painter: DefaultCodeChunkIndicatorPainter(
-                          color: colors.lineNumber,
-                          size: Size.square(8 * zoom),
-                        ),
-                      )
-                    else
-                      SizedBox(width: 14 * zoom),
-                    SizedBox(width: _gutterEnd * zoom),
-                  ],
+                        minNumberCount: 3,
+                        textStyle: colors.lineNumberStyle(focused: false, zoom: zoom, font: font),
+                        focusedTextStyle: colors.lineNumberStyle(focused: true, zoom: zoom, font: font),
+                      ),
+                      SizedBox(width: _gutterGap * zoom),
+                      if (normal)
+                        DefaultCodeChunkIndicator(
+                          width: 14 * zoom,
+                          controller: chunks,
+                          notifier: notifier,
+                          painter: DefaultCodeChunkIndicatorPainter(
+                            color: colors.lineNumber,
+                            size: Size.square(8 * zoom),
+                          ),
+                        )
+                      else
+                        SizedBox(width: 14 * zoom),
+                      SizedBox(width: _gutterEnd * zoom),
+                    ],
+                  ),
                 ),
-              ),
-              IndentGuides(
-                editing: editing,
-                indicator: notifier,
-                horizontal: document.scroll.horizontalScroller,
-                charWidth: EditorColors.spaceWidthOf(editorTextStyle(zoom, font)),
-                textInset: _textInset,
-                colors: colors.guideColors,
-              ),
-              // 공백·탭·줄끝 (V-09). 꺼져 있어도 두어 줄 번호 칸의 모양을 바꾸지 않는다.
-              WhitespaceMarks(
-                editing: editing,
-                indicator: notifier,
-                horizontal: document.scroll.horizontalScroller,
-                textInset: _textInset,
-                color: colors.lineNumber.withValues(alpha: 0.75),
-                spaces: settings?.showWhitespace ?? false,
-                lineEnd: (settings?.showLineEnds ?? false) ? document.format.lineEnding.label : null,
-                labelStyle: editorTextStyle(zoom, font),
-              ),
-              // 짝 괄호 (S-07): 큰 파일에서는 끈다 (강조와 같다).
-              if (normal)
-                BracketHighlight(
+                IndentGuides(
                   editing: editing,
                   indicator: notifier,
                   horizontal: document.scroll.horizontalScroller,
-                  textStyle: editorTextStyle(zoom, font),
+                  charWidth: EditorColors.spaceWidthOf(editorTextStyle(zoom, font)),
                   textInset: _textInset,
-                  color: Theme.of(context).colorScheme.primary,
-                  marks: syntaxMarksFor(document.language.id),
+                  colors: colors.guideColors,
                 ),
-              // 찾기의 "선택 영역에서" 범위 (Q-02).
-              FindRangeHighlight(
-                find: document.find,
-                editing: editing,
-                indicator: notifier,
-                horizontal: document.scroll.horizontalScroller,
-                textInset: _textInset,
-                color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
-              ),
-            ],
-          );
-        },
+                // 공백·탭·줄끝 (V-09). 꺼져 있어도 두어 줄 번호 칸의 모양을 바꾸지 않는다.
+                WhitespaceMarks(
+                  editing: editing,
+                  indicator: notifier,
+                  horizontal: document.scroll.horizontalScroller,
+                  textInset: _textInset,
+                  color: colors.lineNumber.withValues(alpha: 0.75),
+                  spaces: settings?.showWhitespace ?? false,
+                  lineEnd: (settings?.showLineEnds ?? false) ? document.format.lineEnding.label : null,
+                  labelStyle: editorTextStyle(zoom, font),
+                ),
+                // 짝 괄호 (S-07): 큰 파일에서는 끈다 (강조와 같다).
+                if (normal)
+                  BracketHighlight(
+                    editing: editing,
+                    indicator: notifier,
+                    horizontal: document.scroll.horizontalScroller,
+                    textStyle: editorTextStyle(zoom, font),
+                    textInset: _textInset,
+                    color: Theme.of(context).colorScheme.primary,
+                    marks: syntaxMarksFor(document.language.id),
+                  ),
+                // 찾기의 "선택 영역에서" 범위 (Q-02).
+                FindRangeHighlight(
+                  find: document.find,
+                  editing: editing,
+                  indicator: notifier,
+                  horizontal: document.scroll.horizontalScroller,
+                  textInset: _textInset,
+                  color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.12),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
     // 단어 자동 완성 (E-08): 설정이 켜져 있고, 고칠 수 있는 보통 크기 문서에서. 감싸기는 늘 한다 — 조건에 따라 감쌌다

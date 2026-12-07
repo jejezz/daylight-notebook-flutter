@@ -319,6 +319,16 @@ abstract final class AppTheme {
           side: BorderSide(color: scheme.outline),
         ),
       ),
+      // 편집기의 오른쪽 클릭 메뉴(MenuAnchor)도 팝업 메뉴와 같은 모양.
+      menuTheme: MenuThemeData(
+        style: MenuStyle(
+          backgroundColor: WidgetStatePropertyAll(scheme.surfaceContainerHighest),
+          side: WidgetStatePropertyAll(BorderSide(color: scheme.outline)),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.button)),
+          ),
+        ),
+      ),
       // 액션 글자색이 배경과 구분되도록 명시 (dove-zip의 "복사" 버튼 문제).
       snackBarTheme: SnackBarThemeData(
         backgroundColor: scheme.surfaceContainerHighest,

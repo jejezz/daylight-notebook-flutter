@@ -267,6 +267,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get saveReplacedTitle => 'Save with unreadable characters replaced?';
+
+  @override
+  String saveReplacedBody(String name) {
+    return '$name has bytes that could not be read as text. The new file will contain � in their place. The original is left as it is.';
+  }
+
+  @override
+  String get saveLossyOriginal =>
+      'The original is not overwritten. Choose another name.';
+
+  @override
   String get saveTypeText => 'Text documents (*.txt)';
 
   @override
@@ -305,7 +317,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get readOnlyUndecodable =>
-      'Opened read-only: the encoding could not be recognized';
+      'Opened read-only: the encoding could not be recognized. Save it under another name to edit it.';
 
   @override
   String get readOnlyLineTooLong =>
@@ -659,6 +671,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String autoSaveFailed(String name, String error) {
     return 'Could not auto save $name: $error';
   }
+
+  @override
+  String get menuCut => 'Cut';
+
+  @override
+  String get menuCopy => 'Copy';
+
+  @override
+  String get menuPaste => 'Paste';
+
+  @override
+  String get menuSelectAll => 'Select All';
 
   @override
   String get menuConvert => 'Convert';
