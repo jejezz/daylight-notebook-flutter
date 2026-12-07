@@ -4,6 +4,7 @@
 // 편집기(포크)는 오른쪽 클릭을 받으면 SelectionToolbarController 를 부를 뿐이라 메뉴는 여기서 만든다.
 // 오른쪽 클릭은 커서와 선택을 옮기지 않는다.
 
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:re_editor/re_editor.dart';
 
@@ -69,9 +70,16 @@ class _EditorContextMenuState extends State<EditorContextMenu> implements Select
     });
   }
 
-  /// 편집기가 부르지만 아무것도 하지 않는다: 바깥을 누르면 [MenuAnchor] 가 닫는다.
+  /// 편집기가 부르지만 아무것도 하지 않는다: 닫는 일은 [MenuAnchor] (편집기 바깥)와
+  /// [_closeOnPress] (편집기 안)가 한다.
   @override
   void hide(BuildContext context) {}
+
+  /// 편집기는 [MenuAnchor] 의 자식이라 그 안을 눌러도 "바깥"이 아니다: 여기서 닫는다.
+  /// 오른쪽 클릭은 [show] 가 누른 자리에 다시 연다.
+  void _closeOnPress(PointerDownEvent event) {
+    if (event.buttons != kSecondaryButton && _menu.isOpen) _menu.close();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -79,7 +87,7 @@ class _EditorContextMenuState extends State<EditorContextMenu> implements Select
       controller: _menu,
       childFocusNode: widget.focusNode,
       menuChildren: _items(context),
-      child: widget.builder(this),
+      child: Listener(onPointerDown: _closeOnPress, child: widget.builder(this)),
     );
   }
 

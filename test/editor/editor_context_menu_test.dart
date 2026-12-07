@@ -107,6 +107,25 @@ void main() {
     expect(doc.controller.selection.extentIndex, 0);
   }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
 
+  testWidgets('a click elsewhere in the editor closes the menu', (tester) async {
+    final doc = ws.fromClipboard('a' * 200);
+    await pump(tester);
+    const picked = CodeLineSelection(baseIndex: 0, baseOffset: 0, extentIndex: 0, extentOffset: 100);
+    doc.controller.selection = picked;
+    final editor = tester.getRect(find.byType(CodeEditor));
+
+    // 글 위와 빈 곳 모두. 메뉴는 (200, 12) 에서 오른쪽 아래로 열린다.
+    for (final at in [Offset(editor.right - 60, editor.top + 12), Offset(editor.left + 100, editor.bottom - 40)]) {
+      doc.controller.selection = picked;
+      await rightClick(tester);
+      expect(key('context-menu-copy'), findsOneWidget);
+      await tester.tapAt(at, kind: PointerDeviceKind.mouse);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(key('context-menu-copy'), findsNothing, reason: '$at');
+      expect(doc.controller.selection.isCollapsed, isTrue, reason: '$at');
+    }
+  }, variant: TargetPlatformVariant.only(TargetPlatform.windows));
+
   testWidgets('a read-only document cannot cut or paste from the menu', (tester) async {
     final doc = ws.fromClipboard('locked');
     doc.toggleReadOnly();
