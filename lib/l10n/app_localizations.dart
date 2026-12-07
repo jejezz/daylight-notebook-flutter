@@ -1231,6 +1231,30 @@ abstract class AppLocalizations {
   /// **'{name} 을(를) 자동 저장하지 못했습니다: {error}'**
   String autoSaveFailed(String name, String error);
 
+  /// No description provided for @menuCut.
+  ///
+  /// In ko, this message translates to:
+  /// **'잘라내기'**
+  String get menuCut;
+
+  /// No description provided for @menuCopy.
+  ///
+  /// In ko, this message translates to:
+  /// **'복사'**
+  String get menuCopy;
+
+  /// No description provided for @menuPaste.
+  ///
+  /// In ko, this message translates to:
+  /// **'붙여넣기'**
+  String get menuPaste;
+
+  /// No description provided for @menuSelectAll.
+  ///
+  /// In ko, this message translates to:
+  /// **'모두 선택'**
+  String get menuSelectAll;
+
   /// No description provided for @menuConvert.
   ///
   /// In ko, this message translates to:

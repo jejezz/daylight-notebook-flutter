@@ -659,6 +659,18 @@ class AppLocalizationsKo extends AppLocalizations {
   }
 
   @override
+  String get menuCut => '잘라내기';
+
+  @override
+  String get menuCopy => '복사';
+
+  @override
+  String get menuPaste => '붙여넣기';
+
+  @override
+  String get menuSelectAll => '모두 선택';
+
+  @override
   String get menuConvert => '변환';
 
   @override

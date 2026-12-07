@@ -168,7 +168,7 @@ flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only
 ### 기술 선택
 
 - **Flutter** 3.47.5 (CI 고정 버전. 템플릿 기준 3.47.1 보다 새 버전이다)
-- **에디터 위젯**: `daylight-editor-flutter` (re_editor 0.10.0 포크, 패키지 이름 `re_editor`), git 태그 `v0.10.0+7`
+- **에디터 위젯**: `daylight-editor-flutter` (re_editor 0.10.0 포크, 패키지 이름 `re_editor`), git 태그 `v0.10.0+8`
 - 구문 강조: `re_highlight`
 - 상태 관리: `ChangeNotifier` + `InheritedNotifier` (Taskbench 방식, 옮겨 올 코드와 맞춘다)
 

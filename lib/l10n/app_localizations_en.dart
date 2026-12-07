@@ -673,6 +673,18 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
+  String get menuCut => 'Cut';
+
+  @override
+  String get menuCopy => 'Copy';
+
+  @override
+  String get menuPaste => 'Paste';
+
+  @override
+  String get menuSelectAll => 'Select All';
+
+  @override
   String get menuConvert => 'Convert';
 
   @override
