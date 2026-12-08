@@ -16,6 +16,8 @@ https://github.com/jejezz/application-release-templates/tree/main/conventions
 - 편집기 동작은 `daylight-editor-flutter` 저장소에서 고치고 새 태그를 달아 `ref`를 올린다. 이 저장소에 복사본을 두지 않는다.
 - 형제 앱(Taskbench, Commander)은 수정하지 않는다. 필요한 코드는 복사해 오고 출처와 달라진 곳을 주석으로 남긴다.
 - 성능 예산(PLAN.md §2)을 깨는 변경은 넣기 전에 알린다.
+- 데스크톱 릴리스는 로컬 방식(`scripts/package.sh`, conventions/workflow.md "로컬 방식")이다. 태그를 `main`에 푸시한 뒤 OS마다
+  태그에서 `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash), 모두 올린 뒤 `gh release edit vX.Y.Z --draft=false`.
 
 ## 확인
 

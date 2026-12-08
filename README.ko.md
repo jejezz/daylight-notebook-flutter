@@ -53,7 +53,7 @@
 
 **Windows:** 설치 프로그램에 아직 코드 서명이 없어서 SmartScreen이 "Windows의 PC 보호" 창을 띄웁니다. **추가 정보 → 실행**을 누르세요.
 
-**Linux:** CI 가 패키지를 만들지만 아직 실제 기기에서 써 보지 못했습니다. 문제는 [Issues](https://github.com/jejezz/daylight-notebook-flutter/issues)에 알려 주세요.
+**Linux:** 패키지를 내지만 아직 실제 기기에서 써 보지 못했습니다. 문제는 [Issues](https://github.com/jejezz/daylight-notebook-flutter/issues)에 알려 주세요.
 
 **아직 없는 것:** 다중 커서(블록 선택이나 찾기·바꾸기를 쓰세요), 매크로, 컬럼 편집기, 함수 목록, 단축키 바꾸기.
 
@@ -82,7 +82,7 @@ flutter gen-l10n && flutter analyze && flutter test
 Avalonia 를 권하지만, 이 앱은 예외로 **Flutter** 를 씁니다. Daylight 앱들이 함께 쓰는 Flutter 에디터
 [daylight-editor-flutter](https://github.com/jejezz/daylight-editor-flutter)와 형제 앱의 편집기 코드를 재사용하기 위해서입니다.
 
-릴리스: `scripts/bump-version.sh patch` → 병합 → `vX.Y.Z` 태그. CI가 모든 플랫폼을 빌드해서 올립니다. 규칙: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
+릴리스: `scripts/bump-version.sh patch` → 병합 → `vX.Y.Z` 태그 푸시 → 지원하는 OS마다 태그에서 `scripts/package.sh --upload vX.Y.Z`(Windows는 Git Bash) → 모두 올린 뒤 `gh release edit vX.Y.Z --draft=false`로 초안을 게시합니다. 규칙: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
 
 ## 크레딧
 

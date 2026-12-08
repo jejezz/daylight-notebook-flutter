@@ -53,7 +53,7 @@ Download from [**Releases**](https://github.com/jejezz/daylight-notebook-flutter
 
 **Windows:** the installer isn't code-signed yet, so SmartScreen says "Windows protected your PC" — choose **More info → Run anyway**.
 
-**Linux:** CI builds the package, but it hasn't been tried on real hardware yet — reports are welcome in [Issues](https://github.com/jejezz/daylight-notebook-flutter/issues).
+**Linux:** a package is released, but it hasn't been tried on real hardware yet — reports are welcome in [Issues](https://github.com/jejezz/daylight-notebook-flutter/issues).
 
 **Not there yet:** multiple cursors (use column selection, or find & replace), macros, a column editor, a function list and custom keyboard shortcuts.
 
@@ -83,7 +83,7 @@ suggests Avalonia for desktop-only apps. This app is an exception and uses **Flu
 widget [daylight-editor-flutter](https://github.com/jejezz/daylight-editor-flutter) shared by the Daylight apps
 and the editor code of its sibling apps.
 
-Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z` — CI builds and publishes every platform. Rules: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
+Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z`. On each supported OS run `scripts/package.sh --upload vX.Y.Z` from the tag (Windows: Git Bash), then publish the draft with `gh release edit vX.Y.Z --draft=false`. Rules: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
 
 ## Credits
 
