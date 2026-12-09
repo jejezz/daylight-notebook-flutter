@@ -34,7 +34,7 @@
 ### 4. 정식 게시 전
 
 - [ ] 임시 아이콘 소품(`assets/icon/source_glyph.png`)을 Icons8 글리프로 교체
-- [ ] README 의 `{{TODO}}` 채우기와 스크린샷·데모 — 남아 있으면 정식(`-rc` 없는) 태그에서 `scripts/package.sh` 가 빌드 전에 멈춘다
+- [ ] README 의 `{{TODO}}` 채우기와 스크린샷·데모 — 남아 있으면 정식(`-rc` 없는) 태그의 `check` 가 실패한다
 - [ ] 접근성·번역 점검, Linux 실기기 확인
 - [ ] 정할 것: 저장소 공개 시점(앱 안의 업데이트 확인은 공개 릴리스 전제), PDF 뷰어 포함 여부
 - [ ] 다음 태그(`v0.1.0-rc.3` 등): 버전 올리고 릴리스 전 점검 (태그는 사용자)
@@ -73,7 +73,7 @@
 | 4 | 임시 아이콘 소품을 Icons8 글리프로 교체 | 어디서나 |
 | 5 | ~~서명 secrets 등록~~ 등록함. 수동 빌드 확인(게시 없음, 2026-11-29, `363a571`)에서 세 OS 모두 통과: macOS 서명·DMG·공증 Accepted(DMG 26 MB), Windows 설치 파일 14 MB, Linux tarball 16 MB. 게시까지 확인함 (2026-11-30, `v0.1.0-rc.2`) | GitHub |
 
-그다음은 M1 (§5). Linux 는 Linux 컴퓨터에서 `scripts/package.sh` 빌드부터 확인한다.
+그다음은 M1 (§5). Linux 는 CI 빌드부터 확인한다.
 
 ### M1 진행
 
@@ -142,7 +142,7 @@
 ```bash
 git clone https://github.com/jejezz/daylight-notebook-flutter.git
 cd daylight-notebook-flutter
-flutter pub get          # Flutter 3.47.5 (scripts/package.sh 고정 버전)
+flutter pub get          # Flutter 3.47.5 (CI 고정 버전)
 flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only
 ```
 
@@ -160,14 +160,14 @@ flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only
 | 저장소 | [`jejezz/daylight-notebook-flutter`](https://github.com/jejezz/daylight-notebook-flutter) (비공개로 시작) |
 | 식별자 | `art.zoomon.daylightnotebook` (macOS Debug 는 `.dev`) |
 | 게시자·저작권 | `Jongyun Ahn` |
-| 플랫폼 | Windows, macOS, Linux (Linux 는 `scripts/package.sh` 빌드부터, 실기기 확인은 뒤에) |
+| 플랫폼 | Windows, macOS, Linux (Linux 는 CI 빌드부터, 실기기 확인은 뒤에) |
 | 라이선스 | 공개 저장소면 MIT |
 | 규약 | [application-release-templates](https://github.com/jejezz/application-release-templates) `conventions-v1` |
 | 시작 버전 | `0.1.0-rc.1+1` |
 
 ### 기술 선택
 
-- **Flutter** 3.47.5 (`scripts/package.sh` 의 고정 버전. 템플릿 기준 3.47.1 보다 새 버전이다)
+- **Flutter** 3.47.5 (CI 고정 버전. 템플릿 기준 3.47.1 보다 새 버전이다)
 - **에디터 위젯**: `daylight-editor-flutter` (re_editor 0.10.0 포크, 패키지 이름 `re_editor`), git 태그 `v0.10.0+8`
 - 구문 강조: `re_highlight`
 - 상태 관리: `ChangeNotifier` + `InheritedNotifier` (Taskbench 방식, 옮겨 올 코드와 맞춘다)
@@ -209,7 +209,7 @@ M0 에서 Windows 기준 PC(Ryzen 7 3700X, 32 GB, RTX 3070, Windows 11)의 relea
 | 에디터 포크 | 편집 기본, 구문 강조, 접기, 찾기·바꾸기, 자동 완성 위젯, 줄 바꿈, 블록 선택, 합자 끄기 |
 | Taskbench `lib/editor/` | 탭 컨트롤러, 외부 변경 감지, 찾기 패널, 언어표, Markdown 보기, 들여쓰기 안내선, 확대, JSON 정렬 |
 | Commander 편집기 | BOM·줄끝 감지와 보존, 바이너리 판별, 상태 줄, 단축키 구성 |
-| 템플릿 | 창 배치, 설정·정보 창, 테마, l10n, 업데이트, 릴리스 스크립트(`scripts/package.sh`), 설치 프로그램 |
+| 템플릿 | 창 배치, 설정·정보 창, 테마, l10n, 업데이트, 릴리스 워크플로, 설치 프로그램 |
 
 옮겨 온 코드에는 형제 앱 방식대로 출처와 달라진 곳을 주석으로 남긴다. 원본 앱은 고치지 않는다.
 
@@ -367,7 +367,7 @@ M5 진행:
 - 위젯 시험: 탭, 명령·단축키, 설정 (Taskbench 의 함정: 실제 파일 I/O 는 `tester.runAsync`, 포커스된 TextField 가 있으면 `pumpAndSettle` 대신 `pump`)
 - 성능: 측정 스크립트를 저장소에 두고 릴리스 전에 실행, 결과를 `docs/perf.md`에 쌓음
 - 실기기: 한글 IME, 파일 연결, 설치·업데이트는 OS 마다 손으로 확인
-- CI: `flutter analyze`, `flutter test` 는 `.github/workflows/test.yml` (main 으로 가는 PR·수동, Windows), 템플릿 검사(릴리스 전 확인)는 `scripts/package.sh` 가 빌드 전에 한다 (데스크톱 릴리스는 로컬 방식, 2026-12-08 부터)
+- CI: `flutter analyze`, `flutter test` 는 `.github/workflows/test.yml` (main 으로 가는 PR·수동, Windows), 템플릿 `check` 잡은 `release.yml`
 
 ## 7. 위험
 
@@ -377,7 +377,7 @@ M5 진행:
 | 다중 커서가 선택 모델 전반을 건드림 | 일정, 회귀 | M5 로 두고 설계 먼저, 포크 시험 보강 |
 | CP949 감지 오류 | 글 손상 | 원본 바이트 보존, 수동 지정, 저장 전 검사 |
 | 파일 연결·단일 인스턴스가 OS 마다 다름 | M1 지연 | M0 에서 먼저 시험 |
-| Linux 실기기 확인 부족 | 품질 | `scripts/package.sh` 빌드부터, 확인 전에는 README 에 명시 |
+| Linux 실기기 확인 부족 | 품질 | CI 빌드부터, 확인 전에는 README 에 명시 |
 | 포크가 원본 re_editor 에서 멀어짐 | 유지 비용 | `PATCHES.md` 유지, 가능한 수정은 원본에 제안 |
 
 ## 8. 결정 기록
