@@ -82,7 +82,7 @@ flutter gen-l10n && flutter analyze && flutter test
 Avalonia 를 권하지만, 이 앱은 예외로 **Flutter** 를 씁니다. Daylight 앱들이 함께 쓰는 Flutter 에디터
 [daylight-editor-flutter](https://github.com/jejezz/daylight-editor-flutter)와 형제 앱의 편집기 코드를 재사용하기 위해서입니다.
 
-릴리스: `scripts/bump-version.sh patch` → 병합 → `vX.Y.Z` 태그. CI가 모든 플랫폼을 빌드해서 올립니다. 규칙: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
+릴리스: `scripts/bump-version.sh patch` → 병합 → `vX.Y.Z` 태그. 그 태그에서 `gh workflow run release.yml --ref vX.Y.Z -f publish=true`를 실행하면(Daylight Taskbench가 실행) CI가 모든 플랫폼을 빌드해서 올립니다. 규칙: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
 
 ## 크레딧
 

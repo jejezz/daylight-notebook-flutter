@@ -83,7 +83,7 @@ suggests Avalonia for desktop-only apps. This app is an exception and uses **Flu
 widget [daylight-editor-flutter](https://github.com/jejezz/daylight-editor-flutter) shared by the Daylight apps
 and the editor code of its sibling apps.
 
-Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z` — CI builds and publishes every platform. Rules: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
+Releasing: `scripts/bump-version.sh patch`, merge, then tag `vX.Y.Z`; running `gh workflow run release.yml --ref vX.Y.Z -f publish=true` on that tag (Daylight Taskbench does it) builds and publishes every platform. Rules: [application-release-templates/conventions](https://github.com/jejezz/application-release-templates/tree/main/conventions).
 
 ## Credits
 
