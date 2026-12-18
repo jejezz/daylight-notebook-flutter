@@ -219,7 +219,7 @@ void main() {
     var answer = '${root.path}/memo';
     await pumpPicking(tester, (suggested, types) async {
       asked.add((suggested, [for (final t in types) t.label!]));
-      return FileSaveLocation(answer, activeFilter: types.first);
+      return FileSaveLocation(answer, activeFilter: types.last);
     });
     final doc = ws.fromClipboard('new text');
     await settle(tester);
@@ -227,7 +227,7 @@ void main() {
     await tester.tap(key('save-button'));
     await until(tester, () => doc.path != null);
     expect(asked.single.$1, '새 문서 1.txt');
-    expect(asked.single.$2, ['텍스트 문서 (*.txt)', '모든 파일 (*.*)']);
+    expect(asked.single.$2, ['모든 파일 (*.*)', '텍스트 문서 (*.txt)']);
     expect(doc.path, endsWith('memo.txt'));
     expect(File('${root.path}/memo.txt').readAsStringSync(), 'new text');
 

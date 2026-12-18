@@ -13,7 +13,10 @@ String? saveExtensionOf(String name) {
   return name.substring(dot + 1).toLowerCase();
 }
 
-/// 제안하는 이름의 확장자 하나와 "모든 파일". 확장자가 없는 이름(`Makefile`)은 모든 파일만 — 확장자를 붙이지 않는다.
+/// "모든 파일"(처음에 골라져 있다)과 제안하는 이름의 확장자 하나. 확장자가 없는 이름(`Makefile`)은 모든 파일만.
+///
+/// Windows 저장 창은 고른 형식이 한 확장자뿐이면 이름에 직접 쓴 다른 확장자(`a.md`)를 무시하고 그 확장자를 붙인다.
+/// 그래서 처음에는 확장자를 가리지 않는 "모든 파일"을 골라 두어 다른 형식으로 저장할 수 있게 한다.
 List<XTypeGroup> saveTypeGroups(
   String suggestedName, {
   required String textLabel,
@@ -22,16 +25,17 @@ List<XTypeGroup> saveTypeGroups(
 }) {
   final extension = saveExtensionOf(suggestedName);
   return [
+    XTypeGroup(label: allLabel),
     if (extension != null)
       XTypeGroup(label: extension == 'txt' ? textLabel : otherLabel(extension), extensions: [extension]),
-    XTypeGroup(label: allLabel),
   ];
 }
 
-/// 고른 형식에 확장자가 있는데 [path] 의 파일 이름에 점이 하나도 없으면 그 확장자를 붙인다.
-String completeSavePath(String path, XTypeGroup? chosen) {
+/// [path] 의 파일 이름에 점이 하나도 없으면 확장자를 붙인다: 고른 형식의 것, 없으면(모든 파일) [suggestedName] 의 것.
+String completeSavePath(String path, XTypeGroup? chosen, [String suggestedName = '']) {
   final extensions = chosen?.extensions;
-  if (extensions == null || extensions.length != 1) return path;
+  final extension = extensions != null && extensions.length == 1 ? extensions.single : saveExtensionOf(suggestedName);
+  if (extension == null) return path;
   final name = path.substring(path.lastIndexOf(RegExp(r'[/\\]')) + 1);
-  return name.contains('.') ? path : '$path.${extensions.single}';
+  return name.contains('.') ? path : '$path.$extension';
 }

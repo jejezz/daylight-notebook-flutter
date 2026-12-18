@@ -9,9 +9,9 @@ void main() {
   ];
 
   test('the file types follow the extension of the suggested name', () {
-    expect(groups('새 문서 1.txt').map((g) => g.$1), ['text', 'all']);
-    expect(groups('main.DART').map((g) => g.$1), ['other dart', 'all']);
-    expect(groups('새 문서 1.txt').first.$2, ['txt']);
+    expect(groups('새 문서 1.txt').map((g) => g.$1), ['all', 'text']);
+    expect(groups('main.DART').map((g) => g.$1), ['all', 'other dart']);
+    expect(groups('새 문서 1.txt').last.$2, ['txt']);
     for (final name in ['Makefile', '.gitignore', 'odd.']) {
       expect(groups(name).map((g) => g.$1), ['all'], reason: name);
     }
@@ -26,5 +26,7 @@ void main() {
     expect(completeSavePath(r'C:\x\.env', txt), r'C:\x\.env');
     expect(completeSavePath(r'C:\x\Makefile', all), r'C:\x\Makefile');
     expect(completeSavePath(r'C:\x\memo', null), r'C:\x\memo');
+    expect(completeSavePath(r'C:\x\memo', all, 'a.txt'), r'C:\x\memo.txt');
+    expect(completeSavePath(r'C:\x\memo.md', all, 'a.txt'), r'C:\x\memo.md');
   });
 }

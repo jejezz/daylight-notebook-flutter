@@ -448,7 +448,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
       ),
     );
     if (picked == null || !mounted) return null;
-    final path = completeSavePath(picked.path, picked.activeFilter);
+    final path = completeSavePath(picked.path, picked.activeFilter, suggestedName);
     // 확장자를 붙인 이름은 저장 창이 확인하지 않은 이름이다: 이미 있으면 묻는다.
     if (path != picked.path && File(path).existsSync()) {
       final name = path.split(RegExp(r'[/\\]')).last;
