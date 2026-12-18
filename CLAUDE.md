@@ -9,6 +9,8 @@ https://github.com/jejezz/application-release-templates/tree/main/conventions
   컴파일되지 않아 그 글꼴을 앱에 두고 `AppIcon` 하나로 그린다 (`lib/theme/app_icons.dart`, `tool/icons/gen_phosphor.py`).
   `Icons.*`(Material)를 쓰지 않는다 — 시험이 막는다
 
+- 아이콘은 현재 스프링 노트 + 연필 그림 위에 도장이다(2026-12-18, 규약 icons.md의 "도장 방식"). `python3 tool/icon/make_notebook_icon.py`가 만든다. 소품 그림 원본은 `assets/icon/source_prop.png`(Icons8)이고 스크립트가 그 위에 도장을 붙여 `source_glyph.png`를 만든다. 판은 크림색 단색, Windows·Linux는 판 없이 모양만. 도장은 모든 앱이 같은 크기(마스터 1024px에서 388px)다. 손으로 고치지 않는다. `generate_icons.py`는 공통 파일 사본이라 건드리지 않는다. 고양이 원본·`cat.json`은 쓰지 않는다.
+
 - 표시 이름 `Daylight Notebook`, 파일 이름 `DaylightNotebook`, 패키지 `daylight_notebook`,
   식별자 `art.zoomon.daylightnotebook` (macOS Debug 빌드는 `.dev`), 저장소 `daylight-notebook-flutter`.
 - 식별자에 상표("Notepad++", "Flutter")를 넣지 않는다.
