@@ -52,10 +52,6 @@ abstract final class AppIcons {
     IconData(0xe199, fontFamily: _family),
     IconData(0xe198, fontFamily: _family),
   );
-  static const clockCounterClockwise = DuotoneIcon(
-    IconData(0xe1a1, fontFamily: _family),
-    IconData(0xe1a0, fontFamily: _family),
-  );
   static const code = DuotoneIcon(
     IconData(0xe1bd, fontFamily: _family),
     IconData(0xe1bc, fontFamily: _family),

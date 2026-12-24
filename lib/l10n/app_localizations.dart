@@ -673,6 +673,12 @@ abstract class AppLocalizations {
   /// **'목록에서 빼기'**
   String get recentRemove;
 
+  /// No description provided for @recentPickFile.
+  ///
+  /// In ko, this message translates to:
+  /// **'파일 고르기'**
+  String get recentPickFile;
+
   /// No description provided for @restoredUnsaved.
   ///
   /// In ko, this message translates to:

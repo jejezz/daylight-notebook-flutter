@@ -223,6 +223,7 @@
   "dropRelease": "Release to open",
   "recentTitle": "Recent files",
   "recentRemove": "Remove from list",
+  "recentPickFile": "Choose file",
   "restoredUnsaved": "Restored {count} unsaved document(s).",
   "@restoredUnsaved": {
     "placeholders": {

@@ -1051,12 +1051,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                       title: const Text(AppIdentity.displayName),
                       actions: [
                         if (!_ws.isEmpty) ...[
-                          IconButton(
-                            tooltip: tip(CommandIds.open),
-                            icon: const AppIcon(AppIcons.folderOpen),
-                            onPressed: _open,
-                          ),
-                          if (_ws.recent != null) _recentButton(),
+                          _openButton(tip(CommandIds.open)),
                           IconButton(
                             tooltip: tip(CommandIds.newFile),
                             icon: const AppIcon(AppIcons.filePlus),
@@ -1258,34 +1253,54 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     );
   }
 
-  /// 문서가 열려 있을 때의 최근 파일 (F-07): 앱 바 단추를 누르면 펼쳐진다. 열린 파일도 목록에 있으므로 저장된 것을 모두 보인다.
-  Widget _recentButton() {
-    final recent = _ws.recent!;
+  /// 문서가 열려 있을 때의 앱 바 열기 단추 (F-07): 최근 파일이 있으면 목록과 "파일 고르기"를 펼치고, 없으면 바로 파일 고르는 창.
+  /// 단축키·메뉴 막대의 열기는 늘 바로 파일 고르는 창이다.
+  Widget _openButton(String tooltip) {
+    Widget button(VoidCallback onPressed) => IconButton(
+      key: const ValueKey('open-button'),
+      tooltip: tooltip,
+      icon: const AppIcon(AppIcons.folderOpen),
+      onPressed: onPressed,
+    );
+    final recent = _ws.recent;
+    if (recent == null) return button(_open);
     return ListenableBuilder(
       listenable: recent,
-      builder: (context, _) => MenuAnchor(
-        key: const ValueKey('recent-menu'),
-        menuChildren: [
-          for (final path in recent.paths)
-            MenuItemButton(
-              key: ValueKey('recent-menu-$path'),
-              leadingIcon: const AppIcon(AppIcons.fileText, size: 18),
-              trailingIcon: _recentRemoveButton(path),
-              onPressed: () => unawaited(_openRecent(path)),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-                child: SizedBox(width: 320, child: _recentLabel(Theme.of(context).colorScheme, path)),
+      builder: (context, _) {
+        // "파일 고르기"가 스크롤 아래로 숨지 않게 시작 화면처럼 10개만.
+        final paths = recent.paths.take(10).toList();
+        return MenuAnchor(
+          menuChildren: [
+            for (final path in paths)
+              MenuItemButton(
+                key: ValueKey('open-menu-$path'),
+                leadingIcon: const AppIcon(AppIcons.fileText, size: 18),
+                trailingIcon: _recentRemoveButton(path),
+                onPressed: () => unawaited(_openRecent(path)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: SizedBox(width: 320, child: _recentLabel(Theme.of(context).colorScheme, path)),
+                ),
               ),
+            if (paths.isNotEmpty) const Divider(key: ValueKey('open-menu-divider'), height: 8),
+            MenuItemButton(
+              key: const ValueKey('open-menu-pick'),
+              leadingIcon: const AppIcon(AppIcons.folderOpen, size: 18),
+              onPressed: _open,
+              child: Text(_l10n.recentPickFile),
             ),
-          if (recent.paths.isEmpty) MenuItemButton(child: Text(_l10n.menuRecentEmpty)),
-        ],
-        builder: (context, menu, _) => IconButton(
-          key: const ValueKey('recent-button'),
-          tooltip: _l10n.recentTitle,
-          icon: const AppIcon(AppIcons.clockCounterClockwise),
-          onPressed: () => menu.isOpen ? menu.close() : menu.open(),
-        ),
-      ),
+          ],
+          builder: (context, menu, _) => button(() {
+            if (menu.isOpen) {
+              menu.close();
+            } else if (paths.isEmpty) {
+              _open();
+            } else {
+              menu.open();
+            }
+          }),
+        );
+      },
     );
   }
 
