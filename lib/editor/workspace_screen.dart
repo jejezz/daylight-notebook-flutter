@@ -1051,11 +1051,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                       title: const Text(AppIdentity.displayName),
                       actions: [
                         if (!_ws.isEmpty) ...[
-                          IconButton(
-                            tooltip: tip(CommandIds.open),
-                            icon: const AppIcon(AppIcons.folderOpen),
-                            onPressed: _open,
-                          ),
+                          _openButton(tip(CommandIds.open)),
                           IconButton(
                             tooltip: tip(CommandIds.newFile),
                             icon: const AppIcon(AppIcons.filePlus),
@@ -1257,10 +1253,98 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     );
   }
 
-  Widget _recentItem(ThemeData theme, ColorScheme scheme, String path) {
+  /// 문서가 열려 있을 때의 앱 바 열기 단추 (F-07): 최근 파일이 있으면 목록과 "파일 고르기"를 펼치고, 없으면 바로 파일 고르는 창.
+  /// 단축키·메뉴 막대의 열기는 늘 바로 파일 고르는 창이다.
+  Widget _openButton(String tooltip) {
+    Widget button(VoidCallback onPressed) => IconButton(
+      key: const ValueKey('open-button'),
+      tooltip: tooltip,
+      icon: const AppIcon(AppIcons.folderOpen),
+      onPressed: onPressed,
+    );
+    final recent = _ws.recent;
+    if (recent == null) return button(_open);
+    return ListenableBuilder(
+      listenable: recent,
+      builder: (context, _) {
+        // "파일 고르기"가 스크롤 아래로 숨지 않게 시작 화면처럼 10개만.
+        final paths = recent.paths.take(10).toList();
+        return MenuAnchor(
+          menuChildren: [
+            for (final path in paths)
+              MenuItemButton(
+                key: ValueKey('open-menu-$path'),
+                leadingIcon: const AppIcon(AppIcons.fileText, size: 18),
+                trailingIcon: _recentRemoveButton(path),
+                onPressed: () => unawaited(_openRecent(path)),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+                  child: SizedBox(width: 320, child: _recentLabel(Theme.of(context).colorScheme, path)),
+                ),
+              ),
+            if (paths.isNotEmpty) const Divider(key: ValueKey('open-menu-divider'), height: 8),
+            MenuItemButton(
+              key: const ValueKey('open-menu-pick'),
+              leadingIcon: const AppIcon(AppIcons.folderOpen, size: 18),
+              onPressed: _open,
+              child: Text(_l10n.recentPickFile),
+            ),
+          ],
+          builder: (context, menu, _) => button(() {
+            if (menu.isOpen) {
+              menu.close();
+            } else if (paths.isEmpty) {
+              _open();
+            } else {
+              menu.open();
+            }
+          }),
+        );
+      },
+    );
+  }
+
+  /// 메뉴에서 고른 파일을 열고 바로 입력할 수 있게 편집기로 포커스를 옮긴다.
+  Future<void> _openRecent(String path) async {
+    await _openPath(path);
+    if (mounted) _ws.active?.focusNode.requestFocus();
+  }
+
+  Widget _recentRemoveButton(String path) => IconButton(
+    tooltip: _l10n.recentRemove,
+    iconSize: 16,
+    visualDensity: VisualDensity.compact,
+    icon: const AppIcon(AppIcons.x),
+    onPressed: () => _ws.recent!.remove(path),
+  );
+
+  /// 파일 이름과 그 아래 폴더.
+  Widget _recentLabel(ColorScheme scheme, String path) {
     final cut = path.lastIndexOf(RegExp(r'[/\\]'));
     final name = cut < 0 ? path : path.substring(cut + 1);
     final folder = cut < 0 ? '' : path.substring(0, cut);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: AppFonts.userContent.copyWith(color: scheme.onSurface),
+        ),
+        if (folder.isNotEmpty)
+          Text(
+            folder,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: AppFonts.userContent.copyWith(fontSize: 12, color: scheme.onSurfaceVariant),
+          ),
+      ],
+    );
+  }
+
+  Widget _recentItem(ThemeData theme, ColorScheme scheme, String path) {
     return Material(
       type: MaterialType.transparency,
       child: InkWell(
@@ -1272,33 +1356,8 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
             children: [
               AppIcon(AppIcons.fileText, size: 18, color: scheme.onSurfaceVariant),
               const SizedBox(width: AppSpacing.md),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppFonts.userContent.copyWith(color: scheme.onSurface),
-                    ),
-                    if (folder.isNotEmpty)
-                      Text(
-                        folder,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: AppFonts.userContent.copyWith(fontSize: 12, color: scheme.onSurfaceVariant),
-                      ),
-                  ],
-                ),
-              ),
-              IconButton(
-                tooltip: _l10n.recentRemove,
-                iconSize: 16,
-                visualDensity: VisualDensity.compact,
-                icon: const AppIcon(AppIcons.x),
-                onPressed: () => _ws.recent!.remove(path),
-              ),
+              Expanded(child: _recentLabel(scheme, path)),
+              _recentRemoveButton(path),
             ],
           ),
         ),

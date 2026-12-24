@@ -357,6 +357,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get recentRemove => 'Remove from list';
 
   @override
+  String get recentPickFile => 'Choose file';
+
+  @override
   String restoredUnsaved(int count) {
     return 'Restored $count unsaved document(s).';
   }

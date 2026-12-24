@@ -347,6 +347,9 @@ class AppLocalizationsKo extends AppLocalizations {
   String get recentRemove => '목록에서 빼기';
 
   @override
+  String get recentPickFile => '파일 고르기';
+
+  @override
   String restoredUnsaved(int count) {
     return '저장하지 않은 문서 $count개를 되살렸습니다.';
   }

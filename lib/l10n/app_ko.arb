@@ -240,6 +240,7 @@
   "dropRelease": "놓으면 엽니다",
   "recentTitle": "최근 파일",
   "recentRemove": "목록에서 빼기",
+  "recentPickFile": "파일 고르기",
   "restoredUnsaved": "저장하지 않은 문서 {count}개를 되살렸습니다.",
   "@restoredUnsaved": {
     "placeholders": {
