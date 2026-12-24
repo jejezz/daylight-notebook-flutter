@@ -21,7 +21,7 @@ https://github.com/jejezz/application-release-templates/tree/main/conventions
 
 ## 확인
 
-- `flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only`
+- `flutter gen-l10n && flutter analyze --no-fatal-infos && flutter test --reporter=failures-only`
 - `window_manager` 0.5.x, `screen_retriever` 0.2.x 로 고정한다 — 템플릿의 `window_placement.dart`가 0.6 에서 컴파일되지 않는다.
 - 아이콘을 다시 만들 때 고양이 원본(템플릿의 `common/tool/icon/`)은 경로로만 넘기고 이 저장소에 복사하지 않는다.
 - 임시 소품 아이콘(`assets/icon/source_glyph.png`)은 Icons8 글리프로 바꿔야 한다.
