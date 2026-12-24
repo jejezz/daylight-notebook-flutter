@@ -282,5 +282,57 @@ void main() {
       });
       expect(ws.recent!.paths, [a.path]);
     });
+
+    testWidgets('with a document open, the app bar button lists recent files: X removes, tapping opens', (tester) async {
+      final a = File('${root.path}/alpha.txt')..writeAsStringSync('A');
+      final b = File('${root.path}/beta.txt')..writeAsStringSync('B');
+      await tester.runAsync(() async {
+        await ws.recent!.add(a.path);
+        await ws.recent!.add(b.path);
+      });
+      await pump(tester);
+      expect(find.byKey(const ValueKey('recent-button')), findsNothing); // 시작 화면에는 목록이 이미 있다
+      ws.newFile();
+      ws.active!.controller.text = 'keep';
+      await settle(tester);
+      expect(find.text('alpha.txt'), findsNothing);
+
+      await tester.tap(find.byKey(const ValueKey('recent-button')));
+      await settle(tester);
+      expect(find.text('alpha.txt'), findsOneWidget);
+      expect(find.text('beta.txt'), findsOneWidget);
+
+      await tester.runAsync(() async {
+        await tester.tap(find.byTooltip('목록에서 빼기').first); // 맨 위 = beta (최근)
+        await Future<void>.delayed(const Duration(milliseconds: 50));
+      });
+      await settle(tester);
+      expect(find.text('beta.txt'), findsNothing);
+      expect(find.text('alpha.txt'), findsOneWidget); // 메뉴는 열린 채로
+      expect(ws.documents, hasLength(1));
+
+      await tester.runAsync(() async {
+        await tester.tap(find.text('alpha.txt'));
+        for (var i = 0; i < 50 && ws.documents.length < 2; i++) {
+          await tester.pump();
+          await Future<void>.delayed(const Duration(milliseconds: 20));
+        }
+      });
+      await settle(tester);
+      expect(ws.documents, hasLength(2));
+      expect(ws.active!.fileName, 'alpha.txt');
+      expect(ws.active!.focusNode.hasFocus, isTrue);
+      // 시험 환경(Android 로 친다)에서 편집기 커서 깜빡임이 100 ms 타이머를 건다.
+      await tester.pump(const Duration(milliseconds: 200));
+    });
+
+    testWidgets('the app bar list says so when there are no recent files', (tester) async {
+      await pump(tester);
+      ws.newFile();
+      await settle(tester);
+      await tester.tap(find.byKey(const ValueKey('recent-button')));
+      await settle(tester);
+      expect(find.text('최근 파일 없음'), findsOneWidget);
+    });
   });
 }
