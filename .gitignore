@@ -55,3 +55,6 @@ pubspec_overrides.yaml
 /linux/flutter/generated_plugin_registrant.h
 /linux/flutter/generated_plugins.cmake
 /macos/Flutter/GeneratedPluginRegistrant.swift
+
+# Claude Code 의 작업용 worktree.
+/.claude/worktrees/
