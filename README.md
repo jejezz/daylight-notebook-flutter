@@ -63,7 +63,7 @@ The editor is a fork of [re_editor](https://github.com/reqable/re-editor), [dayl
 
 ## Development
 
-Built with Flutter 3.47.5.
+Built with Flutter 3.50.3.
 
 ```bash
 flutter pub get
@@ -73,7 +73,7 @@ flutter run -d macos   # or: -d windows, -d linux
 Checks:
 
 ```bash
-flutter gen-l10n && flutter analyze && flutter test
+flutter gen-l10n && flutter analyze --no-fatal-infos && flutter test
 ```
 
 Documents (Korean): [features](FEATURES.md), [implementation plan](PLAN.md).

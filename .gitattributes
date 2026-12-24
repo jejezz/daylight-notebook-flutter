@@ -1,1 +1,4 @@
 *.sh text eol=lf
+
+# Flutter 가 빌드할 때마다 LF 로 다시 쓴다. CRLF 로 꺼내면 내용이 같아도 변경됨으로 보인다.
+/windows/flutter/generated_* text eol=lf

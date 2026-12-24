@@ -53,7 +53,7 @@ on:
 env:
   # Pin Flutter so re-running a tag rebuilds the same thing
   # (conventions/workflow.md §3). Bump it in a PR.
-  FLUTTER_VERSION: "3.47.5"
+  FLUTTER_VERSION: "3.50.3"
 
 # Flutter app in a subfolder (see the header):
 # defaults:

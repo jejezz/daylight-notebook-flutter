@@ -142,8 +142,8 @@
 ```bash
 git clone https://github.com/jejezz/daylight-notebook-flutter.git
 cd daylight-notebook-flutter
-flutter pub get          # Flutter 3.47.5 (CI 고정 버전)
-flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only
+flutter pub get          # Flutter 3.50.3 (CI 고정 버전)
+flutter gen-l10n && flutter analyze --no-fatal-infos && flutter test --reporter=failures-only
 ```
 
 - 작업 흐름: `staging` 에서 만든 worktree 브랜치에서 작업 → commit → `staging` 에 병합·push → 사용자 확인 → `staging → main` PR (전역 규칙).
@@ -167,7 +167,7 @@ flutter gen-l10n && flutter analyze && flutter test --reporter=failures-only
 
 ### 기술 선택
 
-- **Flutter** 3.47.5 (CI 고정 버전. 템플릿 기준 3.47.1 보다 새 버전이다)
+- **Flutter** 3.50.3 (CI 고정 버전. 템플릿 기준 3.47.1 보다 새 버전이다)
 - **에디터 위젯**: `daylight-editor-flutter` (re_editor 0.10.0 포크, 패키지 이름 `re_editor`), git 태그 `v0.10.0+8`
 - 구문 강조: `re_highlight`
 - 상태 관리: `ChangeNotifier` + `InheritedNotifier` (Taskbench 방식, 옮겨 올 코드와 맞춘다)
@@ -367,7 +367,7 @@ M5 진행:
 - 위젯 시험: 탭, 명령·단축키, 설정 (Taskbench 의 함정: 실제 파일 I/O 는 `tester.runAsync`, 포커스된 TextField 가 있으면 `pumpAndSettle` 대신 `pump`)
 - 성능: 측정 스크립트를 저장소에 두고 릴리스 전에 실행, 결과를 `docs/perf.md`에 쌓음
 - 실기기: 한글 IME, 파일 연결, 설치·업데이트는 OS 마다 손으로 확인
-- CI: `flutter analyze`, `flutter test` 는 `.github/workflows/test.yml` (main 으로 가는 PR·수동, Windows), 템플릿 `check` 잡은 `release.yml`
+- CI: `flutter analyze --no-fatal-infos`, `flutter test` 는 `.github/workflows/test.yml` (main 으로 가는 PR·수동, Windows), 템플릿 `check` 잡은 `release.yml`
 
 ## 7. 위험
 
@@ -408,6 +408,7 @@ M5 진행:
 | 22 | 2026-11-29 | 그 밖의 인코딩(C-05)은 자동 감지하지 않는다. UTF-8 이 아닌 글은 지금처럼 CP949 로 보고(한국어 사용자 기준), Shift-JIS·GBK·Big5·Windows-125x 는 상태 줄 "그 밖의 인코딩…" 에서 골라 다시 연다. 같은 바이트가 CP949·GBK·Big5 로 모두 해석되는 일이 흔해 짧은 글에서 틀리게 고를 위험이 크다 (Notepad++ 도 감지가 자주 틀린다). 실제 파일 표본이 모이면 다시 본다. Shift-JIS 의 NEC·IBM 중복 글자는 둘 다 읽고 Windows 와 같은 쪽으로 쓴다. GBK 의 0x80(€)은 CPython 처럼 없는 바이트로 본다 |
 | 23 | 2026-11-30 | 편집기 글꼴은 설치된 글꼴 목록에서 고른다 (사용자 요청). 패키지를 늘리지 않고 러너가 OS 의 글꼴 API 를 읽는다: Windows DirectWrite(Flutter 가 글꼴을 찾는 곳과 같다, 별도 스레드 — 첫 읽기 0.3–0.7초, UI 멈춤 3 ms, 248개), macOS NSFontManager, Linux Pango. 고정폭이 아닌 글꼴도 허용하고 고정폭에는 표를 붙인다. macOS·Linux 는 CI 빌드와 실제 화면 확인 필요 |
 | 24 | 2026-11-30 | 편집기 색 테마는 외형 모드의 영향을 받지 않는다 (사용자 요청): 라이트·다크 짝을 따로 고른다. "앱 색 따르기"만 모드를 따른다 |
+| 25 | 2026-12-24 | 기준 Flutter 를 3.47.5 에서 3.50.3(Dart 3.14.3)으로 올린다 (사용자 요청). 3.50 은 `flutter/material.dart`·`cupertino.dart` 를 지원 중단으로 알리므로 분석은 `--no-fatal-infos` 로 돌린다 (경고·오류는 그대로 막는다). `material_ui` 로 옮기는 일은 편집기 포크와 함께 따로 한다 |
 
 ### 아직 정하지 않은 것
 

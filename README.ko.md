@@ -63,7 +63,7 @@
 
 ## 개발
 
-Flutter 3.47.5 로 만듭니다.
+Flutter 3.50.3 으로 만듭니다.
 
 ```bash
 flutter pub get
@@ -73,7 +73,7 @@ flutter run -d macos   # 또는 -d windows, -d linux
 확인:
 
 ```bash
-flutter gen-l10n && flutter analyze && flutter test
+flutter gen-l10n && flutter analyze --no-fatal-infos && flutter test
 ```
 
 문서: [기능 목록](FEATURES.md), [구현 계획](PLAN.md).
