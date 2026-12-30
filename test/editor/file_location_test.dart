@@ -13,6 +13,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
 
+/// 탭의 제목. 같은 이름이 앱 바에도 보이므로(title-bar.md §3) 그것은 뺀다.
+Finder tabTitle(String title) => find.byWidgetPredicate(
+  (w) => w is Text && w.data == title && w.key != const ValueKey('app-bar-file'),
+);
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -53,7 +58,7 @@ void main() {
   }
 
   Future<void> rightClickTab(WidgetTester tester, String title) async {
-    await tester.tap(find.text(title), buttons: kSecondaryButton);
+    await tester.tap(tabTitle(title), buttons: kSecondaryButton);
     // 메뉴는 첫 프레임에 크기를 재고 다음 프레임에 제자리에 놓인다.
     await settle(tester);
     await settle(tester);

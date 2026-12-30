@@ -25,3 +25,7 @@ https://github.com/jejezz/application-release-templates/tree/main/conventions
 - `window_manager` 0.5.x, `screen_retriever` 0.2.x 로 고정한다 — 템플릿의 `window_placement.dart`가 0.6 에서 컴파일되지 않는다.
 - 아이콘을 다시 만들 때 고양이 원본(템플릿의 `common/tool/icon/`)은 경로로만 넘기고 이 저장소에 복사하지 않는다.
 - 임시 소품 아이콘(`assets/icon/source_glyph.png`)은 Icons8 글리프로 바꿔야 한다.
+
+## 제목 표시줄과 앱 바
+
+- 공통 규약 `conventions/title-bar.md` 적용(2026-12-30). OS가 그리는 제목 표시줄을 바로 아래 앱 바와 같은 색으로 잇고, 창 테두리는 구분선 색을 그 위에 섞어 그린다(`lib/window/title_bar_style.dart`, `windows/runner/title_bar.*`, `MainFlutterWindow.swift`의 `TitleBarStyle`). 제목은 숨기고 앱 바에 아이콘·앱 이름·보고 있는 파일 이름(저장 안 됨 `●`, 툴팁에 경로)을 둔다. 좁으면 앱 이름을 접는다(`lib/window/app_bar_title.dart`). 창 제목은 `● 파일 이름 - Daylight Notebook`이다(`lib/window/window_title.dart`). macOS는 **미확인**. `FocusTint`는 다시 넣지 않는다.
