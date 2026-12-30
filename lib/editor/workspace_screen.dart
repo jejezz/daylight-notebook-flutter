@@ -13,7 +13,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:re_editor/re_editor.dart';
 
-import '../app_identity.dart';
 import '../core/text/convert.dart';
 import '../core/text/code_mask.dart';
 import '../core/platform/save_dialog.dart';
@@ -27,8 +26,9 @@ import '../commands/command.dart';
 import '../l10n/app_localizations.dart';
 import '../settings/settings_dialog.dart';
 import '../theme/app_theme.dart';
+import '../window/app_bar_title.dart';
 import '../window/full_screen.dart';
-import '../window/focus_tint.dart';
+import '../window/window_title.dart';
 import 'auto_save.dart';
 import 'editor_commands.dart';
 import 'editor_context_menu.dart';
@@ -603,6 +603,17 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
 
   // ── 화면 ──────────────────────────────────────────────
 
+  (String?, bool)? _windowTitle;
+
+  /// 창 제목(작업 표시줄·Alt+Tab)을 보고 있는 파일에 맞춘다. 바뀔 때만 보낸다.
+  void _syncWindowTitle() {
+    final doc = _ws.active;
+    final next = (doc == null ? null : _title(doc), doc?.dirty ?? false);
+    if (next == _windowTitle) return;
+    _windowTitle = next;
+    unawaited(setWindowTitle(file: next.$1, dirty: next.$2));
+  }
+
   // ── 명령 (editor_commands.dart) ──────────────────────
 
   @override
@@ -1032,6 +1043,7 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
     return ListenableBuilder(
       listenable: _ws,
       builder: (context, _) {
+        _syncWindowTitle();
         final commands = editorCommands(this);
         String tip(String id) => commands.tooltip(id, _l10n, mac: _mac);
         return CallbackShortcuts(
@@ -1047,8 +1059,11 @@ class _WorkspaceScreenState extends State<WorkspaceScreen> implements EditorComm
                   Scaffold(
                     // 전체 화면(V-13)에서는 앱 바·도구 줄·상태 줄을 숨긴다.
                     appBar: _fullScreen ? null : AppBar(
-                      flexibleSpace: const FocusTint(),
-                      title: const Text(AppIdentity.displayName),
+                      title: AppBarTitle(
+                        file: _ws.active == null ? null : _title(_ws.active!),
+                        path: _ws.active?.path,
+                        dirty: _ws.active?.dirty ?? false,
+                      ),
                       actions: [
                         if (!_ws.isEmpty) ...[
                           _openButton(tip(CommandIds.open)),

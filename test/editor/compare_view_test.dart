@@ -16,6 +16,11 @@ import 'package:flutter_test/flutter_test.dart';
 
 import '../support/temp_dir.dart';
 
+/// 탭의 제목. 같은 이름이 앱 바에도 보이므로(title-bar.md §3) 그것은 뺀다.
+Finder tabTitle(String title) => find.byWidgetPredicate(
+  (w) => w is Text && w.data == title && w.key != const ValueKey('app-bar-file'),
+);
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -83,7 +88,7 @@ void main() {
     await compareWith(tester, find.byKey(ValueKey('compare-tab-${ws.documents.last.id}')));
     expect(ws.active!.compare, isNotNull);
     expect(ws.active!.viewOnly, isTrue);
-    expect(find.text('a.txt ↔ b.txt'), findsOneWidget, reason: 'the tab title');
+    expect(tabTitle('a.txt ↔ b.txt'), findsOneWidget, reason: 'the tab title');
     expect(summary(tester), '차이 2곳 · 지운 줄 1 · 넣은 줄 2');
     expect(find.text('two'), findsOneWidget);
     expect(find.text('five'), findsOneWidget);
@@ -107,7 +112,7 @@ void main() {
     doc.controller.text = 'same\nnew\n';
     await settle(tester);
     await compareWith(tester, find.byKey(const ValueKey('compare-saved')));
-    expect(find.text('a.txt ↔ a.txt (저장된 것)'), findsOneWidget);
+    expect(tabTitle('a.txt ↔ a.txt (저장된 것)'), findsOneWidget);
     expect(summary(tester), '차이 1곳 · 지운 줄 1 · 넣은 줄 1');
 
     doc.controller.text = 'same\nold\n';
@@ -132,7 +137,7 @@ void main() {
     expect(summary(tester), '차이 1곳 · 지운 줄 0 · 넣은 줄 1');
     await tester.tap(find.byKey(const ValueKey('compare-swap')));
     await settle(tester);
-    expect(find.text('b.txt ↔ a.txt'), findsOneWidget);
+    expect(tabTitle('b.txt ↔ a.txt'), findsOneWidget);
     expect(summary(tester), '차이 1곳 · 지운 줄 1 · 넣은 줄 0');
     await tester.pump(const Duration(milliseconds: 600));
   });

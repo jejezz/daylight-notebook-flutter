@@ -13,6 +13,11 @@ import 'package:re_editor/re_editor.dart';
 
 import '../support/temp_dir.dart';
 
+/// 탭의 제목. 같은 이름이 앱 바에도 보이므로(title-bar.md §3) 그것은 뺀다.
+Finder tabTitle(String title) => find.byWidgetPredicate(
+  (w) => w is Text && w.data == title && w.key != const ValueKey('app-bar-file'),
+);
+
 void main() {
   late Directory root;
   late Workspace ws;
@@ -73,7 +78,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('새 파일'));
     await settle(tester);
-    expect(find.text('새 문서 1'), findsOneWidget);
+    expect(tabTitle('새 문서 1'), findsOneWidget);
     expect(find.byType(CodeEditor), findsOneWidget);
   });
 
@@ -82,7 +87,7 @@ void main() {
     await pump(tester);
     await tester.tap(find.text('클립보드에서 가져오기'));
     await settle(tester);
-    expect(find.text('● 새 문서 1'), findsOneWidget);
+    expect(tabTitle('● 새 문서 1'), findsOneWidget);
     expect(ws.active!.controller.text, 'from\nclipboard');
   });
 
@@ -107,7 +112,7 @@ void main() {
       }
     });
     await settle(tester);
-    expect(find.text('note.txt'), findsOneWidget);
+    expect(tabTitle('note.txt'), findsOneWidget);
     expect(ws.active!.controller.text, 'hello\n');
   });
 
